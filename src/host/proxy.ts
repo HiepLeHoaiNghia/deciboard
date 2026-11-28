@@ -5,6 +5,7 @@ import { connect as tlsConnect } from 'node:tls';
 import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 
 import type { TargetHeaders } from '../cli/target-headers';
+import { cookiesFor, rememberCookies } from './cookie-jar';
 import { injectScript, isHtml, rewriteLocation, stripFraming } from './inject';
 
 const DECODERS: Record<string, (data: Buffer) => Buffer> = {
@@ -17,10 +18,14 @@ const DECODERS: Record<string, (data: Buffer) => Buffer> = {
 /**
  * What the target is sent: its own Host and Origin, no compression (the page is rewritten), no conditional request (so a 304 never hides
  * the injection), and the headers the person gave (`--header`, `--cookie`), which win over what the browser sent; a given cookie goes
- * before the ones the browser holds, so a session the page set is kept.
+ * before the ones the browser holds, so a session the page set is kept. For a target on another machine the browser's cookies are
+ * reduced to the ones that target set itself (see `cookie-jar.ts`).
  */
-function upstreamHeaders(from: IncomingHttpHeaders, target: URL, extra: TargetHeaders): IncomingHttpHeaders {
+export function upstreamHeaders(from: IncomingHttpHeaders, target: URL, extra: TargetHeaders): IncomingHttpHeaders {
   const headers: IncomingHttpHeaders = { ...from, host: target.host, 'accept-encoding': 'identity' };
+  const cookie = cookiesFor(target, from.cookie);
+  if (cookie === undefined) delete headers.cookie;
+  else headers.cookie = cookie;
   delete headers['if-none-match'];
   delete headers['if-modified-since'];
   if (typeof headers.origin === 'string' && headers.origin !== 'null') {
@@ -66,6 +71,7 @@ export function proxyRequest(req: IncomingMessage, res: ServerResponse, target: 
       headers: upstreamHeaders(req.headers, target, extra)
     },
     (answer) => {
+      rememberCookies(target, answer.headers['set-cookie']);
       const headers = stripFraming(answer.headers, ancestors);
       const status = answer.statusCode ?? 502;
       if (typeof headers.location === 'string') {
@@ -118,6 +124,11 @@ export function proxyUpgrade(req: IncomingMessage, client: Socket, head: Buffer,
         : /^origin$/i.test(name)
           ? target.origin
           : req.rawHeaders[at + 1];
+      if (key === 'cookie') {
+        const kept = cookiesFor(target, value);
+        if (kept === undefined) continue; // a cookie the person gave is added after the loop
+        value = kept;
+      }
       if (Object.hasOwn(extra, key)) {
         value = key === 'cookie' ? `${extra[key]}; ${value}` : extra[key];
         given[key] = true;

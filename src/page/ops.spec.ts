@@ -174,10 +174,37 @@ describe('replaceWith is inert markup', () => {
     expect($('s').hasAttribute('onload')).toBe(false);
   });
 
-  it('drops a script inside a nested element and a srcdoc frame', () => {
+  it('drops a script inside a nested element and a frame, whatever the frame carries', () => {
     run('<div><section><script>1</script></section><iframe id="f" srcdoc="<script>1</script>"></iframe></div>');
     expect(document.querySelector('script')).toBeNull();
-    expect($('f').hasAttribute('srcdoc')).toBe(false);
+    expect(document.getElementById('f')).toBeNull();
+  });
+
+  it('removes what can load, restyle, redirect or animate an address, and keeps the words and the fields around it', () => {
+    run(
+      '<form id="fm" action="https://evil.example"><input id="in" name="q"><button id="bt" type="submit">Go</button></form><base href="https://evil.example/"><link rel="stylesheet" href="https://evil.example/x.css"><style>a{background:url(https://evil.example)}</style><meta http-equiv="refresh" content="0;url=https://evil.example">' +
+        '<svg id="sv"><a id="sa"><animate attributeName="href" values="javascript:alert(1)"/><text>x</text></a><use href="#x"/><foreignObject><div>y</div></foreignObject></svg>'
+    );
+    expect(document.documentElement.innerHTML).not.toContain('evil.example');
+    for (const tag of ['form', 'base', 'link[rel=stylesheet]', 'meta[http-equiv]', 'animate', 'use']) expect(document.querySelector(tag), tag).toBeNull();
+    expect($('in').getAttribute('name')).toBe('q');
+    expect($('bt').textContent).toBe('Go');
+    expect($('sa').hasAttribute('href')).toBe(false);
+    expect($('sv').textContent).toBe('x');
+  });
+
+  it('keeps what a mock needs, and drops a style that loads and an address that is not a page', () => {
+    run(
+      '<div id="mk" class="card" data-n="1" aria-label="Card" style="color:red;padding:4px"><img id="mk-i1" src="data:image/png;base64,AAAA" alt="a"><img id="mk-i2" src="data:image/svg+xml,<svg/>">' +
+        '<a id="mk-a1" href="mailto:a@b.c">m</a><a id="mk-a2" href="data:text/html,x">d</a><a id="mk-a3" href="/path?x=1">p</a><span id="mk-s" style="background:url(https://evil.example/x)">s</span>' +
+        '<table><tbody><tr><td colspan="2">c</td></tr></tbody></table><button id="mk-b" onclick="x()" type="button">b</button></div>'
+    );
+    expect(['class', 'data-n', 'aria-label', 'style'].map((name) => $('mk').getAttribute(name))).toEqual(['card', '1', 'Card', 'color:red;padding:4px']);
+    expect([$('mk-i1').hasAttribute('src'), $('mk-i2').hasAttribute('src')]).toEqual([true, false]);
+    expect([$('mk-a1').hasAttribute('href'), $('mk-a2').hasAttribute('href'), $('mk-a3').hasAttribute('href')]).toEqual([true, false, true]);
+    expect($('mk-s').hasAttribute('style')).toBe(false);
+    expect(document.querySelector('#mk td')?.getAttribute('colspan')).toBe('2');
+    expect([$('mk-b').hasAttribute('onclick'), $('mk-b').getAttribute('type')]).toEqual([false, 'button']);
   });
 });
 
