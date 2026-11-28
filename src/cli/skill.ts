@@ -1,6 +1,8 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { symlinkOnWay } from './safe-path';
+
 // The one source of each skill is the file in the repository; the build puts its text in the command.
 import skill from '../../.agents/skills/deciboard/SKILL.md?raw';
 import setupSkill from '../../.agents/skills/deciboard-setup/SKILL.md?raw';
@@ -31,13 +33,19 @@ export interface SkillInstall {
   unchanged: string[];
   /** A file that is there and is not this skill: left as it is, unless `force` was given. */
   refused: string[];
+  /** A place that is, or sits under, a symbolic link of the project: not written. */
+  unsafe: string[];
 }
 
 /** Writes the skill into `targetDir`. A file that is already the skill is left alone; one that someone changed is refused, unless `force`. */
-export function installSkill(options: { targetDir: string; force?: boolean; resolve?: (relPath: string) => string; /** Only these places (relative paths); every place when absent. */ only?: readonly string[] }): SkillInstall {
-  const result: SkillInstall = { written: [], unchanged: [], refused: [] };
+export function installSkill(options: { targetDir: string; force?: boolean; resolve?: (relPath: string) => string; /** Only these places (relative paths); every place when absent. */ only?: readonly string[]; /** Writing into a project: a place behind a symbolic link is left alone. */ inProject?: boolean }): SkillInstall {
+  const result: SkillInstall = { written: [], unchanged: [], refused: [], unsafe: [] };
   for (const relative of SKILL_FILES.filter((place) => !options.only || options.only.includes(place))) {
     const path = options.resolve ? options.resolve(relative) : join(options.targetDir, relative);
+    if (options.inProject && symlinkOnWay(options.targetDir, path)) {
+      result.unsafe.push(relative);
+      continue;
+    }
     if (existsSync(path)) {
       let current: string;
       try {

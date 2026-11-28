@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { EXAMPLE_RULE_TEXT } from './example';
+import { symlinkOnWay } from './safe-path';
 import { resolveUserPath, userPathsFrom } from './user-paths';
 
 export const START_MARKER = '<!-- [deciboard-managed-rule: start] -->';
@@ -128,14 +129,21 @@ export function enableRules(options: { global?: boolean; targetDir?: string; /**
   targetDir: string;
   updated: string[];
   created: string[];
+  /** Files that are, or sit under, a symbolic link of the project: not written. */
+  skipped: string[];
 } {
   const targetDir = options.targetDir ?? (options.global ? homedir() : process.cwd());
   const targets = getTargets(options.global).filter((target) => !options.only || options.only.includes(target.relPath));
   const updated: string[] = [];
   const created: string[] = [];
+  const skipped: string[] = [];
 
   for (const t of targets) {
     const fullPath = resolverOf(options, targetDir)(t.relPath);
+    if (!options.global && symlinkOnWay(targetDir, fullPath)) {
+      skipped.push(t.relPath);
+      continue;
+    }
     mkdirSync(dirname(fullPath), { recursive: true });
 
     if (t.isStandalone) {
@@ -171,20 +179,26 @@ export function enableRules(options: { global?: boolean; targetDir?: string; /**
     }
   }
 
-  return { targetDir, updated, created };
+  return { targetDir, updated, created, skipped };
 }
 
 /** Cleanly strips Deciboard decision rules and removes empty generated standalone files */
 export function disableRules(options: { global?: boolean; targetDir?: string; resolve?: ResolvePath } = {}): {
   targetDir: string;
   removed: string[];
+  skipped: string[];
 } {
   const targetDir = options.targetDir ?? (options.global ? homedir() : process.cwd());
   const targets = getTargets(options.global);
   const removed: string[] = [];
+  const skipped: string[] = [];
 
   for (const t of targets) {
     const fullPath = resolverOf(options, targetDir)(t.relPath);
+    if (!options.global && symlinkOnWay(targetDir, fullPath)) {
+      skipped.push(t.relPath);
+      continue;
+    }
     if (!existsSync(fullPath)) continue;
 
     if (t.isStandalone) {
@@ -211,7 +225,7 @@ export function disableRules(options: { global?: boolean; targetDir?: string; re
     }
   }
 
-  return { targetDir, removed };
+  return { targetDir, removed, skipped };
 }
 
 /** Where a call reads and writes: the resolver it was given, the real user-level folders for `--global` with no target folder, or the target folder. */

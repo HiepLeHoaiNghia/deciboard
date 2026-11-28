@@ -60,7 +60,7 @@ describe('headers given for the page under review', () => {
     host = await open({ targetHeaders: { authorization: `Bearer ${TOKEN}`, cookie: 'sid=dev123', 'x-env': 'dev' } });
   });
   afterAll(() => host.close());
-  const at = (path: string) => `${host.url.replace('/__rb/', '')}${path}`;
+  const at = (path: string) => `${host.proxyUrl}${path}`;
 
   it('H1: every request to the page carries them; a given cookie goes before the one the browser holds, a given header replaces the browser\'s, and Host stays the target\'s', async () => {
     received.length = 0;
@@ -85,7 +85,7 @@ describe('no headers given', () => {
     const host = await open();
     try {
       received.length = 0;
-      await get(`${host.url.replace('/__rb/', '')}/dashboard`, { cookie: 'theme=dark' });
+      await get(`${host.proxyUrl}/dashboard`, { cookie: 'theme=dark' });
       const seen = received.at(-1) as IncomingHttpHeaders;
       expect(seen.authorization).toBeUndefined();
       expect(seen.cookie).toBe('theme=dark');
@@ -126,7 +126,7 @@ describe('a socket upgrade (the dev server\'s reload socket)', () => {
         resolve(req.headers);
       });
     });
-    const req = request(`${host.url.replace('/__rb/', '')}/hmr`, {
+    const req = request(`${host.proxyUrl}/hmr`, {
       headers: { Connection: 'Upgrade', Upgrade: 'websocket', cookie: 'theme=dark' }
     });
     req.on('upgrade', (_res, socket) => {

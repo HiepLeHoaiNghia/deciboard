@@ -84,4 +84,11 @@ describe('what the stage shows', () => {
     const standalone = stageModelOf(input({ round: withMock, show: { id: 'I-3' }, target: '' }));
     expect(standalone.kind === 'diagram' && standalone.mock).toBeUndefined();
   });
+
+  it('M4: the page is on an origin of its own (an absolute target): a path of a preview is resolved on that origin, not the board\'s', () => {
+    const mocked = item('I-3', { diagram: 'flow: A -> B', options: [option('a', 'A', { preview: { url: '/mock-a' } }), option('b', 'B', { preview: { url: 'http://other.example/b' } })] });
+    const model = stageModelOf(input({ round: roundOf([mocked]), show: { id: 'I-3' }, target: 'http://127.0.0.1:5001/page' }));
+    if (model.kind !== 'diagram') throw new Error('expected a diagram');
+    expect(model.options.map((entry) => entry.previewUrl)).toEqual(['http://127.0.0.1:5001/mock-a', 'http://other.example/b']);
+  });
 });

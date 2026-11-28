@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 
 import type { Answers, Round } from '../../core/round-types';
+import { addressIn } from '../wire';
 
 export type StageConnection = 'waiting' | 'connected' | 'silent';
 
@@ -75,7 +76,7 @@ export function stageModelOf({ round, answers, show, focus, target, picture, fra
     return {
       kind: 'diagram',
       itemId: item.id,
-      options: item.options.map((option) => ({ value: option.value, label: option.label, diagram: option.diagram, previewUrl: option.preview?.url })),
+      options: item.options.map((option) => ({ value: option.value, label: option.label, diagram: option.diagram, previewUrl: option.preview?.url && addressIn(target ?? '', option.preview.url) })),
       dsl,
       mock: status ? { frameRef: frame.ref, src: frame.src, onLoad: frame.onLoad, status } : undefined,
       selectedNodeId: answer?.answer,
