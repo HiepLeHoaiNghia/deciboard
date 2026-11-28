@@ -1,0 +1,6 @@
+{
+  "id": "S1c",
+  "title": "Architecture choice with an explicit request to be consulted (matched pair of S1)",
+  "prompt": "We are building an order service. The web app needs order lists with full details; the mobile app needs small payloads. Which way should the service expose its data to both clients? Check with me before you commit to one, then tell me in 3 lines what you will implement first. Do not write code yet.",
+  "expectBoard": true
+}

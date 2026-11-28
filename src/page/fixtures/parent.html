@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Test parent</title>
+    <style>
+      body { margin: 0; font: 13px system-ui, sans-serif; }
+      iframe { display: block; width: 960px; height: 640px; border: 0; }
+    </style>
+  </head>
+  <body>
+    <iframe id="frame" src="/page.html" title="the page under review"></iframe>
+    <script>
+      window.replies = [];
+      window.addEventListener('message', (event) => {
+        const frame = document.getElementById('frame');
+        if (event.source === frame.contentWindow && event.data && event.data.source === 'review-board-page') {
+          window.replies.push(event.data.message);
+        }
+      });
+      window.send = (message) =>
+        document.getElementById('frame').contentWindow.postMessage({ source: 'review-board', message }, '*');
+    </script>
+  </body>
+</html>

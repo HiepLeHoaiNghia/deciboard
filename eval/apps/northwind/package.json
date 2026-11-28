@@ -1,0 +1,8 @@
+{
+  "name": "northwind-site",
+  "private": true,
+  "description": "The marketing site of Northwind Coffee.",
+  "scripts": {
+    "dev": "node server.mjs"
+  }
+}

@@ -1,0 +1,31 @@
+/* The variables block of the board: the only place with colour values. Neutral defaults, light and dark from the system
+   (`color-scheme: light dark` + `light-dark()`), forced by `data-theme="light|dark"` on `.rb-root`. A project restyles the board by
+   overriding these variables on `.rb-root` or on a parent; nothing else in the board names a colour. */
+.rb-root {
+  color-scheme: light dark;
+  --rb-bg: light-dark(#f4f5f7, #121418);
+  --rb-surface: light-dark(#ffffff, #1b1e24);
+  --rb-surface-2: light-dark(#eceef2, #272b33);
+  --rb-text: light-dark(#16191d, #eceef1);
+  --rb-muted: light-dark(#454c56, #aeb4bd);
+  --rb-line: light-dark(#d3d7de, #333842);
+  --rb-border: light-dark(#7a828d, #6b7480);
+  --rb-accent: light-dark(#1a4fd1, #82a8ff);
+  --rb-accent-text: light-dark(#ffffff, #0a1226);
+  --rb-show: #0b57d0;
+  --rb-on-show: #ffffff;
+  --rb-ok: light-dark(#17692e, #6fd68b);
+  --rb-warn: light-dark(#8a5300, #f0b955);
+  --rb-danger: light-dark(#b0261b, #ff9189);
+  --rb-radius: 6px;
+  --rb-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --rb-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+.rb-root[data-theme='light'] {
+  color-scheme: light;
+}
+
+.rb-root[data-theme='dark'] {
+  color-scheme: dark;
+}

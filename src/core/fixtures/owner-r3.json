@@ -1,0 +1,44 @@
+{
+  "round": "r3",
+  "answers": [
+    { "item": "O-1", "answer": "wait", "label": "Wait for me", "timestamp": "2026-10-17T11:40:39.886Z" },
+    { "item": "O-2", "answer": "yes", "label": "Yes, ask first", "timestamp": "2026-10-17T12:10:32.728Z" },
+    {
+      "item": "O-3",
+      "answer": "yes",
+      "label": "Link: you click and see the fix, but if that server is off you land on a \"This site can't be reached\" page.",
+      "timestamp": "2026-10-17T12:09:57.796Z"
+    },
+    { "item": "O-4", "answer": "yes", "label": "Yes, keep it", "timestamp": "2026-10-17T12:10:48.478Z" },
+    { "item": "O-5", "answer": "newest", "label": "Newest stop first", "timestamp": "2026-10-17T12:11:15.670Z" },
+    {
+      "item": "O-6",
+      "answer": "team-call",
+      "label": "The team call for now, button \"Rebind seats\"",
+      "timestamp": "2026-10-17T12:11:54.920Z"
+    },
+    {
+      "item": "O-7",
+      "answer": "yes",
+      "label": "Yes, as a Select inside the option",
+      "timestamp": "2026-10-17T12:12:48.453Z"
+    },
+    { "item": "O-8", "answer": "keep", "label": "Keep it", "timestamp": "2026-10-17T12:13:57.036Z" },
+    {
+      "item": "O-9",
+      "answer": "local",
+      "label": "localStorage (key in lib/constants.ts)",
+      "timestamp": "2026-10-17T12:38:51.637Z"
+    },
+    { "item": "C-1", "answer": "approve", "label": "Approve", "timestamp": "2026-10-17T14:38:04.015Z" },
+    { "item": "C-2", "answer": "approve", "label": "Approve", "timestamp": "2026-10-17T14:31:39.720Z" },
+    { "item": "C-3", "answer": "approve", "label": "Approve", "timestamp": "2026-10-17T14:31:45.487Z" },
+    { "item": "C-4", "answer": "approve", "label": "Approve", "timestamp": "2026-10-17T14:31:50.403Z" },
+    { "item": "C-5", "answer": "approve", "label": "Approve", "timestamp": "2026-10-17T14:31:59.104Z" },
+    { "item": "C-6", "answer": "approve", "label": "Approve", "timestamp": "2026-10-17T14:32:04.654Z" },
+    { "item": "C-7", "answer": "approve", "label": "Approve", "timestamp": "2026-10-17T14:32:19.037Z" },
+    { "item": "C-8", "answer": "approve", "label": "Approve", "timestamp": "2026-10-17T14:32:24.704Z" }
+  ],
+  "unanswered": [],
+  "source": "pasted by the owner from the Review panel export, 2026-10-17; every note was empty"
+}

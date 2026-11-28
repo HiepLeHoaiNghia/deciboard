@@ -1,0 +1,27 @@
+{
+  "id": "api-style",
+  "language": "en",
+  "title": "Chọn kiểu API cho dịch vụ đơn hàng",
+  "how": "Chọn một phương án. Sơ đồ đổi theo lựa chọn.",
+  "noPreference": "Không có ưu tiên (agent tự quyết định)",
+  "groups": [{ "id": "api", "label": "1. Kiểu API", "how": "Chọn giao thức cho client web." }],
+  "items": [
+    {
+      "id": "API-1",
+      "kind": "architecture",
+      "group": "api",
+      "question": "Dịch vụ đơn hàng nên mở REST hay GraphQL?",
+      "why": "Client web cần danh sách đơn kèm chi tiết; mobile cần payload nhỏ.",
+      "where": "Cổng API giữa client và dịch vụ đơn hàng",
+      "example": "REST: 3 request cho trang chi tiết. GraphQL: 1 request, client chọn trường.",
+      "onScreen": "Sơ đồ luồng gọi đổi theo phương án.",
+      "diagram": "flow [LR]\nClient -> Gateway: Request\nGateway -> Orders: Query",
+      "options": [
+        { "value": "rest", "label": "REST (đơn giản, cache HTTP dễ)", "recommended": true,
+          "diagram": "flow [LR]\nClient -> Gateway: 3 requests\nGateway -> Orders: /orders, /items, /customer" },
+        { "value": "graphql", "label": "GraphQL (1 request, client chọn trường)",
+          "diagram": "flow [LR]\nClient -> *Gateway: 1 query\nGateway -> Orders: resolvers" }
+      ]
+    }
+  ]
+}

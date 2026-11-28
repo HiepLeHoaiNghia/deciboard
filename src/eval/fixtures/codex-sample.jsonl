@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a1be87-7c2f-7e83-be0a-5f4044e6266a"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"I will present the options."}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"deciboard ask round.json","exit_code":0,"stdout":"{\"status\":\"answered\"}"}}
+{"type":"item.completed","item":{"id":"item_2","type":"file_change","path":"round.json","kind":"write"}}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"Decisions are settled: postgres was chosen."}}
+{"type":"turn.completed","usage":{"input_tokens":1200,"output_tokens":400,"cost_usd":0.035}}

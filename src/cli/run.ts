@@ -1,0 +1,165 @@
+import { roundJsonSchema } from '../core/round-json-schema';
+import { probeFields } from '../host/probe';
+import { noTargetWarning } from '../host/quality-gate';
+import { loadRound, RoundRefused } from '../host/round-file';
+import { startHost } from '../host/server';
+import { waitForOutcome } from '../host/wait-answers';
+import { parseArgs, USAGE } from './args';
+import { ask } from './ask';
+import { disableRules, enableRules } from './enable';
+import { exampleJson } from './example';
+import { type Io, refused, type Result } from './io';
+import { mcpLauncher, mcpRegistrationText } from './mcp-register';
+import { runSetup } from './setup';
+import { guardAnswered, pendingRevisionText, refusalText } from '../host/answered-guard';
+import { runAdmin } from './run-admin';
+import { runExport } from './run-export';
+import { runHistory } from './run-history';
+import { runShare } from './run-share';
+import { runSkill } from './run-skill';
+import { runValidate } from './validate-run';
+import { VERSION } from './version';
+
+export async function run(argv: string[], io: Io): Promise<Result> {
+  const args = parseArgs(argv);
+  if (args.kind === 'help') {
+    io.out(`${USAGE}\n`);
+    return { code: 0 };
+  }
+  if (args.kind === 'version') {
+    io.out(`${VERSION}\n`);
+    return { code: 0 };
+  }
+  if (args.kind === 'error') {
+    io.err(`${args.message}\n`);
+    return { code: 2 };
+  }
+  if (args.kind === 'schema') {
+    io.out(`${JSON.stringify(roundJsonSchema(), null, 2)}\n`);
+    return { code: 0 };
+  }
+  if (args.kind === 'example') {
+    io.out(`${exampleJson(args.starter)}\n`);
+    return { code: 0 };
+  }
+  if (args.kind === 'setup') {
+    return runSetup(args, io);
+  }
+  if (args.kind === 'enable') {
+    const res = enableRules({ global: args.global });
+    io.out(`Enabled Deciboard rules in ${res.targetDir}:\n`);
+    res.created.forEach((f) => io.out(`  + created ${f}\n`));
+    res.updated.forEach((f) => io.out(`  ~ updated ${f}\n`));
+    io.out(`${mcpRegistrationText(mcpLauncher(io.commandDir))}\n`);
+    return { code: 0 };
+  }
+  if (args.kind === 'disable') {
+    const res = disableRules({ global: args.global });
+    io.out(`Disabled Deciboard rules in ${res.targetDir}:\n`);
+    res.removed.forEach((f) => io.out(`  - removed ${f}\n`));
+    return { code: 0 };
+  }
+  if (args.kind === 'hub' || args.kind === 'ps' || args.kind === 'stop') {
+    return runAdmin(args, io);
+  }
+  if (args.kind === 'history' || args.kind === 'history-show' || args.kind === 'history-purge') {
+    return runHistory(args, io);
+  }
+  if (args.kind === 'export') {
+    return runExport(args, io);
+  }
+  if (args.kind === 'share') {
+    return runShare(args, io);
+  }
+  if (args.kind === 'skill') {
+    return runSkill(args, io);
+  }
+  if (args.kind === 'ask') {
+    return ask(args, io);
+  }
+
+  try {
+    if (args.kind === 'validate') {
+      return await runValidate(args, io);
+    }
+    if (!args.target) {
+      const missing = noTargetWarning(await loadRound(args.round), args.target);
+      if (missing) io.err(`${missing}\n`);
+    }
+    let keptAs: string | undefined;
+    if (args.wait) {
+      const waitRound = await loadRound(args.round);
+      const guard = await guardAnswered(args.round, waitRound, { reuse: args.reuse, fresh: args.fresh });
+      if (guard.action === 'invalid') {
+        io.err(`${guard.message}\n`);
+        return { code: 2 };
+      }
+      if (guard.action === 'refuse') {
+        io.err(`${refusalText('open', guard.answersPath)}\n`);
+        return { code: 4 };
+      }
+      if (guard.action === 'pending-revision') {
+        io.err(`${pendingRevisionText(guard.answersPath, guard.items)}\n`);
+        return { code: 4 };
+      }
+      if (guard.action === 'reuse') {
+        const reused = { status: 'answered', reused: true, url: null, roundId: waitRound.id, title: waitRound.title, decisions: guard.answers };
+        io.out(`${JSON.stringify(reused, null, 2)}\n`);
+        return { code: 0 };
+      }
+      keptAs = guard.keptAs;
+    }
+    const host = await startHost({
+      roundPath: args.round,
+      target: args.target,
+      targetHeaders: args.targetHeaders,
+      port: args.port,
+      inject: args.inject,
+      watch: args.watch,
+      assets: io.assets,
+      registry: io.registry,
+      history: io.history
+    });
+    const hubUrl = io.registry?.hubUrl();
+    io.out(
+      [
+        `Review board for the round "${host.title}"`,
+        `  Board:   ${host.url}`,
+        ...(hubUrl ? [`  Hub:     ${hubUrl}`] : []),
+        ...(args.target
+          ? [
+              `  Page:    ${args.target} (${args.inject ? 'proxied under the board address, page script injected' : 'framed as it is'})`
+            ]
+          : []),
+        `  Answers: ${host.answersPath} (written at every change as a draft; status "answered" after every item is answered and the person presses Submit)`,
+        ...(args.watch
+          ? [
+              `  Watch:   ${args.target} is checked once a second; when it changes only the frame reloads (scroll and answers stay)`
+            ]
+          : []),
+        args.wait ? 'Waiting for the answers (Ctrl+C to stop).\n' : 'Press Ctrl+C to stop.\n'
+      ].join('\n')
+    );
+    host.notes.forEach((note) => io.err(`Warning: ${note}\n`));
+    if (args.open) {
+      io.openBrowser(host.url);
+    }
+    if (args.wait) {
+      const round = await loadRound(args.round);
+      const outcome = await waitForOutcome({ answersPath: host.answersPath, round });
+      await host.close();
+      const extra = outcome.status === 'revision-requested' ? { feedback: outcome.feedback } : {};
+      io.out(
+        `${JSON.stringify({ status: outcome.status, url: host.url, roundId: round.id, title: round.title, decisions: outcome.answers, ...extra, ...probeFields(host.probe()), ...(keptAs ? { keptAs } : {}) }, null, 2)}\n`
+      );
+      return { code: outcome.status === 'revision-requested' ? 6 : 0 };
+    }
+    return { code: 0, host };
+  } catch (error) {
+    if (error instanceof RoundRefused) {
+      return refused(io, error);
+    }
+    io.err(`${error instanceof Error ? error.message : String(error)}\n`);
+    return { code: 1 };
+  }
+}

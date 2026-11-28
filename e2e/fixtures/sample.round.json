@@ -1,0 +1,383 @@
+{
+  "id": "deciboard-universal-dogfood",
+  "language": "en",
+  "title": "Deciboard Universal Decision Showcase · Tech & Business Suite",
+  "how": "Khảo sát toàn diện 10 thể loại quyết định thực tế từ Acme (Công nghệ, Kế hoạch, Bảo mật) đến Shopfront (Nghiệp vụ Seller, Phân tích Niche, Buy Box). Bấm Show me để chỉ điểm vị trí, chọn phương án để sơ đồ biến hình tức thì.",
+  "noPreference": "Không có ưu tiên (Agent tự quyết định)",
+  "groups": [
+    {
+      "id": "architecture",
+      "label": "1. Kiến trúc Hệ thống & Xác thực (Architecture)",
+      "how": "Quyết định topology, giao thức microservices và cơ chế phân tán."
+    },
+    {
+      "id": "database",
+      "label": "2. Thiết kế Dữ liệu & ERD (Database)",
+      "how": "Duyệt quan hệ bảng thực thể, khoá chính/ngoại và chuẩn hoá schema."
+    },
+    {
+      "id": "ui",
+      "label": "3. Giao diện Web & Live DOM (UI/UX)",
+      "how": "Thay đổi trực tiếp phần tử trên trang web thật qua iframe proxy."
+    },
+    {
+      "id": "plan",
+      "label": "4. Kế hoạch & Phạm vi Triển khai (Planning & Scope)",
+      "how": "Quyết định trade-off giữa tốc độ ra mắt và độ hoàn thiện tính năng."
+    },
+    {
+      "id": "code-review",
+      "label": "5. Khắc phục Lỗi & Tái cấu trúc (Code Review & Fix)",
+      "how": "Lựa chọn phương án khắc phục lỗi hiệu năng hoặc kiến trúc mã nguồn."
+    },
+    {
+      "id": "security",
+      "label": "6. Bảo mật, Quyền hạn & Rào chắn (Security Guardrail)",
+      "how": "Phê duyệt các hành động nhạy cảm vượt ranh giới bảo mật (Zero-Trust)."
+    },
+    {
+      "id": "release",
+      "label": "7. Phát hành & Triển khai Production (Ship & Release)",
+      "how": "Quyết định chiến lược phân phối tải khi đưa code mới lên môi trường thực tế."
+    },
+    {
+      "id": "shopfront-seller",
+      "label": "8. Shopfront: Nghiệp vụ Mô hình Người Bán (Seller Model Archetype)",
+      "how": "Giải quyết xung đột nguồn cung giữa Agency bán trước và Domain Owner thật."
+    },
+    {
+      "id": "shopfront-niche",
+      "label": "9. Shopfront: Phân tích Niche & Ranh giới Rủi ro (Niche Risk Perimeter)",
+      "how": "Chiến lược phân lập ngách nhạy cảm (YMYL, Casino) để bảo vệ cổng thanh toán sàn."
+    },
+    {
+      "id": "shopfront-buybox",
+      "label": "10. Shopfront: Thuật toán Phân bổ Đơn hàng (Buy Box Priority Engine)",
+      "how": "Cơ chế phân bổ đơn hàng tự động giữa nhiều Seller cùng bán một trang web."
+    },
+    {
+      "id": "comparison",
+      "label": "11. So sánh Phương án Kỹ thuật (Backlog vs Đề xuất của tôi)",
+      "how": "Đối chiếu giải pháp kiến trúc: Phương án Tech Lead trên Backlog vs Giải pháp Gateway của tôi."
+    },
+    {
+      "id": "acme-ui",
+      "label": "12. Acme: Thiết kế Giao diện Điều khiển (Cockpit View Mode)",
+      "how": "Tương tác trực tiếp và biến đổi giao diện ứng dụng Acme thật qua các chế độ hiển thị."
+    }
+  ],
+  "items": [
+    {
+      "id": "ARCH-1",
+      "kind": "architecture",
+      "group": "architecture",
+      "question": "Lựa chọn kiến trúc phân tán cho dịch vụ Xác thực (Authentication)?",
+      "target": "Auth",
+      "why": "Microservices tải cao cần tối ưu độ trễ xác thực dưới 2ms và hạn chế điểm nghẽn tập trung.",
+      "where": "API Gateway & Auth Service Cluster",
+      "example": "Stateless JWT giúp Gateway tự verify mà không cần gọi network (0ms); Redis Session cho phép thu hồi token ngay lập tức (2ms).",
+      "onScreen": "Sơ đồ kiến trúc biến đổi luồng gọi giữa Gateway, Auth và Redis.",
+      "diagram": "flow [LR]\nClient -> Gateway: Request\nGateway -> Auth: Authenticate\nGateway -> Core: Forward Request",
+      "options": [
+        {
+          "value": "jwt",
+          "label": "Stateless JWT (EdDSA Asymmetric)",
+          "recommended": true,
+          "diagram": "flow [LR]\nClient -> Gateway: Bearer JWT\nGateway -> *Auth: Verify EdDSA (0ms)\nGateway -> Core: Forward Request"
+        },
+        {
+          "value": "session",
+          "label": "Centralized Redis Session",
+          "diagram": "flow [LR]\nClient -> Gateway: Cookie SID\nGateway -> Auth: Session ID\nAuth -> *[(RedisCache)]: Query Key (2ms)\nGateway -> Core: Forward Request"
+        }
+      ]
+    },
+    {
+      "id": "DB-1",
+      "kind": "database",
+      "group": "database",
+      "question": "Duyệt thiết kế mô hình dữ liệu quan hệ Users & Orders?",
+      "target": "Order",
+      "why": "Đảm bảo tính toàn vẹn giao dịch tài chính đồng thời tối ưu hoá tốc độ truy vấn danh sách đơn hàng.",
+      "where": "PostgreSQL Database Cluster",
+      "example": "Chuẩn hoá 3NF tránh dư thừa dữ liệu; Phi chuẩn hoá giúp giảm 1 câu query JOIN khi đọc trang Order History.",
+      "onScreen": "Sơ đồ ERD hiển thị chi tiết các bảng, cột dữ liệu và liên kết khoá ngoại.",
+      "diagram": "er [LR]\nUser:\n  - id [uuid] [PK]\n  - email [varchar]\nOrder:\n  - id [uuid] [PK]\n  - user_id [uuid] [FK]\nUser 1--* Order: places",
+      "options": [
+        {
+          "value": "3nf",
+          "label": "Duyệt Schema chuẩn hoá (3NF)",
+          "recommended": true,
+          "diagram": "er [LR]\nUser:\n  - id [uuid] [PK]\n  - email [varchar]\nOrder:\n  - id [uuid] [PK]\n  - user_id [uuid] [FK]\nUser 1--* Order: places"
+        },
+        {
+          "value": "denormalized",
+          "label": "Phi chuẩn hoá (Thêm user_email vào Orders)",
+          "diagram": "er [LR]\nUser:\n  - id [uuid] [PK]\n  - email [varchar]\nOrder:\n  - id [uuid] [PK]\n  - user_id [uuid] [FK]\n  - user_email [varchar]\nUser 1--* Order: places"
+        }
+      ]
+    },
+    {
+      "id": "UI-1",
+      "kind": "ui",
+      "group": "ui",
+      "question": "Văn bản và kiểu dáng nút CTA chính trên trang đăng nhập?",
+      "target": "#login-btn",
+      "why": "Tăng tỷ lệ người dùng bấm đăng nhập và hỗ trợ trải nghiệm đăng nhập nhanh không mật khẩu.",
+      "where": "Khung nút bấm chính trên trang web",
+      "example": "Bấm Show me để khoanh vùng nút; chọn phương án để đổi nhãn và kiểu dáng nút trực tiếp.",
+      "onScreen": "Trang web thật thay đổi nội dung nút tức thì không cần tải lại trang.",
+      "effect": "U1",
+      "options": [
+        {
+          "value": "passkey",
+          "label": "Sign In With Passkey (Hiện đại)",
+          "ops": [
+            { "op": "setText", "selector": "#login-btn", "text": "Sign In With Passkey" }
+          ]
+        },
+        {
+          "value": "standard",
+          "label": "Sign In (Tiêu chuẩn)",
+          "recommended": true,
+          "ops": [
+            { "op": "setText", "selector": "#login-btn", "text": "Sign In" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PLAN-1",
+      "kind": "architecture",
+      "group": "plan",
+      "question": "Chiến lược phân chia các giai đoạn (Phase Slicing) cho Sprint này?",
+      "target": "Phase2",
+      "why": "Team cần chốt phạm vi giao hàng để kịp tiến độ demo cuối tuần cho stakeholders.",
+      "where": "Delivery Roadmap & Phase Execution Plan",
+      "example": "Tối giản MVP chỉ làm Core Engine rồi ship; Full Scope làm thêm cả Analytics Dashboard nhưng tốn thêm 4 ngày.",
+      "onScreen": "Sơ đồ luồng phân kỳ triển khai qua các Milestone.",
+      "diagram": "flow [LR]\nPhase1[Foundation] -> Phase2[Core Engine]\nPhase2 -> Phase3[Production Ship]",
+      "options": [
+        {
+          "value": "mvp",
+          "label": "Tối giản (Surgical MVP - Ship sớm)",
+          "recommended": true,
+          "diagram": "flow [LR]\nPhase1[Foundation] -> *Phase2[Surgical Core Engine]\nPhase2 -> Phase3[Production Ship: Green Gate]"
+        },
+        {
+          "value": "full",
+          "label": "Toàn diện (Full Scope kèm Analytics)",
+          "diagram": "flow [LR]\nPhase1[Foundation] -> Phase2[Core Engine]\nPhase2 -> *Phase2B[Analytics Engine]\nPhase2B -> Phase3[Production Ship]"
+        }
+      ]
+    },
+    {
+      "id": "CODE-1",
+      "kind": "architecture",
+      "group": "code-review",
+      "question": "Phương án khắc phục lỗi N+1 Query trong OrderRepository?",
+      "target": "Repository",
+      "why": "Lỗi N+1 khiến API trả về chậm 1.2s khi danh sách đơn hàng vượt quá 50 records.",
+      "where": "Data Access Layer (OrderRepository.ts)",
+      "example": "Eager SQL JOIN tải dữ liệu trong 1 câu SQL duy nhất; DataLoader Gom nhóm truy vấn bằng in-memory batching.",
+      "onScreen": "Sơ đồ chuỗi gọi hàm và số lượng truy vấn xuống cơ sở dữ liệu.",
+      "diagram": "flow [LR]\nAPI -> Repository: findOrders()\nRepository -> Database: 1 Query + N Queries",
+      "options": [
+        {
+          "value": "join",
+          "label": "Eager SQL JOIN (1 câu truy vấn gộp)",
+          "recommended": true,
+          "diagram": "flow [LR]\nAPI -> *Repository: findOrdersWithDetails()\nRepository -> Database: 1 Single SQL JOIN (8ms)"
+        },
+        {
+          "value": "dataloader",
+          "label": "DataLoader Batching (Gom nhóm theo mảng IDs)",
+          "diagram": "flow [LR]\nAPI -> Repository: findOrders()\nRepository -> *[(DataLoader)]: Batch by IDs\nDataLoader -> Database: 2 Batched Queries (12ms)"
+        }
+      ]
+    },
+    {
+      "id": "SEC-1",
+      "kind": "architecture",
+      "group": "security",
+      "question": "Phê duyệt cơ chế cấp phát quyền truy cập Vault Secrets cho Agent?",
+      "target": "Vault",
+      "why": "Agent cần đọc credentials để chạy test tích hợp nhưng phải ngăn chặn rò rỉ token lâu dài.",
+      "where": "Security Perimeter & Credential Vault",
+      "example": "Temporary Token tự huỷ sau 15 phút; Read-Only Proxy lọc bỏ toàn bộ thông tin nhạy cảm trước khi trả về.",
+      "onScreen": "Sơ đồ ranh giới bảo mật và vùng tin cậy Zero-Trust.",
+      "diagram": "flow [LR]\nAgent -> SecurityGate: Request Secret\nSecurityGate -> Vault: Fetch Credential",
+      "options": [
+        {
+          "value": "temp_token",
+          "label": "Cấp Short-lived Token (Hết hạn sau 15 phút)",
+          "recommended": true,
+          "diagram": "flow [LR]\nAgent -> *SecurityGate: Verify Session TTL\nSecurityGate -> Vault: Mint 15m Token\nVault -> Agent: Ephemeral Credential"
+        },
+        {
+          "value": "vault_proxy",
+          "label": "Sử dụng Vault Proxy (Agent không bao giờ thấy raw secret)",
+          "diagram": "flow [LR]\nAgent -> *Proxy[Secure Sandbox]\nProxy -> Vault: Injected Secret at Runtime\nVault -> API: Direct Authenticated Call"
+        }
+      ]
+    },
+    {
+      "id": "REL-1",
+      "kind": "architecture",
+      "group": "release",
+      "question": "Lựa chọn chiến lược phân phối tải khi Release Production?",
+      "target": "Router",
+      "why": "Phiên bản mới thay đổi cấu trúc dữ liệu cốt lõi, cần hạn chế tối đa rủi ro gián đoạn dịch vụ.",
+      "where": "Edge Traffic Router & Deployment Cluster",
+      "example": "Canary Rollout chỉ điều hướng 10% người dùng thực tế; Blue/Green Deployment chuyển đổi 100% sau khi kiểm tra nội bộ.",
+      "onScreen": "Sơ đồ điều phối luồng truy cập giữa các phiên bản phần mềm.",
+      "diagram": "flow [LR]\nTraffic -> Router: 100% User Requests\nRouter -> V1[Stable Version 1.0]",
+      "options": [
+        {
+          "value": "canary",
+          "label": "Canary Rollout (10% Traffic sang v2.0)",
+          "recommended": true,
+          "diagram": "flow [LR]\nTraffic -> *Router: Traffic Splitter\nRouter -> V1[Stable 90%]: v1.0\nRouter -> V2[Canary 10%]: v2.0 (Monitoring)"
+        },
+        {
+          "value": "blue_green",
+          "label": "Blue/Green Instant Cutover (100% sau kiểm thử)",
+          "diagram": "flow [LR]\nTraffic -> *Router: DNS Switch\nRouter -> Green[New Cluster 100%]: v2.0 Active\nBlue[Old Cluster]: Standby Rollback"
+        }
+      ]
+    },
+    {
+      "id": "SHOPFRONT-1",
+      "kind": "architecture",
+      "group": "shopfront-seller",
+      "question": "Mô hình Phân quyền Người bán: Agency Ký quỹ vs Bắt buộc Domain Owner?",
+      "target": "Marketplace",
+      "why": "90% trang web trên sàn do các Agency chào bán trước; nếu bắt buộc phải có Domain Owner qua DNS mới được bán, sàn sẽ đóng băng nguồn cung.",
+      "where": "Shopfront Seller Hierarchy & Supply Ingestion Engine",
+      "example": "Agency Ký quỹ: Agency nộp tiền cọc và bán ngay lập tức; Bắt buộc Owner: Khoá bán toàn bộ domain cho đến khi chủ web xuất hiện.",
+      "onScreen": "Sơ đồ luồng cung ứng (Supply Flow) giữa Domain, Agency, Sàn và Người mua.",
+      "diagram": "flow [LR]\nDomain -> Agency: Resell Rights\nAgency -> Marketplace: Offer Positions\nBuyer -> Marketplace: Buy Link",
+      "options": [
+        {
+          "value": "pragmatic_escrow",
+          "label": "Agency Ký quỹ Escrow (Mô hình Thực dụng - Mở khoá nguồn cung)",
+          "recommended": true,
+          "diagram": "flow [LR]\nAgency -> *Marketplace: List Offer + Security Deposit\nBuyer -> Marketplace: Buy with Protection\nMarketplace -> DomainOwner[Claim Badge]: Dispute Transfer"
+        },
+        {
+          "value": "owner_dogmatic",
+          "label": "Bắt buộc Verified Owner (mô hình Eldy, đóng băng nguồn cung)",
+          "diagram": "flow [LR]\nDomain -> *Owner[Blocked: DNS Required]: 0 Supply\nAgency[Locked Out] -> Marketplace: Denied\nOwner -> Marketplace: No Inventory Available"
+        }
+      ]
+    },
+    {
+      "id": "SHOPFRONT-2",
+      "kind": "architecture",
+      "group": "shopfront-niche",
+      "question": "Chiến lược Quản trị Niche Nhạy cảm (Casino, Crypto, YMYL)?",
+      "target": "Catalog",
+      "why": "Các ngách nhạy cảm có lợi nhuận cao nhưng tiềm ẩn rủi ro ngân hàng khoá cổng thanh toán hoặc Google phạt nặng toàn sàn.",
+      "where": "Shopfront Niche Taxonomy & Merchant Risk Perimeter",
+      "example": "Sub-Marketplace Riêng: Tách cổng thanh toán và domain riêng cho ngách nhạy cảm; Gộp chung: Chung 1 danh mục kèm thẻ cảnh báo rủi ro.",
+      "onScreen": "Sơ đồ phân vùng ranh giới rủi ro danh mục (Risk Boundary).",
+      "diagram": "flow [LR]\nCatalog -> CleanNiche: Standard Sites\nCatalog -> HighRiskNiche: Casino and Betting",
+      "options": [
+        {
+          "value": "isolated_submarket",
+          "label": "Tách Sub-Marketplace Độc lập (Bảo vệ tuyệt đối Merchant Account)",
+          "recommended": true,
+          "diagram": "flow [LR]\nMarketplace -> *MainCatalog[Tier 1 Clean]: Stripe Standard\nMarketplace -> HighRiskCatalog[Tier 2 High Risk]: Crypto Escrow Gateway"
+        },
+        {
+          "value": "unified_tags",
+          "label": "Gộp chung Danh mục & Gắn nhãn Rủi ro (Tiết kiệm chi phí)",
+          "diagram": "flow [LR]\nMarketplace -> *Catalog[Shared Core Engine]: High Regulatory Blast Radius\nCatalog -> Gateway[Shared Merchant]: Vulnerable to Account Freeze"
+        }
+      ]
+    },
+    {
+      "id": "SHOPFRONT-3",
+      "kind": "architecture",
+      "group": "shopfront-buybox",
+      "question": "Thuật toán Ưu tiên Xuất hiện tại Buy Box khi nhiều Seller cùng bán 1 Domain?",
+      "target": "BuyBox",
+      "why": "Tối ưu hoá chuyển đổi và đảm bảo sự công bằng giữa các Seller chào bán cùng một trang web.",
+      "where": "Shopfront Buy Box Ranking & Order Routing Engine",
+      "example": "Chấm điểm Đa chỉ số: 50% Giá + 30% Tốc độ giao + 20% Uy tín; Độc quyền Owner: Luôn ưu tiên Owner dù giá cao hơn.",
+      "onScreen": "Sơ đồ thuật toán đánh giá và phân phối đơn hàng.",
+      "diagram": "flow [LR]\nBuyerRequest -> BuyBox: Compare Offers\nBuyBox -> WinningOffer: Direct Route",
+      "options": [
+        {
+          "value": "multi_factor_score",
+          "label": "Chấm điểm Đa chỉ số Động (Tối đa hoá quyền lợi người mua)",
+          "recommended": true,
+          "diagram": "flow [LR]\nBuyerRequest -> *BuyBox[Scoring Engine]: 50% Price, 30% SLA, 20% Rating\nBuyBox -> AgencyA[Rank 1 Winner]: Lowest Price (0.8s)\nBuyBox -> SellerB[Rank 2]: Backup Offer"
+        },
+        {
+          "value": "owner_monopoly",
+          "label": "Ưu tiên Tuyệt đối Verified Owner (Bất kể giá và tốc độ)",
+          "diagram": "flow [LR]\nBuyerRequest -> *BuyBox: Monopoly Check\nBuyBox -> Owner[Rank 1 Default]: High Price and Slow Delivery\nAgencyA[Lowest Price] -> Hidden[Excluded from BuyBox]"
+        }
+      ]
+    },
+    {
+      "id": "COMP-1",
+      "kind": "architecture",
+      "group": "comparison",
+      "question": "Lựa chọn Kiến trúc Phân quyền Đa vai trò: Phương án Backlog (Tech Lead) vs Phương án của tôi (Edge Gateway)?",
+      "target": "Platform",
+      "why": "Vendor cấm 1 tài khoản làm cả 2 vai trò Publisher & Advertiser. Tech Lead đề xuất nâng cấp User thành Manager Role gây nguy cơ phá sản vì chi phí license cắt cổ ($500/tháng/manager) và lộ dữ liệu đối thủ qua Shared Scope. Đề xuất của tôi: Dùng API Gateway trung gian tự sinh 2 tài khoản ảo (Virtual Accounts) miễn phí, cách ly dữ liệu 100%, bảo toàn trải nghiệm White-label.",
+      "where": "Edge Identity & Access Management (identity-rbac-solution.md)",
+      "example": "Phương án của tôi: 0$ License bổ sung, bảo mật tuyệt đối; Phương án Backlog: Tăng vọt chi phí vận hành và rủi ro lộ chiến dịch quảng cáo.",
+      "onScreen": "Sơ đồ kiến trúc đối chiếu ranh giới bảo mật và chi phí vận hành giữa 2 phương án.",
+      "diagram": "flow [LR]\nUser -> Platform: Both Campaigns and Inventory\nPlatform -> Vendor: Single Role Restriction",
+      "options": [
+        {
+          "value": "my_proposal",
+          "label": "Phương án của tôi (Edge Gateway + Virtual Accounts 0$ - Khuyến nghị)",
+          "recommended": true,
+          "diagram": "flow [LR]\nUser -> *EdgeGateway[RBAC Isolation]: Native White-label, 0$\nEdgeGateway -> VirtualAdv[Client Free]: Safe Isolation\nEdgeGateway -> VirtualPub[Client Free]: Safe Isolation"
+        },
+        {
+          "value": "backlog_proposal",
+          "label": "Phương án Backlog (Tech Lead: Custom Manager Role - $500/mo)",
+          "diagram": "flow [LR]\nUser -> *VendorAdmin[High Cost Manager]: $500/mo License Fee\nVendorAdmin -> AdvData: Data Leak via Shared Scope\nVendorAdmin -> PubData: Admin Panel Exposed"
+        }
+      ]
+    },
+    {
+      "id": "UI-GH",
+      "kind": "ui",
+      "group": "acme-ui",
+      "question": "Lựa chọn chế độ hiển thị Bảng điều khiển Pipeline (Cockpit View Mode)?",
+      "target": "#gh-action-btn",
+      "why": "Cần tối ưu không gian làm việc giữa việc đọc Log tiến độ của Agent và phân tích sâu các chỉ số Telemetry trong cùng một màn hình.",
+      "where": "Acme Orchestrator Pipeline Interface (packages/web)",
+      "example": "Cockpit Mode: Mở thêm cột Inspector bên phải và đổi nút thành Neon Orange; Standard Mode: Thu gọn cột Inspector để tập trung vào Log.",
+      "onScreen": "Giao diện Acme app thật bên cạnh đổi bố cục 3 cột và đổi style nút trực tiếp.",
+      "effect": "GH_UI",
+      "options": [
+        {
+          "value": "cockpit",
+          "label": "Cockpit Multi-Column (Mở Inspector & Nút Neon Orange)",
+          "recommended": true,
+          "ops": [
+            { "op": "addClass", "selector": "#gh-root", "className": "cockpit-view" },
+            { "op": "addClass", "selector": "#gh-action-btn", "className": "btn-neon-orange" },
+            { "op": "setText", "selector": "#gh-action-btn", "text": "Instant Cockpit Review" }
+          ]
+        },
+        {
+          "value": "standard",
+          "label": "Standard Streamlined (Thu gọn Inspector, Nút Standard Blue)",
+          "ops": [
+            { "op": "removeClass", "selector": "#gh-root", "className": "cockpit-view" },
+            { "op": "removeClass", "selector": "#gh-action-btn", "className": "btn-neon-orange" },
+            { "op": "setText", "selector": "#gh-action-btn", "text": "Open Review Gate" }
+          ]
+        }
+      ]
+    }
+  ]
+}

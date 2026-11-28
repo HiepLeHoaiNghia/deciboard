@@ -1,0 +1,24 @@
+# Security policy
+
+## Reporting a problem
+
+Please **do not open a public issue** for a security problem. Use GitHub's private reporting: open the **Security** tab of this repository and choose **Report a vulnerability**. Say what you did, what you expected and what happened. You will get an answer within a week.
+
+Only the latest release gets fixes.
+
+## What Deciboard does that matters for security
+
+Knowing this helps you judge a report, and helps you decide whether to trust the tool:
+
+- **A local web server.** `deciboard open` and `ask` serve one board on `127.0.0.1` (a free port, or `--port`). The board and the hub answer only to `127.0.0.1` and `localhost` hosts and refuse a request with any other `Host` header. The proxy to `--target`, and its WebSocket, also refuse a request that another site caused (a foreign `Origin`, or `Sec-Fetch-Site: cross-site` or `same-site`), and the board's pages cannot be framed by another site. Deciboard has no telemetry and calls no service of its own; the only request it makes to another address is to the page you name with `--target`, to see when it changes (it does not follow a redirect there).
+- **Files it writes.** A board writes the answers next to the round file (`*.answers.json`). `deciboard setup` and `deciboard enable` write a marked block into the rule files of your agents and add an entry to their MCP configuration. They keep your other lines and settings, keep a `.bak` of a JSON file once, and refuse a file that is not valid JSON. `deciboard setup --check` writes nothing.
+- **A page under review.** `deciboard show` and `--url` open a page of yours in a browser and inject a script into it. `--header` and `--cookie` pass credentials to that page; they are meant for the page you name only.
+- **An MCP server** (`deciboard-mcp`) that an agent starts. It can create a round and wait for the answers, with the permissions of the user who runs the agent.
+
+## Reports we want
+
+A way to reach the local server from another machine or from a web page, to read or write a file outside the round and answers files, to run code through a round file, or to make `setup` or `enable` change a file it should not touch.
+
+## Not in scope
+
+The behavior of the agents themselves, and what a person writes in a round file that they run on their own machine.

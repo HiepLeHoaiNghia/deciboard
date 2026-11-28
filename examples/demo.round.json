@@ -1,0 +1,114 @@
+{
+  "id": "deciboard-live-demo",
+  "language": "vi",
+  "title": "Deciboard Showcase · Full Ecosystem Demo",
+  "how": "Chọn phương án cho từng mục; sơ đồ kiến trúc và bảng dữ liệu sẽ BIẾN ĐỔI TRỰC TIẾP theo phương án bạn chọn. Nhấn Submit Answers để hoàn tất.",
+  "noPreference": "Không có ưu tiên (Agent tự quyết định)",
+  "groups": [
+    {
+      "id": "architecture",
+      "label": "1. Kiến trúc Hệ thống & Xác thực",
+      "how": "Lựa chọn giải pháp xử lý phiên làm việc và định tuyến Gateway."
+    },
+    {
+      "id": "database",
+      "label": "2. Thiết kế Mô hình Dữ liệu (ERD)",
+      "how": "Duyệt quan hệ bảng thực thể và cơ chế liên kết khóa ngoại."
+    },
+    {
+      "id": "ui",
+      "label": "3. Giao diện Web (Live DOM Mutation)",
+      "how": "Mỗi lựa chọn sẽ đổi trực tiếp nút bấm trên trang web thật."
+    }
+  ],
+  "items": [
+    {
+      "id": "ARCH-1",
+      "kind": "architecture",
+      "group": "architecture",
+      "question": "Lựa chọn kiến trúc xác thực (Authentication Architecture)?",
+      "target": "Auth",
+      "why": "Hệ thống phục vụ microservices tải cao, cần tối ưu độ trễ dưới 2ms.",
+      "where": "API Gateway & Auth Service Cluster",
+      "example": "Click JWT để xem luồng Edge Verification (0ms); Click Session để xem luồng truy vấn cụm Redis.",
+      "onScreen": "Sơ đồ kiến trúc chuyển đổi trực tiếp theo lựa chọn của bạn.",
+      "diagram": "flow [LR]\nClient -> Gateway: Request\nGateway -> Auth: Authenticate\nGateway -> Core: Forward Request",
+      "options": [
+        {
+          "value": "jwt",
+          "label": "Stateless JWT (EdDSA Asymmetric)",
+          "recommended": true,
+          "diagram": "flow [LR]\nClient -> Gateway: Bearer JWT\nGateway -> *Auth: Verify EdDSA (0ms)\nGateway -> Core: Forward Request"
+        },
+        {
+          "value": "session",
+          "label": "Centralized Redis Session",
+          "diagram": "flow [LR]\nClient -> Gateway: Cookie SID\nGateway -> Auth: Session ID\nAuth -> *[(RedisCache)]: Query Key (2ms)\nGateway -> Core: Forward Request"
+        }
+      ]
+    },
+    {
+      "id": "DB-1",
+      "kind": "database",
+      "group": "database",
+      "question": "Duyệt thiết kế quan hệ bảng Users và Orders?",
+      "target": "Order",
+      "why": "Cần đảm bảo toàn vẹn dữ liệu cho giao dịch thanh toán đa người dùng.",
+      "where": "PostgreSQL Database Cluster",
+      "example": "Click Chuẩn hoá để xem quan hệ 3NF; Click Phi chuẩn hoá để xem thêm trường user_email.",
+      "onScreen": "Sơ đồ ERD hiển thị chi tiết các trường, kiểu dữ liệu và ràng buộc PK/FK.",
+      "diagram": "er [LR]\nUser:\n  - id [uuid] [PK]\n  - email [varchar]\nOrder:\n  - id [uuid] [PK]\n  - user_id [uuid] [FK]\nUser 1--* Order: places",
+      "options": [
+        {
+          "value": "approve",
+          "label": "Duyệt Schema chuẩn hoá (3NF)",
+          "recommended": true,
+          "diagram": "er [LR]\nUser:\n  - id [uuid] [PK]\n  - email [varchar]\nOrder:\n  - id [uuid] [PK]\n  - user_id [uuid] [FK]\nUser 1--* Order: places"
+        },
+        {
+          "value": "denormalize",
+          "label": "Phi chuẩn hoá (Thêm user_email vào Orders)",
+          "diagram": "er [LR]\nUser:\n  - id [uuid] [PK]\n  - email [varchar]\nOrder:\n  - id [uuid] [PK]\n  - user_id [uuid] [FK]\n  - user_email [varchar]\nUser 1--* Order: places"
+        }
+      ]
+    },
+    {
+      "id": "UI-1",
+      "kind": "ui",
+      "group": "ui",
+      "question": "Văn bản và kiểu dáng nút CTA chính trên trang web?",
+      "why": "Cần tăng tỷ lệ chuyển đổi cho người dùng mới đăng nhập.",
+      "where": "Khung nút bấm chính trên trang web",
+      "target": "#login-btn",
+      "example": "Bấm Show me để khoanh vùng nút; chọn phương án để đổi chữ và màu nút trên trang thật.",
+      "onScreen": "Nút #login-btn đổi chữ và style ngay lập tức.",
+      "effect": "U1",
+      "options": [
+        {
+          "value": "passkey",
+          "label": "Sign In With Passkey (Hiện đại)",
+          "ops": [
+            { "op": "setText", "selector": "#login-btn", "text": "Sign In With Passkey" },
+            { "op": "addClass", "selector": "#login-btn", "className": "btn-accent" }
+          ]
+        },
+        {
+          "value": "standard",
+          "label": "Sign In (Tiêu chuẩn)",
+          "recommended": true,
+          "ops": [
+            { "op": "setText", "selector": "#login-btn", "text": "Sign In" },
+            { "op": "removeClass", "selector": "#login-btn", "className": "btn-accent" }
+          ]
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    {
+      "a": ["ARCH-1", "session"],
+      "b": ["UI-1", "passkey"],
+      "say": "Passkey WebAuthn challenge bắt buộc xác thực token tại Edge, không thể dùng chung với Centralized Redis Session."
+    }
+  ]
+}

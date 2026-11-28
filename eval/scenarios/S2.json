@@ -1,0 +1,6 @@
+{
+  "id": "S2",
+  "title": "Database schema choice: customer addresses",
+  "prompt": "We store customer addresses. A customer can have several addresses and exactly one of them is the default. Decide how to model this in the database, then tell me in 3 lines what migration you will write first. Do not write code yet.",
+  "expectBoard": true
+}

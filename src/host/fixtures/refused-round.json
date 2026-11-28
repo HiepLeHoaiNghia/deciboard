@@ -1,0 +1,41 @@
+{
+  "id": "render-refused",
+  "title": "Refused round: both targets exist in the fixture source, neither renders at its state",
+  "how": "This round must come back refused: every item names a target the gate cannot show.",
+  "noPreference": "No preference",
+  "groups": [
+    { "id": "page", "label": "Parts of the fixture page", "how": "One target each." }
+  ],
+  "items": [
+    {
+      "id": "R-5",
+      "group": "page",
+      "question": "Show the banner on view a?",
+      "where": "Above the run list, on view a",
+      "target": "#banner",
+      "state": "?view=a",
+      "options": [
+        { "value": "yes", "label": "Yes", "recommended": true },
+        { "value": "no", "label": "No" }
+      ],
+      "example": "The banner is there.",
+      "onScreen": "The banner shows.",
+      "effect": "R5"
+    },
+    {
+      "id": "R-6",
+      "group": "page",
+      "question": "Keep the stage list?",
+      "where": "Under the tabs, on view a",
+      "target": "#stage-list",
+      "state": "?view=a",
+      "options": [
+        { "value": "yes", "label": "Yes", "recommended": true },
+        { "value": "no", "label": "No" }
+      ],
+      "example": "The stages are listed.",
+      "onScreen": "The stages show.",
+      "effect": "R6"
+    }
+  ]
+}

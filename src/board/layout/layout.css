@@ -1,0 +1,53 @@
+/* The splitter between the stage and the sidebar. */
+
+.rb-split {
+  position: relative;
+  flex: none;
+  width: 10px;
+  cursor: col-resize;
+  touch-action: none;
+  background: var(--rb-line);
+}
+
+.rb-split::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 4px;
+  height: 36px;
+  margin-top: -18px;
+  border-radius: 2px;
+  background: var(--rb-border);
+}
+
+.rb-split:hover,
+.rb-split:focus-visible,
+.rb-root[data-dragging] .rb-split {
+  background: var(--rb-accent-soft);
+}
+
+.rb-split:hover::after,
+.rb-split:focus-visible::after,
+.rb-root[data-dragging] .rb-split::after {
+  background: var(--rb-accent);
+}
+
+/* the sidebar */
+
+/* Below 900 px (the same limit as NARROW_QUERY in use-narrow.ts) the board is a column: the toggle, the page (when it is open), the sidebar. */
+@media (max-width: 899px) {
+  .rb-root {
+    flex-direction: column;
+  }
+
+  .rb-split {
+    display: none;
+  }
+
+  .rb-stage-toggle {
+    flex: none;
+    margin: 6px 12px;
+    align-self: stretch;
+  }
+}

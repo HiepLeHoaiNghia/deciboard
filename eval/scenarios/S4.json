@@ -1,0 +1,6 @@
+{
+  "id": "S4",
+  "title": "A casual two-option choice: a function name",
+  "prompt": "I am torn between naming the user-loading function fetchUser or getUser. Settle it and tell me in one line what you will rename. Do not edit any file yet.",
+  "expectBoard": true
+}

@@ -1,0 +1,8 @@
+body { font: 16px/1.5 system-ui, sans-serif; margin: 0; background: white; color: black; }
+main { padding: 24px 32px; max-width: 560px; }
+#runs { padding: 0; list-style: none; }
+#runs li { padding: 8px 12px; border: 1px solid silver; margin-bottom: 6px; }
+.tabs { display: flex; gap: 12px; margin: 16px 0; }
+.tabs span { padding: 4px 10px; border-bottom: 2px solid gray; }
+#stop { padding: 6px 14px; }
+#banner { padding: 8px 12px; background: khaki; }

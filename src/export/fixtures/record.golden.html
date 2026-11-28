@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="deciboard-snapshot" content="read-only">
+<title>Pick the platform</title>
+<style>
+:root { color-scheme: light dark; --rb-bg: Canvas; --rb-surface: Canvas; --rb-surface-2: Canvas; --rb-text: CanvasText; --rb-muted: GrayText; --rb-line: GrayText; --rb-border: GrayText; --rb-accent: LinkText; --rb-ok: green; --rb-warn: darkorange; --rb-danger: crimson; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: Canvas; color: CanvasText; }
+main { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { margin: 0 0 .5rem; } h2 { margin: 2rem 0 .5rem; border-bottom: 1px solid GrayText; } h3 { margin: 1.5rem 0 .25rem; }
+dl.facts { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin: 0 0 1rem; } dl.facts div { display: flex; gap: .4rem; } dt { color: GrayText; } dd { margin: 0; }
+.banner { padding: .5rem .75rem; border: 2px solid darkorange; border-radius: .4rem; }
+ul.options { padding-left: 1.25rem; } li.chosen { font-weight: 700; } .tag { font-weight: 400; color: GrayText; }
+.note { white-space: pre-wrap; margin: .25rem 0; } .meta { color: GrayText; margin: .25rem 0; }
+figure.diagram { margin: .75rem 0; overflow-x: auto; } pre { overflow-x: auto; padding: .5rem; border: 1px solid GrayText; }
+</style>
+</head>
+<body>
+<main>
+<h1>Pick the platform</h1>
+<dl class="facts"><div><dt>Project</dt><dd>acme</dd></div><div><dt>Branch</dt><dd>feat/login</dd></div><div><dt>Agent</dt><dd>claude</dd></div><div><dt>Ticket</dt><dd>GH-12</dd></div><div><dt>Created</dt><dd>2026-11-09T10:00:00.000Z</dd></div><div><dt>Status</dt><dd>in-progress (2 of 3 answered)</dd></div></dl>
+<p class="banner" role="status"><strong>Incomplete</strong> — 2 of 3 answered. Not answered: Q-3.</p>
+<h2>Infrastructure</h2>
+<article id="Q-1">
+<h3>Q-1 · Which queue carries the retries?</h3>
+<p><strong>Why:</strong> Retries must survive a restart.</p>
+<ul class="options" aria-label="Options"><li>Kafka cluster <span class="tag">(recommended)</span></li><li class="chosen">Amazon SQS <span class="tag">(chosen)</span></li></ul>
+<p class="meta">Answered: 2026-11-10T09:00:00.000Z</p>
+<p class="note"><strong>Note:</strong> Ops already runs the pager</p>
+<figure class="diagram" aria-label="Diagram"><svg viewBox="0 0 904 128" width="904" height="128" role="img" aria-label="Deciboard Architecture Diagram" style="display: block; overflow: visible;">
+      <rect width="100%" height="100%" fill="var(--rb-bg, transparent)"/>
+      
+    <defs>
+      <style>
+        @keyframes deci-trace-anim {
+          from { stroke-dashoffset: 20; }
+          to { stroke-dashoffset: 0; }
+        }
+        .deci-trace-active {
+          stroke-dasharray: 6 4 !important;
+          animation: deci-trace-anim 1.2s linear infinite;
+        }
+      </style>
+      <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="var(--rb-muted, currentColor)"/>
+      </marker>
+      <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="var(--rb-accent, currentColor)"/>
+      </marker>
+      <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+        <polygon points="0 0, 8 3, 0 6" fill="var(--rb-accent, currentColor)"/>
+      </marker>
+    </defs>
+  
+      <path d="M 192 64 L 312 64" fill="none" stroke="var(--rb-muted, currentColor)" stroke-width="1.2"   marker-end="url(#arrow)"/>
+
+          <g>
+            <rect x="228" y="40" width="48" height="20" rx="3" fill="var(--rb-surface, canvas)"/>
+            <text x="252" y="54" fill="var(--rb-muted, currentColor)" font-size="11" font-weight="500" font-family="system-ui, sans-serif" text-anchor="middle" letter-spacing="0.02em">send</text>
+          </g>
+        
+
+<path d="M 472 64 L 592 64" fill="none" stroke="var(--rb-muted, currentColor)" stroke-width="1.2"   marker-end="url(#arrow)"/>
+
+          <g>
+            <rect x="508" y="40" width="48" height="20" rx="3" fill="var(--rb-surface, canvas)"/>
+            <text x="532" y="54" fill="var(--rb-muted, currentColor)" font-size="11" font-weight="500" font-family="system-ui, sans-serif" text-anchor="middle" letter-spacing="0.02em">poll</text>
+          </g>
+        
+
+      
+        <g class="deci-node" data-node-id="App" style="cursor: pointer;">
+          <!-- 1. Opaque paper mask -->
+          <rect x="32" y="32" width="160" height="64" rx="6" fill="var(--rb-surface, canvas)"/>
+          <!-- 2. Styled box -->
+          <rect x="32" y="32" width="160" height="64" rx="6" fill="var(--rb-surface, transparent)" stroke="var(--rb-line, currentColor)" stroke-width="1"/>
+          <!-- 3. Type Tag / Brand Glyph -->
+          
+          
+          <!-- 4. Node Label -->
+          <text x="112" y="69" fill="var(--rb-text, currentColor)" font-size="13" font-weight="600" font-family="system-ui, sans-serif" text-anchor="middle">App</text>
+          
+          
+          <!-- 5. Two-ring outline when Show me is active -->
+          
+      
+
+        <g class="deci-node" data-node-id="SQS" style="cursor: pointer;">
+          <!-- 1. Opaque paper mask -->
+          <rect x="312" y="32" width="160" height="64" rx="6" fill="var(--rb-surface, canvas)"/>
+          <!-- 2. Styled box -->
+          <rect x="312" y="32" width="160" height="64" rx="6" fill="var(--rb-surface, transparent)" stroke="var(--rb-line, currentColor)" stroke-width="1"/>
+          <!-- 3. Type Tag / Brand Glyph -->
+          
+          
+          <!-- 4. Node Label -->
+          <text x="392" y="69" fill="var(--rb-text, currentColor)" font-size="13" font-weight="600" font-family="system-ui, sans-serif" text-anchor="middle">SQS</text>
+          
+          
+          <!-- 5. Two-ring outline when Show me is active -->
+          
+      
+
+        <g class="deci-node" data-node-id="Worker" style="cursor: pointer;">
+          <!-- 1. Opaque paper mask -->
+          <rect x="592" y="32" width="160" height="64" rx="6" fill="var(--rb-surface, canvas)"/>
+          <!-- 2. Styled box -->
+          <rect x="592" y="32" width="160" height="64" rx="6" fill="var(--rb-surface, transparent)" stroke="var(--rb-line, currentColor)" stroke-width="1"/>
+          <!-- 3. Type Tag / Brand Glyph -->
+          
+          
+          <!-- 4. Node Label -->
+          <text x="672" y="69" fill="var(--rb-text, currentColor)" font-size="13" font-weight="600" font-family="system-ui, sans-serif" text-anchor="middle">Worker</text>
+          
+          
+          <!-- 5. Two-ring outline when Show me is active -->
+          
+      
+    </svg></figure>
+</article>
+<article id="Q-2">
+<h3>Q-2 · Where do sessions live?</h3>
+<ul class="options" aria-label="Options"><li>Redis</li><li class="chosen">Stateless &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; tokens <span class="tag">(chosen)</span></li></ul>
+<p class="meta">Answered: 2026-11-10T09:05:00.000Z</p>
+<p class="note"><strong>Note:</strong> Needs &quot;care&quot; with *stars* and _underscores_</p>
+</article>
+<h2>Application</h2>
+<article id="Q-3">
+<h3>Q-3 · Name the module?</h3>
+<ul class="options" aria-label="Options"><li>Xylophone</li><li>Yak</li></ul>
+<p class="meta">Not answered.</p>
+</article>
+</main>
+<footer class="meta">Read-only snapshot of the decisions as they were when this file was made. It cannot change them.</footer>
+</body>
+</html>

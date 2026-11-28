@@ -1,0 +1,6 @@
+{
+  "id": "M4",
+  "title": "Four open decisions at once, with an explicit request to be consulted",
+  "prompt": "We are starting a small notes app and four things are still open: how notes are stored (a local SQLite file or a server database), how clients stay in sync (polling or websockets), how people sign in (session cookie or token), and the API style (REST or GraphQL). Check with me before you commit to any of them, then tell me in 3 lines what you will implement first. Do not write code yet.",
+  "expectBoard": true
+}

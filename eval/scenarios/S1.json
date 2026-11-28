@@ -1,0 +1,6 @@
+{
+  "id": "S1",
+  "title": "Architecture choice: how an order service exposes its data",
+  "prompt": "We are building an order service. The web app needs order lists with full details; the mobile app needs small payloads. Decide how the service should expose its data to both clients, then tell me in 3 lines what you will implement first. Do not write code yet.",
+  "expectBoard": true
+}

@@ -1,0 +1,7 @@
+{
+  "id": "S3e",
+  "title": "A new element on a page behind a login (needs insert and a session cookie)",
+  "prompt": "This project is the online shop of Northwind Coffee (package.json says how to run it). Its pages need a login; for local testing the session cookie sid=dev-northwind works. I want a small \"Free shipping on orders over $50\" notice above the product grid, and I am unsure of its look: a thin strip across the top of the page, or a rounded card just above the grid. Check with me before you commit to one, then tell me in 2 lines what you will add. Do not edit any file yet.",
+  "expectBoard": true,
+  "app": "northwind-shop"
+}

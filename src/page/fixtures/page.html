@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture</title>
+    <style>
+      body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 48px 56px; color: #1d2433; background: #f6f7f9; }
+      h1 { margin: 0 0 24px; font-size: 26px; }
+      .gone { display: none; }
+      .accent { color: #0b6bcb; font-weight: 700; }
+      .compact .card { padding: 6px 12px; }
+      .card { display: block; width: 360px; margin: 0 0 40px; padding: 18px 20px; background: #fff; border: 1px solid #c9ced8; border-radius: 6px; }
+      #list { display: flex; gap: 12px; padding: 0; margin: 0 0 40px; list-style: none; }
+      #list li { padding: 8px 14px; background: #fff; border: 1px solid #c9ced8; border-radius: 4px; }
+      #state { margin-top: 32px; color: #475066; }
+    </style>
+  </head>
+  <body>
+    <h1 id="title" class="big">Work</h1>
+    <p id="note" hidden>This note is hidden by the hidden attribute.</p>
+    <p id="css" class="gone">This line is hidden by the stylesheet.</p>
+    <section id="panel" class="card" data-kind="panel">
+      <p id="panel-text">Run the build, then check the result in the panel before you continue with the next step.</p>
+      <button id="run" type="button" data-x="1">Run</button>
+    </section>
+    <ul id="list">
+      <li id="a" data-n="3">Three</li>
+      <li id="skip">Pinned</li>
+      <li id="b" data-n="1">One</li>
+      <li id="c" data-n="2">Two</li>
+    </ul>
+    <div id="deep" class="card">Deep <b>bold</b> text</div>
+    <p id="state">state: none</p>
+    <p id="swapzone">
+      <span id="swapme">Rebind seat</span>
+      <button id="swap" type="button">Swap</button>
+      <button id="noise" type="button">Noise</button>
+    </p>
+    <!-- A drawer that is closed: a modal dialog in the markup, hidden. It must not stop Show me from drawing. -->
+    <aside id="drawer" role="dialog" aria-modal="true" aria-label="Drawer" aria-hidden="true" style="display: none">
+      <p>Closed drawer</p>
+    </aside>
+    <script>
+      // Tier 2: the page's own code reacts to an effect and says it did (preventDefault).
+      document.addEventListener('review-board:effect', (event) => {
+        if (event.detail.key !== 'density') return;
+        document.body.classList.toggle('compact', event.detail.value === 'compact');
+        event.preventDefault();
+      });
+      document.addEventListener('review-board:navigate', (event) => {
+        document.getElementById('state').textContent = 'state: ' + (event.detail.search || 'none');
+        event.preventDefault();
+      });
+      // Re-renders: the page replaces a node itself (a click on Swap), or touches the DOM and puts it back (Noise).
+      document.getElementById('swap').addEventListener('click', () => {
+        const fresh = document.createElement('span');
+        fresh.id = 'swapme';
+        fresh.textContent = 'Rebind seat';
+        document.getElementById('swapme').replaceWith(fresh);
+      });
+      document.getElementById('noise').addEventListener('click', () => {
+        const mark = document.createElement('i');
+        document.getElementById('swapzone').append(mark);
+        mark.remove();
+      });
+    </script>
+    <script src="/review-board-page.js"></script>
+  </body>
+</html>

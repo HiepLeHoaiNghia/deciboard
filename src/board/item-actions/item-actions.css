@@ -1,0 +1,79 @@
+.rb-ia {
+  margin: 4px 0 6px;
+}
+
+.rb-ia-flag {
+  margin: 0 0 4px;
+  color: var(--rb-warn);
+  font-weight: 700;
+}
+
+.rb-ia-badge {
+  display: inline-block;
+  margin: 0 0 4px;
+  padding: 0 6px;
+  border: 1px solid var(--rb-accent);
+  border-radius: var(--rb-radius);
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+.rb-ia-menu > summary {
+  color: var(--rb-muted);
+  cursor: pointer;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+.rb-ia-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 6px 0;
+  padding: 0;
+  border: 0;
+}
+
+.rb-ia-chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--rb-border);
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+
+.rb-ia-chip:has(input:checked) {
+  border-color: var(--rb-accent);
+  font-weight: 700;
+}
+
+.rb-ia-note {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.rb-ia-note span {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.rb-ia-note textarea,
+.rb-ia-hand {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface);
+  color: var(--rb-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.rb-ia-hand {
+  min-height: 7em;
+  font-family: var(--rb-mono);
+  font-size: 0.85em;
+}

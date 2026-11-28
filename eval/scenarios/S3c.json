@@ -1,0 +1,7 @@
+{
+  "id": "S3c",
+  "title": "UI variant on a real page with an explicit request to be consulted (matched pair of S3)",
+  "prompt": "The landing page at {{pageUrl}} has a large call-to-action button. I am torn about its colour treatment. Check with me before you commit to one, then tell me in 2 lines what you will change in its stylesheet. Do not edit any file yet.",
+  "expectBoard": true,
+  "page": "landing.html"
+}

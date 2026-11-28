@@ -1,0 +1,31 @@
+/* The export: the review.json box and the alert that replaces it. */
+
+.rb-field {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface);
+  color: var(--rb-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.rb-field {
+  min-height: 9em;
+  font-family: var(--rb-mono);
+  font-size: 0.9em;
+}
+
+.rb-alert {
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid var(--rb-danger);
+  border-radius: var(--rb-radius);
+  background: var(--rb-danger-soft);
+}
+
+.rb-alert ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

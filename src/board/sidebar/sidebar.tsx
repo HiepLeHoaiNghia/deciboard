@@ -1,0 +1,230 @@
+import type { Ref } from 'react';
+
+import { problemsOf } from '../../core/answers';
+import { progressOf } from '../../core/answers';
+import type { Round } from '../../core/round-types';
+import type { ReviewStore, Snapshot } from '../../core/store';
+import type { Changed, TrailEntry } from '../../core/trail';
+
+import { ExportPanel } from '../export-panel';
+import { ItemActions } from '../item-actions';
+import { ItemCard } from '../item-card';
+import { useMessages } from '../i18n';
+import { type FontSize, type Preset, PRESETS } from '../layout';
+import type { PageReport } from '../report';
+import { RoundActions } from '../round-actions';
+import { conflictsOf, EXPORT, problemLine, type Section } from '../sections';
+import { Icon, ICONS } from '../shared';
+import type { Requests } from '../use-feedback';
+import { metaLine } from './meta-line';
+
+export type SaveStatus = { state: 'idle' | 'saving' | 'saved' | 'failed'; text: string };
+
+type Props = {
+  round: Round;
+  snapshot: Snapshot;
+  store: ReviewStore;
+  report: PageReport;
+  sections: Section[];
+  openIds: string[];
+  /** Pressed preset, or `null` after a drag. */
+  preset: Preset | null;
+  saveStatus?: SaveStatus;
+  hidden: boolean;
+  onPreset: (preset: Preset) => void;
+  onCollapse: () => void;
+  onSection: (id: string, open: boolean) => void;
+  /** The scroll area of the sidebar, so the board can keep where it is scrolled. */
+  scrollRef: Ref<HTMLDivElement>;
+  /** The how-to line is open (shown in full) rather than folded to one line. */
+  helpOpen: boolean;
+  onHelp: (open: boolean) => void;
+  /** The text size in use, and what to call when the person picks another; the control is in the Round menu. */
+  font?: FontSize;
+  onFont?: (font: FontSize) => void;
+  /** The item the item rail points at; its card is marked. */
+  current?: string | null;
+  /** The person's requests to revise an item, and what the card needs to make one; without it the cards have no such actions. */
+  requests?: Requests;
+  /** Every change of an answer, and the items that changed since they were answered; each card takes its own. */
+  trail?: TrailEntry[];
+  changed?: Changed[];
+  onKeep?: (item: string) => void;
+  /** The Submit button: without it (an embedded board) there is none. `submitted` is true after the host kept the person's Submit. */
+  submit?: { submitted: boolean; onSubmit: () => void };
+};
+
+const WIDTHS = [
+  { preset: 'wide', label: 'presetWide' },
+  { preset: 'balanced', label: 'presetBalanced' },
+  { preset: 'preview', label: 'presetPreview' }
+] as const;
+
+export function Sidebar(props: Props) {
+  const m = useMessages();
+  const { round, snapshot, store, report, sections, openIds, preset, saveStatus, hidden } = props;
+  const { answers, highlights, show } = snapshot;
+  const progress = progressOf(round, answers);
+  const problems = problemsOf(round, answers);
+  const conflicts = conflictsOf(round, answers);
+  const blocked = problemLine(problems, m);
+  // Submit needs a round that is complete: every item decided, nothing in conflict, no request to revise and no changed item still waiting.
+  const canSubmit = progress.answered === progress.total && problems.length === 0 && (props.changed?.length ?? 0) === 0 && (props.requests?.list.length ?? 0) === 0;
+  const sectionOf = (id: string) => sections.find((section) => section.id === id);
+
+  const head = (id: string) => {
+    const section = sectionOf(id);
+    return (
+      <summary>
+        <span>{section?.label}</span>
+        <span className='rb-count'>{section?.count}</span>
+      </summary>
+    );
+  };
+
+  return (
+    <aside className='rb-sidebar' aria-label={m.sidebarLabel} hidden={hidden}>
+      <div className='rb-head'>
+        <div className='rb-width'>
+          <span className='rb-caption' id='rb-width-caption'>
+            {m.width}
+          </span>{' '}
+          <div className='rb-seg' role='group' aria-label={m.widthGroup}>
+            {WIDTHS.map(({ preset: value, label: key }) => (
+              <button
+                key={value}
+                type='button'
+                className='rb-ib'
+                aria-label={m[key]}
+                title={m.presetTitle(m[key], Math.round(PRESETS[value] * 100))}
+                aria-pressed={preset === value}
+                onClick={() => props.onPreset(value)}
+              >
+                <Icon path={ICONS[value]} />
+              </button>
+            ))}
+          </div>
+          {props.helpOpen ? <p className='rb-howto'>{m.dragHint}</p> : null}
+        </div>
+        <button
+          type='button'
+          className='rb-ib'
+          data-focus='collapse'
+          aria-label={m.collapse}
+          title={m.collapseTitle}
+          onClick={props.onCollapse}
+        >
+          <Icon path={ICONS.collapse} />
+        </button>
+      </div>
+      <div className='rb-scroll' ref={props.scrollRef}>
+        <div className='rb-intro'>
+          <h1>{round.title}</h1>
+          {metaLine(round.meta) ? <p className='rb-meta' title={metaLine(round.meta) ?? undefined}>{metaLine(round.meta)}</p> : null}
+          <div className='rb-how' data-open={props.helpOpen ? 'true' : undefined}>
+            <p>
+              <b>{m.howToUse}</b> {round.how}
+            </p>
+            <button type='button' className='rb-btn' aria-expanded={props.helpOpen} onClick={() => props.onHelp(!props.helpOpen)}>
+              {props.helpOpen ? m.hideHelp : m.showHelp}
+            </button>
+          </div>
+          <div className='rb-progress' role='group' aria-label={m.progressLabel}>
+            <b>{m.progress(progress.answered, progress.total)}</b>
+            <span className='rb-meter' aria-hidden='true'>
+              <i style={{ width: `${(100 * progress.answered) / progress.total}%` }} />
+            </span>
+            {props.submit ? (
+              // The button sits in the progress row so it costs the first card no height; what it does is its tooltip, and the help line below says it in full.
+              <button
+                type='button'
+                className='rb-btn rb-submit-btn'
+                title={m.submitHint}
+                disabled={!canSubmit || props.submit.submitted}
+                onClick={props.submit.onSubmit}
+              >
+                {m.submit}
+              </button>
+            ) : null}
+          </div>
+          {blocked ? (
+            <p className='rb-problems' role='status' aria-label={m.problemsLabel}>
+              {blocked}
+            </p>
+          ) : null}
+          {props.submit && (props.submit.submitted || props.helpOpen) ? (
+            <p className='rb-howto rb-submit-note' role='status' data-submitted={props.submit.submitted ? 'true' : undefined}>
+              {props.submit.submitted ? m.submitDone : m.submitHint}
+            </p>
+          ) : null}
+          {saveStatus && saveStatus.state !== 'idle' ? (
+            <p className='rb-saved' data-state={saveStatus.state} role='status' aria-label={m.answersFileLabel}>
+              {saveStatus.text}
+            </p>
+          ) : null}
+        </div>
+        <RoundActions round={round} store={store} explain={props.helpOpen} font={props.font} onFont={props.onFont} />
+        {round.groups.map((group) => (
+          <details
+            key={group.id}
+            className='rb-section'
+            data-section={group.id}
+            open={openIds.includes(group.id)}
+            onToggle={(event) => props.onSection(group.id, event.currentTarget.open)}
+          >
+            {head(group.id)}
+            <p className='rb-howto'>{group.how}</p>
+            <div className='rb-items'>
+              {round.items
+                .filter((item) => item.group === group.id)
+                .map((item) => (
+                  <ItemCard
+                    key={item.id}
+                    round={round}
+                    item={item}
+                    answer={answers[item.id]}
+                    highlighted={highlights.includes(item.id)}
+                    shown={show?.id === item.id}
+                    current={props.current === item.id}
+                    trail={props.trail?.filter((entry) => entry.item === item.id)}
+                    changed={props.changed?.find((mark) => mark.item === item.id)?.parts}
+                    onKeep={props.onKeep ? () => props.onKeep?.(item.id) : undefined}
+                    conflictsWith={conflicts[item.id] ?? []}
+                    missed={report.ops[item.id]?.missed ?? []}
+                    notFound={Boolean(item.target && report.found[item.target] === 0)}
+                    onShow={() => store.show(item.id)}
+                    onAnswer={(value) => store.answer(item.id, value)}
+                    onToggleHighlight={() => store.toggleHighlight(item.id)}
+                    onNote={(text) => store.note(item.id, text)}
+                    actions={
+                      props.requests ? (
+                        <ItemActions
+                          round={round}
+                          item={item}
+                          answer={answers[item.id]}
+                          feedback={props.requests.list.find((entry) => entry.item === item.id)}
+                          revised={props.requests.revised.includes(item.id)}
+                          paths={props.requests.paths}
+                          onRequestRevision={(reasons, note) => props.requests?.onRequest(item.id, reasons, note)}
+                          onWithdraw={() => props.requests?.onWithdraw(item.id)}
+                        />
+                      ) : undefined
+                    }
+                  />
+                ))}
+            </div>
+          </details>
+        ))}
+        <details
+          className='rb-section'
+          data-section={EXPORT}
+          open={openIds.includes(EXPORT)}
+          onToggle={(event) => props.onSection(EXPORT, event.currentTarget.open)}
+        >
+          {head(EXPORT)}
+          <ExportPanel round={round} answers={answers} />
+        </details>
+      </div>
+    </aside>
+  );
+}

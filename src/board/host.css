@@ -1,0 +1,12 @@
+/* Only the page the host serves: the board fills the window. A project that embeds <ReviewBoard> sizes its own container. */
+html,
+body,
+#rb-app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}

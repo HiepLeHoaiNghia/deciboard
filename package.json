@@ -1,0 +1,102 @@
+{
+  "name": "deciboard",
+  "version": "0.1.0",
+  "description": "Universal Interactive Decision Board for AI Coding Agents",
+  "license": "MIT",
+  "author": "Hiep Le Hoai Nghia",
+  "repository": { "type": "git", "url": "git+https://github.com/HiepLeHoaiNghia/deciboard.git" },
+  "homepage": "https://github.com/HiepLeHoaiNghia/deciboard#readme",
+  "bugs": { "url": "https://github.com/HiepLeHoaiNghia/deciboard/issues" },
+  "keywords": ["ai-agents", "mcp", "decision-board", "human-in-the-loop", "claude-code", "codex", "cursor", "ui-review"],
+  "engines": { "node": ">=22" },
+  "publishConfig": { "access": "public", "provenance": true },
+  "type": "module",
+  "bin": {
+    "deciboard": "./dist/cli.mjs",
+    "deciboard-mcp": "./dist/mcp.mjs"
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs"
+    },
+    "./board/*": "./dist/board/*",
+    "./page/*": "./dist/page/*"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "README.md",
+    ".agents/skills/deciboard",
+    ".agents/skills/deciboard-setup"
+  ],
+  "scripts": {
+    "build": "pnpm run build:page && pnpm run build:lib && pnpm run build:board && pnpm run build:cli && pnpm run build:mcp",
+    "build:lib": "vite build --config vite.config.ts",
+    "build:page": "vite build --config vite.page.config.ts",
+    "build:board": "vite build --config vite.board.config.ts",
+    "build:cli": "vite build --config vite.cli.config.ts",
+    "build:mcp": "vite build --config vite.mcp.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "node e2e/run-all-e2e.mjs",
+    "test:how": "node e2e/how-smoke.mjs",
+    "test:summary": "node e2e/summary-smoke.mjs",
+    "test:rail": "node e2e/rail-smoke.mjs",
+    "test:diagram": "node e2e/diagram-smoke.mjs",
+    "test:responsive": "node e2e/responsive-smoke.mjs",
+    "test:history": "node e2e/history-smoke.mjs",
+    "test:export": "node e2e/export-smoke.mjs",
+    "test:share": "node e2e/share-smoke.mjs",
+    "test:trail": "node e2e/trail-smoke.mjs",
+    "test:starters": "node e2e/starter-smoke.mjs",
+    "test:skill": "node e2e/skill-smoke.mjs",
+    "test:revision": "node e2e/revision-smoke.mjs",
+    "dev": "vite build --watch",
+    "test:mcp": "node e2e/mcp-smoke.mjs",
+    "test:ask": "node e2e/ask-smoke.mjs",
+    "test:hub": "node e2e/hub-smoke.mjs",
+    "test:submit": "node e2e/submit-smoke.mjs",
+    "test:showme": "node e2e/show-multi-smoke.mjs",
+    "test:stagemock": "node e2e/stage-mock-smoke.mjs",
+    "test:probe": "node e2e/probe-smoke.mjs",
+    "test:fidelity": "node e2e/fidelity-smoke.mjs",
+    "test:setup": "node e2e/setup-smoke.mjs",
+    "build:eval": "vite build --config vite.eval.config.ts",
+    "eval:agents": "pnpm run build:eval && node eval-dist/eval.mjs",
+    "test:eval": "pnpm run build:eval && node e2e/eval-fake.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.1.13"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@testing-library/react": "^16.2.0",
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^26.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0",
+    "vite-plugin-dts": "^4.5.0",
+    "vitest": "^3.0.5"
+  }
+}

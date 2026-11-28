@@ -1,0 +1,69 @@
+{
+  "id": "render1",
+  "title": "Render round: every target of this round must be visible at its state",
+  "how": "Press Show me on each item: the frame opens the item's state, and the target must be there.",
+  "noPreference": "No preference",
+  "groups": [
+    { "id": "page", "label": "Parts of the fixture page", "how": "One target each." }
+  ],
+  "items": [
+    {
+      "id": "R-1",
+      "group": "page",
+      "question": "Keep the heading where it is?",
+      "where": "The page, at the top",
+      "target": "#title",
+      "options": [
+        { "value": "yes", "label": "Yes", "recommended": true },
+        { "value": "no", "label": "No" }
+      ],
+      "example": "The heading stays.",
+      "onScreen": "Nothing moves.",
+      "effect": "R1"
+    },
+    {
+      "id": "R-2",
+      "group": "page",
+      "question": "Keep the list of runs?",
+      "where": "Under the heading, on view a",
+      "target": "#runs",
+      "state": "?view=a",
+      "options": [
+        { "value": "yes", "label": "Yes", "recommended": true },
+        { "value": "no", "label": "No" }
+      ],
+      "example": "The three runs stay.",
+      "onScreen": "The list stays as it is.",
+      "effect": "R2"
+    },
+    {
+      "id": "R-3",
+      "group": "page",
+      "question": "Keep the stop button?",
+      "where": "Under the tabs, on view b",
+      "target": "#stop",
+      "state": "?view=b",
+      "options": [
+        { "value": "yes", "label": "Yes", "recommended": true },
+        { "value": "no", "label": "No" }
+      ],
+      "example": "The button stays.",
+      "onScreen": "The button stays.",
+      "effect": "R3"
+    },
+    {
+      "id": "R-4",
+      "group": "page",
+      "question": "Keep the tab strip?",
+      "where": "Between the list and the button",
+      "target": ".tabs",
+      "options": [
+        { "value": "yes", "label": "Yes", "recommended": true },
+        { "value": "no", "label": "No" }
+      ],
+      "example": "Progress and Stages stay.",
+      "onScreen": "The tab strip stays.",
+      "effect": "R4"
+    }
+  ]
+}

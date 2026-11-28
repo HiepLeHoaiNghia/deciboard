@@ -1,0 +1,162 @@
+/* The collapsed sidebar: a thin rail of buttons and badges. */
+
+/* the rail */
+.rb-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  width: 44px;
+  padding: 8px 0;
+  border-left: 1px solid var(--rb-line);
+  background: var(--rb-surface);
+}
+
+.rb-rail .rb-ib {
+  position: relative;
+  width: 34px;
+  height: 34px;
+}
+
+.rb-rsep {
+  width: 22px;
+  height: 1px;
+  background: var(--rb-line);
+}
+
+.rb-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--rb-accent);
+  color: var(--rb-accent-text);
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.rb-badge[data-kind='problem'] {
+  background: var(--rb-danger);
+}
+
+.rb-ib[data-done] {
+  border-color: var(--rb-ok);
+}
+
+.rb-ib[data-done]::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rb-ok);
+}
+
+.rb-ib b {
+  font-size: 1.05em;
+}
+
+.rb-badge[data-kind='ok'] {
+  background: var(--rb-ok);
+}
+
+.rb-irail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 104px;
+  padding: 8px 6px;
+  overflow-y: auto;
+  border-left: 1px solid var(--rb-line);
+  background: var(--rb-surface);
+  font-size: 0.85em;
+}
+
+.rb-irail-head {
+  display: grid;
+  gap: 4px;
+}
+
+.rb-irail-head label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--rb-muted);
+  cursor: pointer;
+}
+
+.rb-irail ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rb-ri {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--rb-radius);
+  background: none;
+  color: var(--rb-text);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.rb-ri:hover {
+  background: var(--rb-surface-2);
+}
+
+.rb-ri[aria-current] {
+  border-color: var(--rb-accent);
+  font-weight: 700;
+}
+
+.rb-ri i {
+  color: var(--rb-muted);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.rb-ri[data-status='answered'] i {
+  color: var(--rb-ok);
+}
+
+.rb-ri[data-status='conflict'] i {
+  color: var(--rb-danger);
+}
+
+/* A narrow window: the column of items would take width the sidebar needs, so it is left out (the sidebar lists every item); the collapsed rail becomes a row. */
+@media (max-width: 899px) {
+  .rb-irail {
+    display: none;
+  }
+
+  .rb-rail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    padding: 6px;
+    border-top: 1px solid var(--rb-line);
+    border-left: 0;
+  }
+
+  .rb-rsep {
+    width: 1px;
+    height: 22px;
+  }
+}

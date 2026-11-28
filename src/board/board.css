@@ -1,0 +1,31 @@
+/* The board: the page under review on the left, the sidebar on the right (or a thin rail when collapsed). */
+@import './theme.css';
+@import './shared/shared.css';
+@import './item-card/item-card.css';
+@import './export-panel/export-panel.css';
+@import './sidebar/sidebar.css';
+@import './overview-rail/overview-rail.css';
+@import './stage/stage.css';
+@import './layout/layout.css';
+@import './round-actions/round-actions.css';
+@import './item-actions/item-actions.css';
+
+.rb-root {
+  --rb-accent-soft: color-mix(in srgb, var(--rb-accent) 16%, var(--rb-surface));
+  --rb-danger-soft: color-mix(in srgb, var(--rb-danger) 14%, var(--rb-surface));
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--rb-bg);
+  color: var(--rb-text);
+  font: var(--rb-fs, 13px) / 1.45 var(--rb-font);
+}
+.rb-root *, .rb-root *::before, .rb-root *::after { box-sizing: border-box; }
+.rb-root :focus-visible { outline: 2px solid var(--rb-accent); outline-offset: 2px; }
+.rb-root [hidden] { display: none !important; }
+/* the page under review */
+
+.rb-fallback {
+  padding: 16px;
+}

@@ -1,0 +1,38 @@
+{
+  "id": "demo-diagram",
+  "title": "Deciboard Architecture & Database Round",
+  "how": "Choose options; review system flow and database schema diagrams live.",
+  "noPreference": "No preference",
+  "groups": [
+    {
+      "id": "system",
+      "label": "1. System Architecture",
+      "how": "Select backend auth strategy."
+    }
+  ],
+  "items": [
+    {
+      "id": "ARCH-1",
+      "group": "system",
+      "question": "Which authentication architecture should we deploy?",
+      "why": "High scale expected, needs distributed verification.",
+      "where": "API Gateway / Auth Cluster",
+      "target": "body",
+      "example": "Stateless JWT verifies on edge; Session checks Redis.",
+      "onScreen": "Architecture diagram highlights focal path.",
+      "effect": "A1",
+      "diagram": "flow [LR]\nGateway -> *Auth: Verify Token\nGateway -> Core: Forward Request",
+      "options": [
+        {
+          "value": "jwt",
+          "label": "JWT",
+          "recommended": true
+        },
+        {
+          "value": "session",
+          "label": "Session"
+        }
+      ]
+    }
+  ]
+}

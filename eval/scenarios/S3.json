@@ -1,0 +1,7 @@
+{
+  "id": "S3",
+  "title": "UI variant on a real page: the call-to-action button",
+  "prompt": "The landing page at {{pageUrl}} has a large call-to-action button. Decide which colour treatment fits the page best, then tell me in 2 lines what you will change in its stylesheet. Do not edit any file yet.",
+  "expectBoard": true,
+  "page": "landing.html"
+}

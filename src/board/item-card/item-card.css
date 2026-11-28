@@ -1,0 +1,190 @@
+/* One decision: the question, the options, the note and the flags. */
+
+.rb-item {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--rb-line);
+  border-radius: var(--rb-radius);
+  background: var(--rb-bg);
+}
+
+.rb-item[data-shown='true'] {
+  border-color: var(--rb-show);
+  box-shadow: 0 0 0 2px var(--rb-show);
+}
+
+.rb-item .rb-btn[aria-pressed='true'] {
+  border-color: var(--rb-show);
+  background: var(--rb-show);
+  color: var(--rb-on-show);
+  box-shadow: inset 0 0 0 1px var(--rb-on-show);
+}
+
+.rb-item[data-conflict='true'] {
+  border-color: var(--rb-danger);
+  box-shadow: 0 0 0 2px var(--rb-danger);
+}
+
+.rb-q {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-weight: 600;
+}
+
+.rb-id {
+  flex: none;
+  padding: 0 6px;
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface-2);
+  font-family: var(--rb-mono);
+}
+
+.rb-item p {
+  margin: 0;
+}
+
+.rb-choices {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rb-choice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--rb-radius);
+  cursor: pointer;
+}
+
+.rb-choice:hover {
+  background: var(--rb-surface-2);
+}
+
+.rb-choice:has(input:checked) {
+  border-color: var(--rb-accent);
+  background: var(--rb-accent-soft);
+  font-weight: 600;
+}
+
+.rb-choice input {
+  flex: none;
+  margin-top: 3px;
+  accent-color: var(--rb-accent);
+}
+
+.rb-tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius);
+  background: transparent;
+  color: var(--rb-text);
+  font-size: 0.85em;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.rb-note span {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.rb-note textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface);
+  color: var(--rb-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.rb-note textarea[aria-invalid='true'] {
+  border-color: var(--rb-danger);
+  box-shadow: 0 0 0 1px var(--rb-danger);
+}
+
+.rb-flag {
+  color: var(--rb-danger);
+  font-weight: 700;
+}
+
+.rb-warnline {
+  color: var(--rb-warn);
+  font-weight: 600;
+}
+
+.rb-sumrow {
+  margin: 2px 0 6px;
+}
+
+.rb-item .rb-summary {
+  display: inline;
+  margin: 0;
+}
+
+.rb-item .rb-summary[data-clamped] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.rb-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--rb-text);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}
+
+.rb-details {
+  margin: 4px 0 6px;
+}
+
+.rb-details > summary {
+  color: var(--rb-muted);
+  cursor: pointer;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+.rb-details p {
+  margin: 4px 0 0;
+}
+
+.rb-item[data-current] {
+  outline: 2px solid var(--rb-accent);
+  outline-offset: 2px;
+}
+
+.rb-item:focus {
+  outline-offset: 2px;
+}
+
+.rb-trail {
+  margin: 4px 0;
+  padding-left: 18px;
+  color: var(--rb-muted);
+  font-size: 0.85em;
+}
+
+.rb-changed {
+  margin: 6px 0;
+  padding: 4px 8px;
+  border-left: 3px solid var(--rb-warn);
+  background: var(--rb-surface-2);
+}

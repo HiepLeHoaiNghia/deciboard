@@ -1,0 +1,527 @@
+{
+  "id": "r3",
+  "title": "Round 3 · G3 components and open questions",
+  "how": "For each item: press Show me to see where it applies, choose an option (nothing is chosen for you; “No preference” is an answer too), and the preview changes. When every item is answered, copy review.json at the bottom and paste it back to the agent.",
+  "noPreference": "I have no preference",
+  "groups": [
+    {
+      "id": "questions",
+      "label": "Open questions O-1 to O-9",
+      "how": "Each option changes the preview at once. O-9 shows its effect in a strip under the Run list of the default state."
+    },
+    {
+      "id": "components",
+      "label": "New components C-1 to C-8 (G3)",
+      "how": "Approve, reject or change each. Highlight outlines every place the component is used on the screen you are viewing."
+    }
+  ],
+  "conflicts": [
+    {
+      "a": [
+        "C-2",
+        "reject"
+      ],
+      "b": [
+        "O-7",
+        "yes"
+      ],
+      "say": "O-7 keeps “another stage…” as a Select inside a decision option, and a decision option is a RadioGroup, which C-2 rejects."
+    },
+    {
+      "a": [
+        "C-8",
+        "reject"
+      ],
+      "b": [
+        "O-3",
+        "yes"
+      ],
+      "say": "O-3 brings the other-server run into the thread, and the thread is the ThreadTimeline that C-8 rejects."
+    }
+  ],
+  "items": [
+    {
+      "id": "O-1",
+      "group": "questions",
+      "question": "A seat with nobody in it: should the run wait for you, or stay failed with a Rebind action?",
+      "story": "pages-work--vacant-seat",
+      "where": "One run · vacant seat",
+      "target": "[data-testid=run-banner]",
+      "options": [
+        {
+          "value": "wait",
+          "label": "Wait for me",
+          "recommended": true
+        },
+        {
+          "value": "failed",
+          "label": "Stay failed, with Rebind"
+        }
+      ],
+      "example": "The pm-tests seat lost its terminal: the run waits at Check, and Rebind seat continues it with the 3 tries still left.",
+      "onScreen": "The run changes between “waiting for you” and “failed”, and so do its banner, its list group and the Needs me count.",
+      "effect": "O1"
+    },
+    {
+      "id": "O-2",
+      "group": "questions",
+      "question": "Should Stop run ask for confirmation first (a dialog, never window.confirm)?",
+      "story": "pages-work--running",
+      "where": "One run · running",
+      "target": "[data-testid=run-stop]",
+      "options": [
+        {
+          "value": "yes",
+          "label": "Yes, ask first",
+          "recommended": true
+        },
+        {
+          "value": "no",
+          "label": "No, stop at once"
+        }
+      ],
+      "example": "Stop pressed by mistake on the run that has been building for an hour.",
+      "onScreen": "Press Stop run in the preview: with “Yes” a dialog appears (Keep running is focused first).",
+      "effect": "O2"
+    },
+    {
+      "id": "O-3",
+      "group": "questions",
+      "question": "When a detour runs on another project’s server, should the node be a clickable link?",
+      "why": "Recommended: no link for the first build. Acme has no list of servers yet, so it cannot tell whether the other server is running; a link can land on an error page, plain text cannot break.",
+      "story": "pages-work--work-thread",
+      "where": "One run · work thread",
+      "target": "[data-node=n5]",
+      "options": [
+        {
+          "value": "no",
+          "label": "No link: you read where it runs (“run on server for ghkit-core, port 3200”) and open that server yourself. Nothing can break.",
+          "recommended": true
+        },
+        {
+          "value": "yes",
+          "label": "Link: you click and see the fix, but if that server is off you land on a “This site can’t be reached” page."
+        }
+      ],
+      "example": "The ghkit-core fix ran on port 3200. With the link you click it; with no link you read “run on server for ghkit-core (port 3200)” and go there yourself.",
+      "onScreen": "Show me jumps to the “Fix the commit hook in ghkit-core” node. With the link on, click “Opens on another server ↗” to see a simulated browser window, and flip whether the server is running; with it off the node is plain text and a click does nothing.",
+      "effect": "O3"
+    },
+    {
+      "id": "O-4",
+      "group": "questions",
+      "question": "Keep the working marker of the code (run-row-working) in the list row, next to the stage?",
+      "story": "pages-work--running",
+      "where": "One run · running",
+      "target": "[data-testid=run-row-t57]",
+      "options": [
+        {
+          "value": "yes",
+          "label": "Yes, keep it",
+          "recommended": true
+        },
+        {
+          "value": "no",
+          "label": "No, drop it"
+        }
+      ],
+      "example": "A running run whose seat is thinking right now.",
+      "onScreen": "A pulsing “working” chip appears on running rows.",
+      "effect": "O4"
+    },
+    {
+      "id": "O-5",
+      "group": "questions",
+      "question": "Needs me order: newest stop first, or longest wait first?",
+      "story": "pages-work--needs-me-screen",
+      "where": "Needs me screen",
+      "target": "[data-testid=needs-me-card]",
+      "options": [
+        {
+          "value": "newest",
+          "label": "Newest stop first"
+        },
+        {
+          "value": "longest",
+          "label": "Longest wait first",
+          "recommended": true
+        }
+      ],
+      "example": "Ticket 57 stopped at 14:19, the Job model research at 13:59: longest wait puts the Job model first.",
+      "onScreen": "The cards on the Needs me screen reorder (each card shows when it stopped).",
+      "effect": "O5"
+    },
+    {
+      "id": "O-6",
+      "group": "questions",
+      "question": "Rebind one seat, or the whole team?",
+      "story": "pages-work--vacant-seat",
+      "where": "One run · vacant seat",
+      "target": "[data-testid=run-rebind]",
+      "options": [
+        {
+          "value": "team-call",
+          "label": "The team call for now, button “Rebind seats”",
+          "recommended": true
+        },
+        {
+          "value": "one-seat",
+          "label": "Wait for the one-seat call, button “Rebind seat”"
+        }
+      ],
+      "example": "pm-tests is vacant: Rebind seats rebinds it, and any other vacant seat.",
+      "onScreen": "The label of the rebind button changes.",
+      "effect": "O6"
+    },
+    {
+      "id": "O-7",
+      "group": "questions",
+      "question": "Keep “another stage…” as a fourth option of the limit decision?",
+      "story": "pages-work--default",
+      "where": "Run list · default",
+      "target": "[data-testid=decision-card] [role=radiogroup]",
+      "options": [
+        {
+          "value": "yes",
+          "label": "Yes, as a Select inside the option",
+          "recommended": true
+        },
+        {
+          "value": "no",
+          "label": "No, three options only"
+        }
+      ],
+      "example": "Resume at Documents and plan, which is not one of the three.",
+      "onScreen": "The decision card gets or loses a fourth option with a stage Select.",
+      "effect": "O7"
+    },
+    {
+      "id": "O-8",
+      "group": "questions",
+      "question": "Keep the segment bar under the Progress head (and its test ids), or retire it?",
+      "story": "pages-work--running",
+      "where": "One run · running",
+      "target": "[data-testid=progress-bar]",
+      "options": [
+        {
+          "value": "retire",
+          "label": "Retire it (the steps list says the same)",
+          "recommended": true
+        },
+        {
+          "value": "keep",
+          "label": "Keep it"
+        }
+      ],
+      "example": "progress-bar removed, progress-steps kept.",
+      "onScreen": "A segment bar appears under the head of “Where the run is”.",
+      "effect": "O8"
+    },
+    {
+      "id": "O-9",
+      "group": "questions",
+      "question": "Side panel state: kept in the URL, or in localStorage?",
+      "story": "pages-work--default",
+      "where": "Run list · default",
+      "target": "[data-testid=review-o9]",
+      "options": [
+        {
+          "value": "local",
+          "label": "localStorage (key in lib/constants.ts)",
+          "recommended": true
+        },
+        {
+          "value": "url",
+          "label": "The URL"
+        }
+      ],
+      "example": "You close the panel and send the link: with localStorage the other person still sees the default panel; with the URL they see it closed.",
+      "onScreen": "A strip under the Run list (Run list · default) shows a simulated address bar with the real query. Close the seats panel with its button: with “The URL” panel=closed appears in the address, with “localStorage” it does not. Two buttons copy the link and open it as someone else.",
+      "effect": "O9"
+    },
+    {
+      "id": "C-1",
+      "group": "components",
+      "question": "New component Tabs: approve it, reject it, or approve with a change?",
+      "why": "Four tab loops are inline and none shares keyboard behaviour.",
+      "story": "pages-work--running",
+      "where": "One run · running",
+      "target": "[role=tablist]",
+      "options": [
+        {
+          "value": "approve",
+          "label": "Approve",
+          "recommended": true
+        },
+        {
+          "value": "reject",
+          "label": "Reject"
+        },
+        {
+          "value": "change",
+          "label": "Approve with a change (say which in the note)",
+          "needsNote": true
+        }
+      ],
+      "example": "Progress, Stages and Context of a run: the arrow keys move and open, tab=stages is in the address.",
+      "onScreen": "Approve shows the proposed component; Reject shows what the screen has today, tagged with its file and line; Approve with a change keeps the component and marks it “Change requested” with your note (required). Show me turns the highlight on.",
+      "effect": "C1",
+      "highlight": {
+        "selector": "[role=tablist]",
+        "label": "Tabs"
+      },
+      "today": {
+        "t1": "app.tsx:768-797"
+      }
+    },
+    {
+      "id": "C-2",
+      "group": "components",
+      "question": "New component RadioGroup: approve it, reject it, or approve with a change?",
+      "why": "Only raw radios exist, and a Select that preselects.",
+      "story": "pages-work--detour-decision",
+      "where": "One run · detour decision",
+      "target": "[role=radiogroup]",
+      "options": [
+        {
+          "value": "approve",
+          "label": "Approve",
+          "recommended": true
+        },
+        {
+          "value": "reject",
+          "label": "Reject"
+        },
+        {
+          "value": "change",
+          "label": "Approve with a change (say which in the note)",
+          "needsNote": true
+        }
+      ],
+      "example": "Fix now as a detour (Recommended), File an issue and continue, Stop the run: none chosen, Apply locked.",
+      "onScreen": "Approve shows the proposed component; Reject shows what the screen has today, tagged with its file and line; Approve with a change keeps the component and marks it “Change requested” with your note (required). Show me turns the highlight on.",
+      "effect": "C2",
+      "highlight": {
+        "selector": "[role=radiogroup]",
+        "label": "RadioGroup"
+      },
+      "today": {
+        "r-card": "needs-me-intake.tsx:27-43",
+        "r-pill": "runs-board.tsx:96-114",
+        "r-seat": "seat-switch.tsx:117-131"
+      }
+    },
+    {
+      "id": "C-3",
+      "group": "components",
+      "question": "New component EmptyState: approve it, reject it, or approve with a change?",
+      "why": "Eight ad hoc paragraphs.",
+      "story": "pages-work--empty",
+      "where": "Run list · empty",
+      "target": "[data-kit=EmptyState]",
+      "options": [
+        {
+          "value": "approve",
+          "label": "Approve",
+          "recommended": true
+        },
+        {
+          "value": "reject",
+          "label": "Reject"
+        },
+        {
+          "value": "change",
+          "label": "Approve with a change (say which in the note)",
+          "needsNote": true
+        }
+      ],
+      "example": "No runs yet, one sentence, and a primary Start a run.",
+      "onScreen": "Approve shows the proposed component; Reject shows what the screen has today, tagged with its file and line; Approve with a change keeps the component and marks it “Change requested” with your note (required). Show me turns the highlight on.",
+      "effect": "C3",
+      "highlight": {
+        "selector": "[data-kit=EmptyState]",
+        "label": "EmptyState"
+      },
+      "today": {
+        "e-list": "runs-board.tsx:83-89",
+        "e-err": "runs-board.tsx:72-79"
+      }
+    },
+    {
+      "id": "C-4",
+      "group": "components",
+      "question": "New component Skeleton: approve it, reject it, or approve with a change?",
+      "why": "Plain “Loading…” strings in at least six places.",
+      "story": "pages-work--loading",
+      "where": "Run list · loading",
+      "target": "[data-kit=Skeleton]",
+      "options": [
+        {
+          "value": "approve",
+          "label": "Approve",
+          "recommended": true
+        },
+        {
+          "value": "reject",
+          "label": "Reject"
+        },
+        {
+          "value": "change",
+          "label": "Approve with a change (say which in the note)",
+          "needsNote": true
+        }
+      ],
+      "example": "Four grey rows the height of a run row while the runs load.",
+      "onScreen": "Approve shows the proposed component; Reject shows what the screen has today, tagged with its file and line; Approve with a change keeps the component and marks it “Change requested” with your note (required). Show me turns the highlight on.",
+      "effect": "C4",
+      "highlight": {
+        "selector": "[data-kit=Skeleton]",
+        "label": "Skeleton"
+      },
+      "today": {
+        "l-runs": "runs-board.tsx:81"
+      }
+    },
+    {
+      "id": "C-5",
+      "group": "components",
+      "question": "New component Table: approve it, reject it, or approve with a change?",
+      "why": "Seven hand-written tables.",
+      "story": "pages-work--running",
+      "where": "One run · running",
+      "target": "[data-kit=Table]",
+      "options": [
+        {
+          "value": "approve",
+          "label": "Approve",
+          "recommended": true
+        },
+        {
+          "value": "reject",
+          "label": "Reject"
+        },
+        {
+          "value": "change",
+          "label": "Approve with a change (say which in the note)",
+          "needsNote": true
+        }
+      ],
+      "example": "The Stages table: Stage, Seat, Provider and model, Attempts 1 / 3, Status.",
+      "onScreen": "Approve shows the proposed component; Reject shows what the screen has today, tagged with its file and line; Approve with a change keeps the component and marks it “Change requested” with your note (required). Show me turns the highlight on.",
+      "effect": "C5",
+      "highlight": {
+        "selector": "[data-kit=Table]",
+        "label": "Table"
+      },
+      "today": {
+        "t-need": "needs-me-report.tsx:28-59"
+      }
+    },
+    {
+      "id": "C-6",
+      "group": "components",
+      "question": "New component FactList: approve it, reject it, or approve with a change?",
+      "why": "Facts are a text line or ad hoc rows today.",
+      "story": "pages-work--running",
+      "where": "One run · running",
+      "target": "[data-kit=FactList]",
+      "options": [
+        {
+          "value": "approve",
+          "label": "Approve",
+          "recommended": true
+        },
+        {
+          "value": "reject",
+          "label": "Reject"
+        },
+        {
+          "value": "change",
+          "label": "Approve with a change (say which in the note)",
+          "needsNote": true
+        }
+      ],
+      "example": "Status, Team, Workflow, Branch, Seat now, Worktree.",
+      "onScreen": "Approve shows the proposed component; Reject shows what the screen has today, tagged with its file and line; Approve with a change keeps the component and marks it “Change requested” with your note (required). Show me turns the highlight on.",
+      "effect": "C6",
+      "highlight": {
+        "selector": "[data-kit=FactList]",
+        "label": "FactList"
+      },
+      "today": {
+        "f-line": "progress-screen.tsx:200-206"
+      }
+    },
+    {
+      "id": "C-7",
+      "group": "components",
+      "question": "New component PageHeader: approve it, reject it, or approve with a change?",
+      "why": "Each screen writes its own heading row (the thinnest component: the first to drop).",
+      "story": "pages-work--needs-me-screen",
+      "where": "Needs me screen",
+      "target": "[data-kit=PageHeader]",
+      "options": [
+        {
+          "value": "approve",
+          "label": "Approve",
+          "recommended": true
+        },
+        {
+          "value": "reject",
+          "label": "Reject"
+        },
+        {
+          "value": "change",
+          "label": "Approve with a change (say which in the note)",
+          "needsNote": true
+        }
+      ],
+      "example": "Needs me · 2 with a Back to Work button.",
+      "onScreen": "Approve shows the proposed component; Reject shows what the screen has today, tagged with its file and line; Approve with a change keeps the component and marks it “Change requested” with your note (required). Show me turns the highlight on.",
+      "effect": "C7",
+      "highlight": {
+        "selector": "[data-kit=PageHeader]",
+        "label": "PageHeader"
+      },
+      "today": {
+        "h-prog": "progress-screen.tsx:196-207",
+        "h-needs": "needs-me-screen.tsx"
+      }
+    },
+    {
+      "id": "C-8",
+      "group": "components",
+      "question": "New component ThreadTimeline: approve it, reject it, or approve with a change?",
+      "why": "None exists; the timeline view today is a message log (high risk, built last).",
+      "story": "pages-work--work-thread",
+      "where": "One run · work thread",
+      "target": "[data-kit=ThreadTimeline]",
+      "options": [
+        {
+          "value": "approve",
+          "label": "Approve",
+          "recommended": true
+        },
+        {
+          "value": "reject",
+          "label": "Reject"
+        },
+        {
+          "value": "change",
+          "label": "Approve with a change (say which in the note)",
+          "needsNote": true
+        }
+      ],
+      "example": "Research, Ticket 57, blocked at Build, two detours, Resume at Build, Check, Ready for the PR.",
+      "onScreen": "Approve shows the proposed component; Reject shows what the screen has today, tagged with its file and line; Approve with a change keeps the component and marks it “Change requested” with your note (required). Show me turns the highlight on.",
+      "effect": "C8",
+      "highlight": {
+        "selector": "[data-kit=ThreadTimeline]",
+        "label": "ThreadTimeline"
+      },
+      "today": {
+        "m-log": "timeline-view.tsx:31-75"
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Production / Build outputs
+dist/
+eval-dist/
+eval/results/
+build/
+*.tsbuildinfo
+
+# Worktrees & Agent state
+.worktrees/
+.omc/
+.claude/*
+!.claude/rules/
+!.claude/rules/**
+# Rules generated for one machine by a personal tool: they stay on disk, not in the repository
+.claude/rules/rule-maker-*.md
+.claude/rules/.rule-maker.lock.json
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Local test answers and proofs
+*.answers.json
+*.answers.json.*
+reports/e2e-proofs/*.png

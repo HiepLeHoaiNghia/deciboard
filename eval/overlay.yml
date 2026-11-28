@@ -1,0 +1,25 @@
+# The omp overlay used by `pnpm run eval:agents` (measured in plans/agent-compliance-eval/reports/omp-isolation.md).
+# It switches off every foreign and user-level source of instructions and MCP servers; the project's AGENTS.md still loads.
+# `native` is switched off too: it carries the user's own ~/.omp/agent/mcp.json, which on a machine with the product's MCP server installed
+# (a link to the live build) put the same tool, with its text, into every run, whatever package the run was meant to measure.
+disabledProviders:
+  - omp-plugins
+  - claude
+  - agent-plugins
+  - codex
+  - claude-plugins
+  - gemini
+  - opencode
+  - cursor
+  - windsurf
+  - cline
+  - github
+  - vscode
+  - mcp-json
+  - ssh-json
+  - custom-context
+  - native
+  - agents
+disabledExtensions:
+  - context-file:user:AGENTS.md
+  - context-file:user:CLAUDE.md

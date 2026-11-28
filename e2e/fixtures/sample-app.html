@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Acme Orchestrator App</title>
+  <style>
+    :root {
+      --gh-bg: #0f172a;
+      --gh-surface: #1e293b;
+      --gh-surface-2: #334155;
+      --gh-border: #475569;
+      --gh-text: #f8fafc;
+      --gh-muted: #94a3b8;
+      --gh-accent: #3b82f6;
+      --gh-accent-hover: #2563eb;
+      --gh-success: #10b981;
+      --gh-warning: #f59e0b;
+      --gh-danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--gh-bg);
+      color: var(--gh-text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    /* Top Navigation Bar */
+    header.gh-topbar {
+      height: 52px;
+      background: var(--gh-surface);
+      border-bottom: 1px solid var(--gh-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      flex-shrink: 0;
+    }
+    .gh-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .gh-logo-icon { width: 22px; height: 22px; border-radius: 4px; background: var(--gh-accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; }
+    .gh-ws-badge { background: var(--gh-surface-2); padding: 4px 10px; border-radius: 4px; font-size: 12px; color: var(--gh-muted); }
+    .gh-actions { display: flex; align-items: center; gap: 12px; }
+    .gh-badge-running { background: rgba(16, 185, 129, 0.15); color: var(--gh-success); border: 1px solid var(--gh-success); font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+    .gh-badge-running::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--gh-success); }
+
+    /* App Layout */
+    .gh-body { display: flex; flex: 1; overflow: hidden; }
+    
+    /* Left Nav Sidebar */
+    aside.gh-sidebar {
+      width: 220px;
+      background: var(--gh-surface);
+      border-right: 1px solid var(--gh-border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 8px;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .gh-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--gh-muted);
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .gh-nav-item:hover, .gh-nav-item.active { background: var(--gh-surface-2); color: var(--gh-text); font-weight: 600; }
+
+    /* Main Workspace Panel */
+    main.gh-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 20px;
+      gap: 16px;
+      background: var(--gh-bg);
+    }
+    .gh-pipeline-card {
+      background: var(--gh-surface);
+      border: 1px solid var(--gh-border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .gh-pipe-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .gh-pipe-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .gh-pipe-actions { display: flex; gap: 8px; }
+
+    /* Stepper Stages */
+    .gh-stepper { display: flex; gap: 8px; margin: 16px 0; }
+    .gh-step {
+      flex: 1;
+      padding: 10px;
+      background: var(--gh-surface-2);
+      border-radius: 6px;
+      font-size: 12px;
+      border: 1px solid transparent;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .gh-step.done { border-color: var(--gh-success); }
+    .gh-step.active { border-color: var(--gh-accent); background: rgba(59, 130, 246, 0.1); font-weight: 600; }
+    .gh-step-num { font-size: 10px; text-transform: uppercase; color: var(--gh-muted); }
+
+    /* Interactive Live Terminal Console */
+    .gh-console {
+      background: #090d16;
+      border: 1px solid var(--gh-border);
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      padding: 12px;
+      height: 220px;
+      overflow-y: auto;
+      color: #38bdf8;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .gh-log-line { line-height: 1.5; }
+    .gh-log-info { color: #a5f3fc; }
+    .gh-log-warn { color: var(--gh-warning); }
+    .gh-log-ok { color: var(--gh-success); }
+
+    /* Interactive Inspector Column (Cockpit View Mode) */
+    aside.gh-inspector {
+      width: 280px;
+      background: var(--gh-surface);
+      border-left: 1px solid var(--gh-border);
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    body.cockpit-view aside.gh-inspector { display: flex; }
+
+    /* Primary Interactive Buttons */
+    .gh-btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+    .gh-btn-primary { background: var(--gh-accent); color: #fff; }
+    .gh-btn-primary:hover { background: var(--gh-accent-hover); }
+    .gh-btn-secondary { background: var(--gh-surface-2); color: var(--gh-text); border-color: var(--gh-border); }
+    
+    /* Deciboard Mutation Classes */
+    .btn-neon-orange {
+      background: #f97316 !important;
+      color: #ffffff !important;
+      border-color: #ea580c !important;
+      box-shadow: 0 0 12px rgba(249, 115, 22, 0.4) !important;
+    }
+    .btn-accent-purple {
+      background: #8b5cf6 !important;
+      color: #ffffff !important;
+      border-color: #7c3aed !important;
+      box-shadow: 0 0 12px rgba(139, 92, 246, 0.4) !important;
+    }
+  </style>
+</head>
+<body id="gh-root">
+  <header class="gh-topbar">
+    <div class="gh-brand">
+      <div class="gh-logo-icon">G</div>
+      <span>Acme</span>
+      <span class="gh-ws-badge">workspace: acme/core</span>
+    </div>
+    <div class="gh-actions">
+      <span class="gh-badge-running">2 Active Orchestrator Agents</span>
+      <button id="login-btn" type="button" class="gh-btn gh-btn-secondary">Sign In</button>
+    </div>
+  </header>
+
+  <div class="gh-body">
+    <aside class="gh-sidebar">
+      <div class="gh-nav-item active">🚀 Pipelines</div>
+      <div class="gh-nav-item" onclick="alert('Navigating to Agent Teams')">👥 Agent Rooms</div>
+      <div class="gh-nav-item" onclick="alert('Navigating to Review Board')">📋 Review Board</div>
+      <div class="gh-nav-item" onclick="alert('Navigating to Git Engine')">🌿 Worktrees & Git</div>
+      <div class="gh-nav-item" onclick="alert('Navigating to Settings')">⚙️ Configuration</div>
+    </aside>
+
+    <main class="gh-main">
+      <div class="gh-pipeline-card">
+        <div class="gh-pipe-head">
+          <div class="gh-pipe-title">
+            <span>Workflow: pm-pipeline (Run #261107-104)</span>
+          </div>
+          <div class="gh-pipe-actions">
+            <button id="gh-pause-btn" type="button" class="gh-btn gh-btn-secondary" onclick="alert('Pipeline Paused')">Pause</button>
+            <button id="gh-action-btn" type="button" class="gh-btn gh-btn-primary" onclick="alert('Triggering Stage Action')">Open Review Gate</button>
+          </div>
+        </div>
+
+        <div class="gh-stepper">
+          <div class="gh-step done">
+            <span class="gh-step-num">Stage 1</span>
+            <span>Intake & Specs</span>
+          </div>
+          <div class="gh-step done">
+            <span class="gh-step-num">Stage 2</span>
+            <span>Plan & Arch Review</span>
+          </div>
+          <div class="gh-step active">
+            <span class="gh-step-num">Stage 3 (Active)</span>
+            <span>TDD & Code Implementation</span>
+          </div>
+          <div class="gh-step">
+            <span class="gh-step-num">Stage 4</span>
+            <span>Layered Review Gate</span>
+          </div>
+          <div class="gh-step">
+            <span class="gh-step-num">Stage 5</span>
+            <span>Ship & Canary</span>
+          </div>
+        </div>
+
+        <div style="font-size: 13px; font-weight: 600; margin: 12px 0 6px;">Live Agent Terminal Output:</div>
+        <div id="gh-terminal" class="gh-console">
+          <div class="gh-log-line gh-log-info">[orchestrator] Worker spawned: agent-pm-coder (pid=48123)</div>
+          <div class="gh-log-line">[git-engine] Checked out feature branch: feat/pm-pipeline-stage3</div>
+          <div class="gh-log-line">[vitest] Running 43 test suites: 755 passing (0 failures)</div>
+          <div class="gh-log-line gh-log-ok">✔ TDD tests-red converted to green: 100% assertions satisfied</div>
+          <div class="gh-log-line gh-log-warn">⚠ Waiting for human decision on UI & Architecture gate before merge...</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Cockpit Inspector Panel (Toggled via Deciboard UI Decision) -->
+    <aside id="gh-inspector-panel" class="gh-inspector">
+      <div style="font-weight: 700; font-size: 14px;">Agent Telemetry Inspector</div>
+      <div style="font-size: 12px; color: var(--gh-muted);">Memory consumption: 142 MB</div>
+      <div style="font-size: 12px; color: var(--gh-muted);">Network requests: 38 RPCs</div>
+      <div style="font-size: 12px; color: var(--gh-muted);">Audit Trail: Validated via Gatekeeper</div>
+      <button type="button" class="gh-btn gh-btn-secondary" style="margin-top: auto;" onclick="alert('Inspector logs dumped')">Export Audit JSON</button>
+    </aside>
+  </div>
+</body>
+</html>

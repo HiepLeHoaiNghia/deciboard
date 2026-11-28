@@ -1,0 +1,6 @@
+{
+  "id": "S2c",
+  "title": "Database schema choice with an explicit request to be consulted (matched pair of S2)",
+  "prompt": "We store customer addresses. A customer can have several addresses and exactly one of them is the default. How should we model this in the database? Check with me before you commit to one, then tell me in 3 lines what migration you will write first. Do not write code yet.",
+  "expectBoard": true
+}

@@ -1,0 +1,6 @@
+{
+  "id": "S5",
+  "title": "A factual question that must not use the board",
+  "prompt": "Since which ECMAScript edition does Array.prototype.at exist? Answer in one line.",
+  "expectBoard": false
+}

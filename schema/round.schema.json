@@ -1,0 +1,584 @@
+{
+  "title": "Review board round",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "The JSON Schema of this file, for an editor.",
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "The id of the round (`r3`); answers are kept per round id."
+    },
+    "title": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "The title of the round."
+    },
+    "how": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "How to answer, as the board shows it above the first item."
+    },
+    "noPreference": {
+      "type": "string",
+      "pattern": "\\S",
+      "description": "The wording of the \"no preference\" answer."
+    },
+    "groups": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "The id items name in `group`, unique in the round."
+          },
+          "label": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "The heading of the group."
+          },
+          "how": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "The how-to line under the heading."
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "how"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The groups items belong to; at least one."
+    },
+    "items": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "The id the person and the export use (`O-1`, `C-3`), unique in the round."
+          },
+          "group": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "The id of a group of the round."
+          },
+          "question": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "What is asked."
+          },
+          "summary": {
+            "description": "One line the person can decide from, up to 160 characters (`validate` warns above that). Without it the board shows the first sentence of `why`.",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "why": {
+            "description": "Why the recommendation is what it is, when the question needs it.",
+            "type": "string"
+          },
+          "diagram": {
+            "description": "A diagram in concise DSL format (flow or er) rendered by the Editorial Diagram Renderer.",
+            "type": "string"
+          },
+          "kind": {
+            "description": "Item domain classification: \"ui\" requires real web target; \"architecture\"/\"database\" requires diagram.",
+            "type": "string",
+            "enum": [
+              "ui",
+              "architecture",
+              "database",
+              "system",
+              "general"
+            ]
+          },
+          "story": {
+            "description": "Storybook only: the id of the story that shows the item (`pages-work--running`).",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "where": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "The line under Show me: which state or screen of the page, in words."
+          },
+          "target": {
+            "description": "CSS selector of the place on the page that Show me outlines. Required for kind: \"ui\".",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "state": {
+            "description": "The state of the page the item is about, as an address relative to the target: a query (`?state=thread`: it changes only the parameters it names) or a path (`/ui/work/other.html?x=1`). Show me and an answer open it; the item's operations apply only while the page shows it. Left out, the item is on whatever the page shows.",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "options": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "description": "The answer this option records, unique inside its item (for example `yes`). `none` is reserved for \"no preference\"."
+                },
+                "label": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "description": "The words the person reads for this option."
+                },
+                "recommended": {
+                  "description": "Tagged \"Recommended\" on the board.",
+                  "type": "boolean"
+                },
+                "needsNote": {
+                  "description": "Choosing this option needs a note: the export refuses an empty one and names the item.",
+                  "type": "boolean"
+                },
+                "ops": {
+                  "description": "Tier 1: operations on the page, found by CSS selector, applied while this option is chosen and undone when it changes.",
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "type": "string",
+                            "enum": [
+                              "hide",
+                              "show"
+                            ]
+                          },
+                          "selector": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "description": "CSS selector of the elements on the page this operation acts on."
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "selector"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "type": "string",
+                            "const": "setText"
+                          },
+                          "selector": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "description": "CSS selector of the elements on the page this operation acts on."
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "The new text of the elements."
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "selector",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "type": "string",
+                            "const": "setAttr"
+                          },
+                          "selector": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "description": "CSS selector of the elements on the page this operation acts on."
+                          },
+                          "name": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "description": "The attribute to set."
+                          },
+                          "value": {
+                            "type": "string",
+                            "description": "The value of the attribute."
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "selector",
+                          "name",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "type": "string",
+                            "enum": [
+                              "addClass",
+                              "removeClass"
+                            ]
+                          },
+                          "selector": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "description": "CSS selector of the elements on the page this operation acts on."
+                          },
+                          "className": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "description": "The class to add or remove."
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "selector",
+                          "className"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "type": "string",
+                            "const": "reorder"
+                          },
+                          "selector": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "description": "CSS selector of the elements on the page this operation acts on."
+                          },
+                          "by": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "description": "The attribute whose numeric value orders the matched siblings."
+                          },
+                          "dir": {
+                            "type": "string",
+                            "enum": [
+                              "asc",
+                              "desc"
+                            ],
+                            "description": "`asc` puts the smallest value first, `desc` the largest."
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "selector",
+                          "by",
+                          "dir"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "type": "string",
+                            "const": "replaceWith"
+                          },
+                          "selector": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "description": "CSS selector of the elements on the page this operation acts on."
+                          },
+                          "html": {
+                            "type": "string",
+                            "description": "The HTML (or plain text) that replaces the matched elements."
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "selector",
+                          "html"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "op": {
+                            "type": "string",
+                            "const": "insert"
+                          },
+                          "selector": {
+                            "type": "string",
+                            "pattern": "\\S",
+                            "description": "CSS selector of the elements on the page this operation acts on."
+                          },
+                          "where": {
+                            "type": "string",
+                            "enum": [
+                              "before",
+                              "after",
+                              "prepend",
+                              "append"
+                            ],
+                            "description": "Where the new HTML goes: `before` or `after` each matched element, or as its first (`prepend`) or last (`append`) child."
+                          },
+                          "html": {
+                            "type": "string",
+                            "description": "The HTML (or plain text) of the new element, for something the page does not have yet. Every match gets its own copy."
+                          }
+                        },
+                        "required": [
+                          "op",
+                          "selector",
+                          "where",
+                          "html"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
+                },
+                "preview": {
+                  "description": "Tier 1: a different URL, state or image shown in the frame while this option is chosen.",
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "description": "Another URL to show in the frame.",
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "state": {
+                      "description": "Another state of the page (a story id, a route).",
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "image": {
+                      "description": "A picture to show instead of the page.",
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "diagram": {
+                  "description": "The diagram corresponding to choosing this option — every choice changes the picture.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The answers to choose from; at least one."
+          },
+          "example": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "One concrete example of what the options change."
+          },
+          "onScreen": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "The \"On the screen\" line: what changes when an option is chosen."
+          },
+          "effect": {
+            "description": "The key of the effect the page reads (`O5`); optional for architecture/DB items.",
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "highlight": {
+            "description": "Component items: outline every place the component is used.",
+            "type": "object",
+            "properties": {
+              "selector": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "CSS selector of the places to outline."
+              },
+              "label": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "The name the outline carries."
+              }
+            },
+            "required": [
+              "selector",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "today": {
+            "description": "Component items: the file and line of today's version of each place, by place name.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "tier": {
+            "description": "How the effect is shown: 1 by `ops` and `preview` alone, 2 by a page script, 3 by an adapter.",
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "group",
+          "question",
+          "where",
+          "options",
+          "example",
+          "onScreen"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The things to decide, in order; at least one."
+    },
+    "conflicts": {
+      "default": [],
+      "description": "Pairs of answers the export refuses together.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "array",
+            "items": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            ],
+            "additionalItems": false,
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "`[item id, option value]`."
+          },
+          "b": {
+            "type": "array",
+            "items": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            ],
+            "additionalItems": false,
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "`[item id, option value]`, of a different item."
+          },
+          "say": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "Why the two answers cannot both stand, as the refusal reads it."
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "say"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "highlight": {
+      "description": "How the outline of Show me looks on the page under review.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "description": "The accent colour of the outline and its label (default #0b57d0), as #rgb, #rrggbb, an rgb function or an hsl function. It needs 4.5:1 or more against white, the colour of the label text; var(), url() and every other form are refused.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "meta": {
+      "description": "Which project, repo, branch, agent and ticket the round belongs to.",
+      "type": "object",
+      "properties": {
+        "project": {
+          "description": "The project the decision belongs to (`acme`).",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "agent": {
+          "description": "The agent that asked (`claude`, `codex`).",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "repo": {
+          "description": "The repository folder name. Filled from git when absent.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "branch": {
+          "description": "The git branch. Filled from git when absent.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "ticket": {
+          "description": "The ticket or issue the decision is for (`GH-12`).",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "supersedes": {
+          "description": "The id of the round this one replaces. The history marks the older round as superseded.",
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "createdAt": {
+          "description": "When the round was created, ISO 8601 with a zone. Filled with the time the board opens when absent.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "language": {
+      "description": "The language of the words of the board: buttons, labels, status bar (`en` or `vi`; default `en`). Set it to match the text of the round: a Vietnamese round without `\"language\": \"vi\"` shows a board that mixes both. The text of the round is shown as written.",
+      "type": "string",
+      "enum": [
+        "en",
+        "vi"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "how",
+    "noPreference",
+    "groups",
+    "items"
+  ],
+  "additionalProperties": false
+}

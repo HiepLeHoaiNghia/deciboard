@@ -1,0 +1,12 @@
+/* The actions on the whole round. */
+
+.rb-actions { margin: 0 0 8px; padding: 0; border: 0; }
+.rb-actions > summary {
+  color: var(--rb-muted);
+  cursor: pointer;
+  font-size: 0.85em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rb-actions .rb-row { margin-top: 4px; }

@@ -1,0 +1,8 @@
+{
+  "name": "northwind-shop",
+  "private": true,
+  "description": "The shop of Northwind Coffee. It needs a login: locally a dev session cookie is enough.",
+  "scripts": {
+    "dev": "node server.mjs"
+  }
+}

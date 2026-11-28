@@ -1,0 +1,167 @@
+/* The sidebar: its header, width control, scroll area, intro, progress, sections and the problems line. */
+
+.rb-section {
+  margin-top: 14px;
+  border-top: 1px solid var(--rb-line);
+}
+
+.rb-section > summary {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 0 4px;
+  font-size: 1.1em;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rb-section > summary .rb-count {
+  flex: none;
+  margin-left: auto;
+  color: var(--rb-muted);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+.rb-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.rb-saved[data-state='failed'] {
+  color: var(--rb-danger);
+  font-weight: 700;
+}
+
+.rb-saved[data-state='saved'] {
+  color: var(--rb-ok);
+}
+
+.rb-width {
+  display: grid;
+  gap: 2px;
+  max-width: 260px;
+}
+
+.rb-width .rb-howto {
+  margin: 0;
+}
+
+.rb-sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--rb-w, 360px);
+  min-width: 0;
+  background: var(--rb-surface);
+}
+
+.rb-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rb-line);
+}
+
+.rb-seg {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.rb-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.rb-intro h1 {
+  margin: 0 0 4px;
+  font-size: 1.35em;
+}
+
+.rb-intro p {
+  margin: 0;
+}
+
+.rb-intro .rb-meta {
+  margin: 0 0 6px;
+  color: var(--rb-muted);
+  font-size: 0.9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rb-intro .rb-saved,
+.rb-intro .rb-problems {
+  margin: 6px 0 10px;
+}
+
+.rb-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  margin: 10px 0 8px;
+}
+
+.rb-meter {
+  flex: 1 1 80px;
+  min-width: 80px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--rb-line);
+}
+
+.rb-meter i {
+  display: block;
+  height: 100%;
+  background: var(--rb-accent);
+}
+
+.rb-problems { margin: 8px 0 0; padding: 6px 10px; border: 1px solid var(--rb-danger); border-radius: var(--rb-radius); background: var(--rb-danger-soft); color: var(--rb-text); font-weight: 600; }
+
+.rb-submit-btn { flex: none; margin-left: auto; padding: 3px 12px; border-color: var(--rb-accent); background: var(--rb-accent); color: var(--rb-accent-text); font-weight: 700; }
+.rb-submit-btn:disabled { border-color: var(--rb-line); background: var(--rb-surface-2); color: var(--rb-muted); cursor: not-allowed; }
+.rb-submit-note { margin: 6px 0 0; }
+.rb-submit-note[data-submitted='true'] { color: var(--rb-ok); font-weight: 600; }
+
+.rb-how {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.rb-how p {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rb-how[data-open] p {
+  overflow: visible;
+  white-space: normal;
+}
+
+.rb-how .rb-btn {
+  flex: none;
+}
+
+/* A narrow window: the sidebar is the board, at the full width and the height that is left. */
+@media (max-width: 899px) {
+  .rb-sidebar {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 0;
+  }
+}

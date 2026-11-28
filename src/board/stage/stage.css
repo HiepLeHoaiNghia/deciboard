@@ -1,0 +1,207 @@
+/* The stage: the frame, the picture, the diagram area and the footer under them. */
+
+.rb-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rb-frame {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: Canvas;
+}
+
+.rb-root[data-dragging] .rb-frame {
+  pointer-events: none;
+}
+
+.rb-picture {
+  position: absolute;
+  inset: 0 0 var(--rb-status-h, 30px) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--rb-bg);
+}
+
+.rb-picture img {
+  flex: 1 1 0;
+  min-height: 0;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.rb-status {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px 14px;
+  align-items: center;
+  min-height: var(--rb-status-h, 30px);
+  padding: 4px 12px;
+  border-top: 1px solid var(--rb-line);
+  background: var(--rb-surface);
+  color: var(--rb-muted);
+}
+
+.rb-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--rb-muted);
+}
+
+.rb-status [data-state='connected'] .rb-dot {
+  background: var(--rb-ok);
+}
+
+.rb-status [data-state='silent'] {
+  color: var(--rb-warn);
+}
+
+.rb-status [data-state='silent'] .rb-dot {
+  background: var(--rb-warn);
+}
+
+/* the divider */
+
+.rb-stage-diagram {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  padding: 32px 40px;
+  overflow-y: auto;
+  background: var(--rb-bg);
+}
+
+.rb-status > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rb-status .rb-notice:empty {
+  margin-left: -14px;
+}
+
+.rb-status [aria-label='Page address'] {
+  flex: 1 1 0;
+  text-align: right;
+}
+
+/* Compare mode: two diagrams side by side, the choice boxes, the summary and the legend of marks. */
+.rb-compare {
+  container-type: inline-size;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.rb-compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.rb-compare-pick {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--rb-muted);
+  font-size: 12px;
+}
+
+.rb-compare-sum {
+  margin: 0;
+  color: var(--rb-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rb-compare-legend {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  color: var(--rb-muted);
+  font-size: 12px;
+  list-style: none;
+}
+
+.rb-compare-pair {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+
+.rb-compare-pair > * {
+  min-width: 0;
+}
+
+/* A stage under 1500 px: two diagrams side by side would each get under 750 px and be shrunk or cut, so they stack and each gets the whole width. */
+@container (max-width: 1499px) {
+  .rb-compare-pair[data-diagrams] {
+    grid-template-columns: 1fr;
+    grid-auto-rows: 1fr;
+  }
+}
+
+/* A narrow window: the page is behind a toggle (closed at first); open, it is one block above the sidebar at the full width. */
+@media (max-width: 899px) {
+  .rb-root[data-narrow] .rb-stage {
+    display: none;
+  }
+
+  .rb-root[data-narrow][data-stage-open] .rb-stage {
+    display: flex;
+    flex: none;
+    width: 100%;
+    height: 55vh;
+  }
+
+  .rb-compare-pair {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+.rb-stage-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.rb-stage-tabs [role='tab'][aria-selected='true'] {
+  border-color: var(--rb-accent);
+  background: var(--rb-accent);
+  color: var(--rb-accent-text);
+  font-weight: 700;
+}
+
+.rb-mock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+
+.rb-mock iframe {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 240px;
+  border: 1px solid var(--rb-line);
+  background: Canvas;
+}

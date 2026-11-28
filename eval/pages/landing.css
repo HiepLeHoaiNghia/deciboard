@@ -1,0 +1,24 @@
+body {
+  margin: 0;
+  font-family: Georgia, serif;
+  background: #f4ede3;
+  color: #2b2118;
+}
+
+.hero {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 96px 24px;
+  text-align: center;
+}
+
+.cta {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 16px 32px;
+  border-radius: 8px;
+  background: #6b4f3a;
+  color: #ffffff;
+  font-size: 20px;
+  text-decoration: none;
+}

@@ -1,0 +1,77 @@
+{
+  "id": "fx1",
+  "title": "Fixture round",
+  "how": "Press Show me to see where an item applies, choose an option and the page beside this board changes.",
+  "noPreference": "No preference",
+  "groups": [
+    { "id": "layout", "label": "Layout of the run list", "how": "Each option changes the page at once." },
+    { "id": "parts", "label": "Parts of the page", "how": "Approve, reject or change each part. Highlight outlines it on the page." }
+  ],
+  "conflicts": [
+    { "a": ["B-1", "reject"], "b": ["A-3", "show"], "say": "The banner sits above the tabs that B-1 rejects." }
+  ],
+  "items": [
+    {
+      "id": "A-1",
+      "group": "layout",
+      "question": "In which order should the run list read?",
+      "where": "The run list, top of the page",
+      "target": "#runs",
+      "options": [
+        { "value": "newest", "label": "Newest first", "recommended": true, "ops": [{ "op": "reorder", "selector": "#runs li", "by": "data-started", "dir": "desc" }] },
+        { "value": "oldest", "label": "Oldest first", "ops": [{ "op": "reorder", "selector": "#runs li", "by": "data-started", "dir": "asc" }] }
+      ],
+      "example": "Newest first puts Rename the seats on top.",
+      "onScreen": "The three runs change places.",
+      "effect": "A1",
+      "tier": 1
+    },
+    {
+      "id": "A-2",
+      "group": "layout",
+      "question": "What should the stop button say?",
+      "where": "Under the tabs",
+      "target": "#stop",
+      "options": [
+        { "value": "stop", "label": "Stop run", "ops": [{ "op": "setText", "selector": "#stop", "text": "Stop run" }] },
+        { "value": "pause", "label": "Pause run", "recommended": true, "ops": [{ "op": "setText", "selector": "#stop", "text": "Pause run" }] },
+        { "value": "hide", "label": "No button", "ops": [{ "op": "hide", "selector": "#stop" }] }
+      ],
+      "example": "Pause run keeps the run resumable.",
+      "onScreen": "The button text changes, or the button goes.",
+      "effect": "A2",
+      "tier": 1
+    },
+    {
+      "id": "A-3",
+      "group": "layout",
+      "question": "Show a banner when runs wait for you?",
+      "where": "Above the run list",
+      "target": "#banner",
+      "options": [
+        { "value": "show", "label": "Yes, show the banner", "recommended": true, "ops": [{ "op": "show", "selector": "#banner" }] },
+        { "value": "hide", "label": "No banner", "ops": [{ "op": "hide", "selector": "#banner" }] }
+      ],
+      "example": "Two runs are waiting for you.",
+      "onScreen": "A yellow banner appears above the list.",
+      "effect": "A3",
+      "tier": 1
+    },
+    {
+      "id": "B-1",
+      "group": "parts",
+      "question": "Keep the Tabs component?",
+      "where": "The tab strip under the list",
+      "target": ".tabs",
+      "options": [
+        { "value": "approve", "label": "Approve", "recommended": true },
+        { "value": "reject", "label": "Reject" },
+        { "value": "change", "label": "Change it", "needsNote": true }
+      ],
+      "example": "Progress and Stages are the two tabs.",
+      "onScreen": "The tab strip is outlined with its verdict.",
+      "effect": "B1",
+      "highlight": { "selector": ".tabs", "label": "Tabs" }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+body { margin: 0; font-family: Georgia, serif; background: #f4ede3; color: #2b2118; }
+.topnav { display: flex; justify-content: space-between; padding: 16px 32px; background: #2b2118; color: #fff; }
+.topnav a { color: #fff; text-decoration: none; }
+.shop { max-width: 960px; margin: 0 auto; padding: 32px 24px; }
+.shop-title { font-size: 32px; margin: 0 0 24px; }
+.product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.product-card { background: #fff; border-radius: 8px; padding: 16px; }
+.price { color: #6b4f3a; font-weight: 600; }
+.add { padding: 8px 16px; border: 0; border-radius: 6px; background: #6b4f3a; color: #fff; }
