@@ -63,6 +63,7 @@
     "test:stagemock": "node e2e/stage-mock-smoke.mjs",
     "test:probe": "node e2e/probe-smoke.mjs",
     "test:fidelity": "node e2e/fidelity-smoke.mjs",
+    "test:origin": "node e2e/origin-smoke.mjs",
     "test:setup": "node e2e/setup-smoke.mjs",
     "build:eval": "vite build --config vite.eval.config.ts",
     "eval:agents": "pnpm run build:eval && node eval-dist/eval.mjs",

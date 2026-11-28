@@ -15,9 +15,10 @@ export function injectScript(html: string, src: string): string {
 
 /**
  * The response headers the frame may carry: `x-frame-options` goes, and so does the `frame-ancestors` directive of a CSP (the rest of
- * the policy stays); a cookie loses its `Domain`, so it stays on the host that serves the board.
+ * the policy stays); a cookie loses its `Domain`, so it stays on the host that serves the board. With `ancestors` (the origins of the
+ * board, separated by spaces) the page may be framed by those and by nobody else.
  */
-export function stripFraming(headers: IncomingHttpHeaders): OutgoingHttpHeaders {
+export function stripFraming(headers: IncomingHttpHeaders, ancestors = ''): OutgoingHttpHeaders {
   const out: OutgoingHttpHeaders = {};
   for (const [name, value] of Object.entries(headers)) {
     const key = name.toLowerCase();
@@ -37,6 +38,10 @@ export function stripFraming(headers: IncomingHttpHeaders): OutgoingHttpHeaders 
     } else {
       out[key] = value;
     }
+  }
+  if (ancestors) {
+    const policy = out['content-security-policy'];
+    out['content-security-policy'] = `${typeof policy === 'string' ? `${policy}; ` : ''}frame-ancestors ${ancestors}`;
   }
   return out;
 }

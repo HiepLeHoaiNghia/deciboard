@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import type { AddressInfo, Socket } from 'node:net';
+import type { AddressInfo } from 'node:net';
 import { basename, join, resolve } from 'node:path';
 
 import { z } from 'zod';
@@ -11,8 +11,8 @@ import { newBoardId, type Registry } from '../registry/registry';
 import { answersPathOf, readAnswersFile, writeAnswersFile } from './answers-io';
 import { registerBoard, type Registration } from './board-registration';
 import { keepDecision } from './history-hook';
-import { escape, isForeign, json, NO_FRAMING, readBody, reply } from './http-util';
-import { proxyRequest, proxyUpgrade } from './proxy';
+import { escape, json, NO_FRAMING, readBody, reply } from './http-util';
+import { type ProxyServer, startProxyServer } from './proxy-server';
 import { loadRound } from './round-file';
 import { fileForSave, settleRevisions } from './revisions';
 import { bodySchema } from './save-body';
@@ -27,7 +27,7 @@ export type HostOptions = {
   /** The page under review, or undefined in standalone full-canvas mode. */
   target?: string;
   port?: number; // 0 picks a free port
-  /** `true` (default): the target is proxied under the host's origin and the page script is injected. `false`: the frame shows the URL itself. */
+  /** `true` (default): the target is proxied on an origin of its own and the page script is injected. `false`: the frame shows the URL itself. */
   inject?: boolean;
   /** The built board (`board.js`, `board.css`) and the page script (`null` while it is not built). */
   assets: { boardDir: string; pageScript: string | null };
@@ -50,6 +50,8 @@ export type Host = {
   /** What `GET /__rb/identity` answers: a stop signals a process only if its port answers with the id the registry holds. */
   id: string;
   port: number;
+  /** Where the page under review is served (inject mode): another origin than the board's, so that page cannot reach the board. */
+  proxyUrl?: string;
   title: string;
   answersPath: string;
   notes: string[];
@@ -77,7 +79,8 @@ export async function startHost(options: HostOptions): Promise<Host> {
   await settleRevisions(round, answersPath, now());
   const scriptReady = options.assets.pageScript !== null;
   const notes = scriptReady ? [] : ['The page script (review-board-page.js) is not built.'];
-  const sockets = new Set<Socket>();
+  const pageScript = async (): Promise<string | Buffer> => (options.assets.pageScript ? readFile(options.assets.pageScript).catch(() => STUB) : STUB);
+  let proxy: ProxyServer | undefined;
   let allowed: string[] = [];
   let writing: Promise<unknown> = Promise.resolve();
   const id = newBoardId();
@@ -89,7 +92,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
     round: round.id,
     title: round.title,
     mode: target ? (inject ? 'inject' : 'frame') : 'standalone',
-    frame: target ? (inject ? `${target.pathname}${target.search}${target.hash}` : target.href) : '',
+    frame: target && !inject ? target.href : '',
     target: target ? target.href : '',
     answersFile: basename(answersPath),
     roundPath: resolve(options.roundPath),
@@ -148,10 +151,6 @@ export async function startHost(options: HostOptions): Promise<Host> {
     if (method === 'GET' && (path === `${ROOT}/board.js` || path === `${ROOT}/board.css`)) {
       return asset(res, path.slice(ROOT.length + 1));
     }
-    if (path === SCRIPT && method === 'GET') {
-      const script = options.assets.pageScript;
-      return reply(res, 200, TYPES['js'], script ? await readFile(script).catch(() => STUB) : STUB);
-    }
     if (path === `${ROOT}/config` && method === 'GET') {
       return json(res, 200, config);
     }
@@ -186,38 +185,26 @@ export async function startHost(options: HostOptions): Promise<Host> {
       Object.entries(NO_FRAMING).forEach(([name, value]) => res.setHeader(name, value));
       return void board(req, res, path).catch((error: Error) => json(res, 500, { error: error.message }));
     }
-    if (!target) {
-      return path === '/'
-        ? reply(res, 302, 'text/plain', '', { location: `${ROOT}/` })
-        : reply(res, 404, 'text/plain', `Standalone mode: Deciboard serves ${ROOT}/.`);
-    }
-    if (!inject) {
-      return reply(res, 404, 'text/plain', `Runs with --no-inject.`);
-    }
-    if (isForeign(req.headers, allowed)) {
-      return reply(res, 403, 'text/plain', 'A page of another site may not use this proxy.');
-    }
-    proxyRequest(req, res, target, SCRIPT, options.targetHeaders);
+    return path === '/'
+      ? reply(res, 302, 'text/plain', '', { location: `${ROOT}/` })
+      : reply(res, 404, 'text/plain', !target ? `Standalone mode: Deciboard serves ${ROOT}/.` : inject ? 'The page under review is served on its own address: open it from the board.' : 'Runs with --no-inject.');
   });
 
-  server.on('upgrade', (req, socket: Socket, head) => {
-    const hostOk = allowed.some((origin) => origin === `http://${req.headers.host}`) && !isForeign(req.headers, allowed);
-    if (!target || !inject || !hostOk || (req.url ?? '').startsWith(ROOT)) {
-      return void socket.destroy();
-    }
-    sockets.add(socket);
-    socket.on('close', () => sockets.delete(socket));
-    proxyUpgrade(req, socket, head, target, options.targetHeaders);
-  });
-
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', (error: NodeJS.ErrnoException) =>
-      reject(
-        error.code === 'EADDRINUSE' ? new Error(`Port ${options.port} is in use. Pick another with --port.`) : error
-      )
-    );
-    server.listen(options.port ?? 0, '127.0.0.1', resolve);
-  });
+  if (target && inject) {
+    proxy = await startProxyServer({ target, scriptPath: SCRIPT, script: pageScript, targetHeaders: options.targetHeaders, boardOrigins: () => allowed });
+    config.frame = `${proxy.origin}${target.pathname}${target.search}${target.hash}`;
+  }
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', (error: NodeJS.ErrnoException) =>
+        reject(error.code === 'EADDRINUSE' ? new Error(`Port ${options.port} is in use. Pick another with --port.`) : error)
+      );
+      server.listen(options.port ?? 0, '127.0.0.1', resolve);
+    });
+  } catch (error) {
+    await proxy?.close();
+    throw error;
+  }
   const { port } = server.address() as AddressInfo;
   allowed = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
 
@@ -227,17 +214,21 @@ export async function startHost(options: HostOptions): Promise<Host> {
     id,
     url,
     port,
+    proxyUrl: proxy?.origin,
     title: round.title,
     answersPath,
     notes,
     probe: probe.get,
-    close: () =>
-      new Promise<void>((resolve) => {
-        feed?.close();
-        registration?.close();
-        sockets.forEach((socket) => socket.destroy());
-        server.close(() => resolve());
-        server.closeAllConnections();
-      })
+    close: async () => {
+      feed?.close();
+      registration?.close();
+      await Promise.all([
+        proxy?.close(),
+        new Promise<void>((resolve) => {
+          server.close(() => resolve());
+          server.closeAllConnections();
+        })
+      ]);
+    }
   };
 }

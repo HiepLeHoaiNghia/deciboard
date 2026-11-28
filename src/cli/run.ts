@@ -50,14 +50,16 @@ export async function run(argv: string[], io: Io): Promise<Result> {
     io.out(`Enabled Deciboard rules in ${res.targetDir}:\n`);
     res.created.forEach((f) => io.out(`  + created ${f}\n`));
     res.updated.forEach((f) => io.out(`  ~ updated ${f}\n`));
+    res.skipped.forEach((f) => io.err(`  ! ${f} is, or sits under, a symbolic link in this folder: left alone\n`));
     io.out(`${mcpRegistrationText(mcpLauncher(io.commandDir))}\n`);
-    return { code: 0 };
+    return { code: res.skipped.length > 0 ? 1 : 0 };
   }
   if (args.kind === 'disable') {
     const res = disableRules({ global: args.global });
     io.out(`Disabled Deciboard rules in ${res.targetDir}:\n`);
     res.removed.forEach((f) => io.out(`  - removed ${f}\n`));
-    return { code: 0 };
+    res.skipped.forEach((f) => io.err(`  ! ${f} is, or sits under, a symbolic link in this folder: left alone\n`));
+    return { code: res.skipped.length > 0 ? 1 : 0 };
   }
   if (args.kind === 'hub' || args.kind === 'ps' || args.kind === 'stop') {
     return runAdmin(args, io);

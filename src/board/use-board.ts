@@ -228,7 +228,7 @@ export function useBoard({ round, target, initialAnswers, onAnswers }: Props): B
     store: api,
     snapshot,
     frameRef,
-    frameSrc: preview?.url ?? loaded ?? target,
+    frameSrc: preview?.url ? addressIn(target, preview.url) : (loaded ?? target),
     picture: preview?.image ? preview : null,
     report: scopedReport(round, target, address, raw),
     connection,

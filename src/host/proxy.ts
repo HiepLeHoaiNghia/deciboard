@@ -54,7 +54,7 @@ const failure = (response: ServerResponse, target: URL, error: Error) => {
 };
 
 /** Forwards a request to the target, takes the framing headers off the answer and puts the page script into an HTML page. */
-export function proxyRequest(req: IncomingMessage, res: ServerResponse, target: URL, scriptSrc: string, extra: TargetHeaders = {}): void {
+export function proxyRequest(req: IncomingMessage, res: ServerResponse, target: URL, scriptSrc: string, extra: TargetHeaders = {}, ancestors = ''): void {
   const send = target.protocol === 'https:' ? httpsRequest : httpRequest;
   const upstream = send(
     {
@@ -66,7 +66,7 @@ export function proxyRequest(req: IncomingMessage, res: ServerResponse, target: 
       headers: upstreamHeaders(req.headers, target, extra)
     },
     (answer) => {
-      const headers = stripFraming(answer.headers);
+      const headers = stripFraming(answer.headers, ancestors);
       const status = answer.statusCode ?? 502;
       if (typeof headers.location === 'string') {
         headers.location = rewriteLocation(headers.location, target.origin);

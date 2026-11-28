@@ -189,7 +189,7 @@ describe('the board page', () => {
     const config = JSON.parse((await call(at('/__rb/config'))).text);
     expect(config).toMatchObject({
       mode: 'inject',
-      frame: '/page.html',
+      frame: `${host.proxyUrl}/page.html`,
       answersFile: 'round.answers.json',
       pageScript: true
     });
@@ -206,6 +206,24 @@ describe('the board page', () => {
     });
     expect(origin.status).toBe(403);
   });
+
+  it('serves the page under review from another origin than the board, and answers a path of it on the board with a pointer, not the page', async () => {
+    const board = new URL(host.url);
+    const proxy = new URL(host.proxyUrl ?? '');
+    expect(proxy.hostname).toBe('127.0.0.1');
+    expect(proxy.port).not.toBe(board.port);
+    const onBoard = await call(at('/page.html'));
+    expect(onBoard.status).toBe(404);
+    expect(onBoard.text).toContain('own address');
+  });
+
+  it('does not let the page under review answer, read the config, or call the board: its origin is not the board\'s', async () => {
+    const fromPage = { origin: host.proxyUrl ?? '' };
+    const answer = await call(at('/__rb/answers'), { method: 'POST', headers: { 'content-type': 'application/json', ...fromPage }, body: '{"answers":{}}' });
+    const probe = await call(at('/__rb/probe'), { method: 'POST', headers: { 'content-type': 'text/plain', ...fromPage }, body: '{}' });
+    expect([answer.status, probe.status]).toEqual([403, 403]);
+    expect((await call(at('/__rb/config'))).headers['access-control-allow-origin']).toBeUndefined();
+  });
 });
 
 describe('the proxy in inject mode', () => {
@@ -214,14 +232,14 @@ describe('the proxy in inject mode', () => {
     host = await open();
   });
   afterAll(() => host.close());
-  const at = (path: string) => `${host.url.replace('/__rb/', '')}${path}`;
+  const at = (path: string) => `${host.proxyUrl}${path}`;
 
   it('injects the page script before </body> and drops the framing headers, keeping the rest of the CSP', async () => {
     const page = await call(at('/page.html'));
     expect(page.status).toBe(200);
     expect(page.text).toBe(`<html><body><h1>Target</h1>${TAG}</body></html>`);
     expect(page.headers['x-frame-options']).toBeUndefined();
-    expect(page.headers['content-security-policy']).toBe("default-src 'self'");
+    expect(page.headers['content-security-policy']).toBe(`default-src 'self'; frame-ancestors ${new URL(host.url).origin} http://localhost:${new URL(host.url).port}`);
     expect(Number(page.headers['content-length'])).toBe(Buffer.byteLength(page.text));
   });
 
@@ -229,6 +247,16 @@ describe('the proxy in inject mode', () => {
     const script = await call(at('/__rb/review-board-page.js'));
     expect(script.status).toBe(200);
     expect(script.text).toBe('/* page script */');
+  });
+
+  it('takes a navigation into a frame from the board and nothing else from the board port', async () => {
+    const board = new URL(host.url).origin;
+    const frame = { 'sec-fetch-site': 'same-site', 'sec-fetch-dest': 'iframe', referer: `${board}/` };
+    expect((await call(at('/data.json'), { headers: frame })).status).toBe(200);
+    const fetched = await call(at('/data.json'), { headers: { ...frame, 'sec-fetch-dest': 'empty' } });
+    const elsewhere = await call(at('/data.json'), { headers: { ...frame, referer: 'http://127.0.0.1:3000/' } });
+    const noReferer = await call(at('/data.json'), { headers: { 'sec-fetch-site': 'same-site', 'sec-fetch-dest': 'iframe' } });
+    expect([fetched.status, elsewhere.status, noReferer.status]).toEqual([403, 403, 403]);
   });
 
   it('keeps relative and root-relative URLs of the target working', async () => {
@@ -262,7 +290,7 @@ describe('the proxy in inject mode', () => {
 
   it('forwards the method, the path with its query and the body, and sends the target its own Host', async () => {
     seen.length = 0;
-    const echo = await call(at('/echo?a=1'), { method: 'POST', body: 'hello', headers: { origin: host.url.replace('/__rb/', '') } });
+    const echo = await call(at('/echo?a=1'), { method: 'POST', body: 'hello', headers: { origin: host.proxyUrl ?? '' } });
     expect(echo.text).toBe('POST /echo?a=1 hello');
     expect(seen[0].host).toBe(targetUrl.replace('http://', ''));
     expect(seen[0].origin).toBe(targetUrl);
@@ -289,7 +317,7 @@ describe('the proxy in inject mode', () => {
       assets: { boardDir, pageScript }
     });
     try {
-      const reply = await call(`${lost.url.replace('/__rb/', '')}/x`);
+      const reply = await call(`${lost.proxyUrl}/x`);
       expect(reply.status).toBe(502);
       expect(reply.text).toContain('127.0.0.1:1');
     } finally {
@@ -335,7 +363,7 @@ describe('the page script is not built yet', () => {
   it('serves a stub that says so, and tells the caller in notes', async () => {
     const host = await open({ assets: { boardDir, pageScript: null } });
     try {
-      const script = await call(`${host.url.replace('/__rb/', '')}/__rb/review-board-page.js`);
+      const script = await call(`${host.proxyUrl}/__rb/review-board-page.js`);
       expect(script.status).toBe(200);
       expect(script.text).toContain('not built');
       expect(host.notes.join(' ')).toContain('page script');

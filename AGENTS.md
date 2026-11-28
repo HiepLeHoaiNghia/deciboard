@@ -35,6 +35,6 @@ This repository **is** Deciboard. If the person asks you to install it, set it u
 - Playwright: always `launch({ headless: true })`. No `headless: false`, no `--headed`, no `PWDEBUG`.
 - Every process a test starts carries `DECIBOARD_HEADLESS=1`: `deciboard open/ask`, the MCP server and the hub must not call `open`, `xdg-open` or `osascript`. Vitest (`vite.config.ts`), `e2e/e2e-kit.mjs` and `src/eval/runner.ts` already set it.
 - Only `src/host/open-url.ts` may open a window (through `openUrl`); `src/host/open-url.spec.ts` keeps it so: every `.launch(` must have `headless: true`.
-- When you run `deciboard` by hand to try it, use `--no-open` or set `DECIBOARD_HEADLESS=1`.
+- When you run `deciboard` by hand to try it, set `DECIBOARD_HEADLESS=1`. `deciboard open` opens a browser only with `--open`; `deciboard ask` opens one unless you pass `--no-open`.
 - To see the interface, take a screenshot with headless Playwright and open the image; do not open a real browser.
 - Tests never touch the real configuration of the machine: isolate `HOME`, `CODEX_HOME` and `CLAUDE_CONFIG_DIR` (Claude Code ignores `HOME` when `CLAUDE_CONFIG_DIR` is set).
