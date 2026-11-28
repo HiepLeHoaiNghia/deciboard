@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -34,5 +34,32 @@ describe('the user-level paths', () => {
     const removed = disableRules({ global: true, targetDir: join(dir, 'home'), resolve });
     expect(removed.removed.sort()).toEqual(['.claude/CLAUDE.md', '.codex/AGENTS.md', '.gemini/GEMINI.md', '.omp/agent/AGENTS.md']);
     expect(existsSync(join(dir, 'profile/claude/CLAUDE.md'))).toBe(false);
+  });
+
+  it('U3: a Claude Code rule file that is only an @import is followed, so the block goes where the rules are and the one-line file is left alone', () => {
+    dir = mkdtempSync(join(tmpdir(), 'deci-import-'));
+    const home = join(dir, 'home');
+    mkdirSync(join(home, '.claude'), { recursive: true });
+    mkdirSync(join(dir, 'profile'));
+    writeFileSync(join(home, '.claude/CLAUDE.md'), '# mine\n\nmy own rules\n');
+    writeFileSync(join(dir, 'profile/CLAUDE.md'), '@~/.claude/CLAUDE.md\n');
+    const resolve = resolveUserPath({ home, claudeDir: join(dir, 'profile'), codexDir: join(dir, 'codex') });
+    expect(resolve('.claude/CLAUDE.md')).toBe(join(home, '.claude/CLAUDE.md'));
+    enableRules({ global: true, targetDir: home, resolve });
+    expect(readFileSync(join(dir, 'profile/CLAUDE.md'), 'utf8')).toBe('@~/.claude/CLAUDE.md\n');
+    const rules = readFileSync(join(home, '.claude/CLAUDE.md'), 'utf8');
+    expect(rules.startsWith('# mine\n\nmy own rules\n')).toBe(true);
+    expect(rules).toContain('Deciboard Decision Gate');
+    disableRules({ global: true, targetDir: home, resolve });
+    expect(readFileSync(join(home, '.claude/CLAUDE.md'), 'utf8').trim()).toBe('# mine\n\nmy own rules');
+  });
+
+  it('U3: a rule file with real content, or none, is used as it is', () => {
+    dir = mkdtempSync(join(tmpdir(), 'deci-import-'));
+    mkdirSync(join(dir, 'profile'));
+    const resolve = resolveUserPath({ home: join(dir, 'home'), claudeDir: join(dir, 'profile'), codexDir: join(dir, 'codex') });
+    expect(resolve('.claude/CLAUDE.md')).toBe(join(dir, 'profile/CLAUDE.md'));
+    writeFileSync(join(dir, 'profile/CLAUDE.md'), '@~/other.md\nand a line of my own\n');
+    expect(resolve('.claude/CLAUDE.md')).toBe(join(dir, 'profile/CLAUDE.md'));
   });
 });
