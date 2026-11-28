@@ -117,6 +117,20 @@ describe('who may talk to the page', () => {
     expect(replies).toEqual([{ type: 'ready', state: '/' }]);
   });
 
+  it('answers to the origin of the board that frames it, and ignores a message from another origin, where the browser says which the board is', () => {
+    Object.defineProperty(window.location, 'ancestorOrigins', { value: ['http://127.0.0.1:5000'], configurable: true });
+    try {
+      boot();
+      expect(vi.mocked(window.postMessage).mock.calls.at(-1)?.[1]).toBe('http://127.0.0.1:5000');
+      fromPanel({ type: 'applyOps', itemId: 'i', ops: [{ op: 'hide', selector: '#t' }] });
+      expect(document.getElementById('t')?.hasAttribute('style')).toBe(false);
+      window.dispatchEvent(new MessageEvent('message', { data: toPage({ type: 'applyOps', itemId: 'i', ops: [{ op: 'hide', selector: '#t' }] }), source: window, origin: 'http://127.0.0.1:5000' }));
+      expect(document.getElementById('t')?.getAttribute('style')).toContain('display');
+    } finally {
+      Reflect.deleteProperty(window.location, 'ancestorOrigins');
+    }
+  });
+
   it('ignores a message without the channel marker, a payload of another shape and a message of an unknown type', () => {
     boot();
     for (const data of [

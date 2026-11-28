@@ -18,7 +18,10 @@ const NAVIGATE_EVENT = 'review-board:navigate';
 const SEARCH_EVERY = 100;
 const SEARCH_TRIES = 30;
 
-const reply = (message: PageToPanel) => window.parent.postMessage(toPanel(message), '*');
+/** The origin of the board that frames this page, where the browser says it (`ancestorOrigins`: Chrome, Safari); `*` where it does not (Firefox). */
+const boardOrigin = (): string => window.location.ancestorOrigins?.[0] ?? '*';
+
+const reply = (message: PageToPanel) => window.parent.postMessage(toPanel(message), boardOrigin());
 
 /** The address the page shows, as the board compares it: path and search. */
 const stateOf = () => `${location.pathname}${location.search}`;
@@ -146,7 +149,7 @@ export function startPage(outliner: Outliner = createOutliner()): PageBoard {
   };
 
   const onMessage = (event: MessageEvent) => {
-    if (event.source !== window.parent) {
+    if (event.source !== window.parent || (boardOrigin() !== '*' && event.origin !== boardOrigin())) {
       return;
     }
     const message = fromBoard(event.data);
