@@ -12,6 +12,7 @@ import { answersPathOf, readAnswersFile, writeAnswersFile } from './answers-io';
 import { registerBoard, type Registration } from './board-registration';
 import { keepDecision } from './history-hook';
 import { escape, json, NO_FRAMING, readBody, reply } from './http-util';
+import { mergeUpstreamHeaders } from './proxy';
 import { type ProxyServer, startProxyServer } from './proxy-server';
 import { loadRound } from './round-file';
 import { fileForSave, settleRevisions } from './revisions';
@@ -43,6 +44,7 @@ export type HostOptions = {
   /** Where a decision is kept once the round is answered (see `history/`); absent: not kept. */
   history?: History;
   targetHeaders?: Record<string, string>; // added to every proxied request (--header, --cookie): a page behind a login; never stored or logged
+  injectCookies?: string[]; // emitted as Set-Cookie on proxied HTML responses (--inject-cookie) and forwarded upstream; never stored or logged
 };
 
 export type Host = {
@@ -86,7 +88,8 @@ export async function startHost(options: HostOptions): Promise<Host> {
   const id = newBoardId();
   let registration: Registration | undefined;
   const probe = createProbe();
-  const feed = options.watch && target ? createWatchFeed({ url: target.href, intervalMs: options.watchEveryMs, headers: options.targetHeaders }) : null;
+  const watchHeaders = mergeUpstreamHeaders(options.targetHeaders, options.injectCookies);
+  const feed = options.watch && target ? createWatchFeed({ url: target.href, intervalMs: options.watchEveryMs, headers: watchHeaders }) : null;
 
   const config = {
     round: round.id,
@@ -191,7 +194,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
   });
 
   if (target && inject) {
-    proxy = await startProxyServer({ target, scriptPath: SCRIPT, script: pageScript, targetHeaders: options.targetHeaders, boardOrigins: () => allowed });
+    proxy = await startProxyServer({ target, scriptPath: SCRIPT, script: pageScript, targetHeaders: options.targetHeaders, injectCookies: options.injectCookies, boardOrigins: () => allowed });
     config.frame = `${proxy.origin}${target.pathname}${target.search}${target.hash}`;
   }
   try {

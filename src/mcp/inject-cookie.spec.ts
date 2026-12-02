@@ -13,7 +13,8 @@ import { createRegistry, type Registry } from '../registry/registry';
 import { createDeciboardMcpServer } from './server';
 
 const apiRound = join(import.meta.dirname, '../../e2e/fixtures/api-style.round.json');
-const SECRET = 'mcp-secret-9f3a==';
+const RAW_SECRET = 'mcp-secret-9f3a';
+const SECRET = `eyJ.${RAW_SECRET}==`;
 const SSR_SECRET = 'mcp-ssr-secret-77';
 
 type TextResult = { content: { type: string; text: string }[]; isError?: boolean };
@@ -102,10 +103,10 @@ describe('MCP deciboard_present_round injectCookie parameter', () => {
   });
 
   it('M2: rejects malformed injectCookie values without leaking the secret', async () => {
-    for (const bad of ['', `bad name=${SECRET}`, SECRET, `jwt=${SECRET}\r\nX-Evil: 1`]) {
+    for (const bad of ['', `bad name=${SECRET}`, RAW_SECRET, `jwt=${SECRET}\r\nX-Evil: 1`]) {
       const result = await call({ target: targetUrl, injectCookie: bad }, 2_000);
       expect(result.isError, JSON.stringify(bad)).toBe(true);
-      expect(result.content[0].text, JSON.stringify(bad)).not.toContain(SECRET);
+      expect(result.content[0].text, JSON.stringify(bad)).not.toContain(RAW_SECRET);
     }
     expect(registry.list({ now: Date.now() })).toEqual([]);
   });

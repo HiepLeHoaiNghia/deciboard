@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 
 import { isForeign, reply } from './http-util';
-import { proxyRequest, proxyUpgrade } from './proxy';
+import { mergeUpstreamHeaders, proxyRequest, proxyUpgrade } from './proxy';
 
 export type ProxyServer = { origin: string; close: () => Promise<void> };
 
@@ -12,6 +12,7 @@ type Options = {
   scriptPath: string;
   script: () => Promise<string | Buffer>;
   targetHeaders?: Record<string, string>;
+  injectCookies?: string[];
   /** The origins of the board: the only page allowed to frame what the proxy serves. */
   boardOrigins: () => string[];
 };
@@ -26,6 +27,8 @@ export async function startProxyServer(options: Options): Promise<ProxyServer> {
   let own: string[] = [];
   const hostOk = (req: IncomingMessage) => own.some((origin) => origin === `http://${req.headers.host}`);
 
+  const upgradeHeaders = mergeUpstreamHeaders(options.targetHeaders, options.injectCookies);
+
   const server = createServer((req, res) => {
     if (!hostOk(req)) {
       return reply(res, 403, 'text/plain', 'This host answers only to 127.0.0.1 and localhost.');
@@ -37,7 +40,7 @@ export async function startProxyServer(options: Options): Promise<ProxyServer> {
     if (isForeign(req.headers, own, parents)) {
       return reply(res, 403, 'text/plain', 'A page of another site may not use this proxy.');
     }
-    proxyRequest(req, res, options.target, options.scriptPath, options.targetHeaders, parents.join(' '));
+    proxyRequest(req, res, options.target, options.scriptPath, options.targetHeaders, parents.join(' '), options.injectCookies);
   });
 
   server.on('upgrade', (req, socket: Socket, head) => {
@@ -46,7 +49,7 @@ export async function startProxyServer(options: Options): Promise<ProxyServer> {
     }
     sockets.add(socket);
     socket.on('close', () => sockets.delete(socket));
-    proxyUpgrade(req, socket, head, options.target, options.targetHeaders);
+    proxyUpgrade(req, socket, head, options.target, upgradeHeaders);
   });
 
   await new Promise<void>((resolve, reject) => {

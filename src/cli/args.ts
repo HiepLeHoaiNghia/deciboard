@@ -7,6 +7,7 @@ import { parseSkill, type SkillParsed } from './skill-args';
 import { type Kind, KINDS } from './starters';
 import { parseValidate, type ValidateParsed } from './validate-args';
 import { parseDuration, splitFlag } from './arg-util';
+import { injectCookiesFromFlags } from './inject-cookies';
 import { type TargetHeaders, targetHeadersFromFlags } from './target-headers';
 
 import { DEFAULT_PORT, USAGE } from './usage';
@@ -14,8 +15,8 @@ import { DEFAULT_PORT, USAGE } from './usage';
 export { DEFAULT_PORT, USAGE } from './usage';
 
 export type Parsed =
-  | { kind: 'open'; round: string; target?: string; targetHeaders?: TargetHeaders; port: number; inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean }
-  | { kind: 'ask'; round: string; target?: string; targetHeaders?: TargetHeaders; inject: boolean; open: boolean; timeoutMs: number; reuse: boolean; fresh: boolean }
+  | { kind: 'open'; round: string; target?: string; targetHeaders?: TargetHeaders; injectCookies?: string[]; port: number; inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean }
+  | { kind: 'ask'; round: string; target?: string; targetHeaders?: TargetHeaders; injectCookies?: string[]; inject: boolean; open: boolean; timeoutMs: number; reuse: boolean; fresh: boolean }
   | Exclude<ValidateParsed, { kind: 'error' }>
   | { kind: 'schema' }
   | { kind: 'example'; starter: Kind }
@@ -70,6 +71,7 @@ function parseAsk(args: string[]): Parsed {
   const flags = { inject: true, open: true, reuse: false, fresh: false };
   const headerFlags: string[] = [];
   const cookieFlags: string[] = [];
+  const injectCookieFlags: string[] = [];
 
   for (let at = 0; at < args.length; at += 1) {
     const [flag, inline] = splitFlag(args[at]);
@@ -81,6 +83,8 @@ function parseAsk(args: string[]): Parsed {
       headerFlags.push(value() ?? '');
     } else if (flag === '--cookie') {
       cookieFlags.push(value() ?? '');
+    } else if (flag === '--inject-cookie') {
+      injectCookieFlags.push(value() ?? '');
     } else if (flag === '--timeout') {
       const text = value();
       const ms = parseDuration(text);
@@ -118,7 +122,17 @@ function parseAsk(args: string[]): Parsed {
   }
   const sent = targetHeadersFromFlags(headerFlags, cookieFlags, { target: Boolean(targetUrl), inject: flags.inject });
   if ('problem' in sent) return fail(sent.problem, ASK_USAGE);
-  return { kind: 'ask', round: positional[0], target: targetUrl, ...(sent.headers ? { targetHeaders: sent.headers } : {}), timeoutMs, ...flags };
+  const injected = injectCookiesFromFlags(injectCookieFlags, { target: Boolean(targetUrl), inject: flags.inject });
+  if ('problem' in injected) return fail(injected.problem, ASK_USAGE);
+  return {
+    kind: 'ask',
+    round: positional[0],
+    target: targetUrl,
+    ...(sent.headers ? { targetHeaders: sent.headers } : {}),
+    ...(injected.cookies ? { injectCookies: injected.cookies } : {}),
+    timeoutMs,
+    ...flags
+  };
 }
 
 function parseOpen(args: string[]): Parsed {
@@ -128,6 +142,7 @@ function parseOpen(args: string[]): Parsed {
   const switches: Switches = { inject: true, open: false, watch: false, wait: false, reuse: false, fresh: false };
   const headerFlags: string[] = [];
   const cookieFlags: string[] = [];
+  const injectCookieFlags: string[] = [];
 
   for (let at = 0; at < args.length; at += 1) {
     const [flag, inline] = splitFlag(args[at]);
@@ -139,6 +154,8 @@ function parseOpen(args: string[]): Parsed {
       headerFlags.push(value() ?? '');
     } else if (flag === '--cookie') {
       cookieFlags.push(value() ?? '');
+    } else if (flag === '--inject-cookie') {
+      injectCookieFlags.push(value() ?? '');
     } else if (flag === '--port') {
       const text = value();
       port = /^\d+$/.test(text ?? '') ? Number(text) : -1;
@@ -166,7 +183,17 @@ function parseOpen(args: string[]): Parsed {
   }
   const sent = targetHeadersFromFlags(headerFlags, cookieFlags, { target: Boolean(targetUrl), inject: switches.inject });
   if ('problem' in sent) return fail(sent.problem);
-  return { kind: 'open', round: positional[0], target: targetUrl, ...(sent.headers ? { targetHeaders: sent.headers } : {}), port, ...switches };
+  const injected = injectCookiesFromFlags(injectCookieFlags, { target: Boolean(targetUrl), inject: switches.inject });
+  if ('problem' in injected) return fail(injected.problem);
+  return {
+    kind: 'open',
+    round: positional[0],
+    target: targetUrl,
+    ...(sent.headers ? { targetHeaders: sent.headers } : {}),
+    ...(injected.cookies ? { injectCookies: injected.cookies } : {}),
+    port,
+    ...switches
+  };
 }
 
 /** Command dispatch map conforming to mg-type-dispatch-map convention */

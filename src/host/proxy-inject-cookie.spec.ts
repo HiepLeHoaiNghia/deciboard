@@ -143,16 +143,14 @@ afterAll(async () => {
   rmSync(work, { recursive: true, force: true });
 });
 
-type ExtendedHostOptions = HostOptions & { injectCookies?: string[] };
-
-const open = (extra: Partial<ExtendedHostOptions> = {}, path = '/dashboard') =>
+const open = (extra: Partial<HostOptions> = {}, path = '/dashboard') =>
   startHost({
     roundPath,
     target: `${targetUrl}${path}`,
     port: 0,
     assets: { boardDir, pageScript },
     ...extra
-  } as HostOptions);
+  });
 
 describe('client-side cookie injection (--inject-cookie)', () => {
   let host: Host;

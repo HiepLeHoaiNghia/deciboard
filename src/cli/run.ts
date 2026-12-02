@@ -115,6 +115,7 @@ export async function run(argv: string[], io: Io): Promise<Result> {
       roundPath: args.round,
       target: args.target,
       targetHeaders: args.targetHeaders,
+      injectCookies: args.injectCookies,
       port: args.port,
       inject: args.inject,
       watch: args.watch,

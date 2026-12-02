@@ -1,4 +1,4 @@
-import { type IncomingHttpHeaders, type IncomingMessage, request as httpRequest, type ServerResponse } from 'node:http';
+import { type IncomingHttpHeaders, type IncomingMessage, type OutgoingHttpHeaders, request as httpRequest, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { connect as netConnect, type Socket } from 'node:net';
 import { connect as tlsConnect } from 'node:tls';
@@ -14,6 +14,43 @@ const DECODERS: Record<string, (data: Buffer) => Buffer> = {
   deflate: inflateSync,
   br: brotliDecompressSync
 };
+
+/** Joins `given` cookie pairs ahead of `browser`, omitting exact duplicate pairs already in `given`. */
+function joinCookieHeaders(given: string, browser: string): string {
+  const seen = new Set(
+    given
+      .split(';')
+      .map((pair) => pair.trim())
+      .filter(Boolean)
+  );
+  const rest = browser
+    .split(';')
+    .map((pair) => pair.trim())
+    .filter((pair) => pair !== '' && !seen.has(pair));
+  return rest.length > 0 ? `${given}; ${rest.join('; ')}` : given;
+}
+
+/** Merges opt-in `injectCookies` into upstream headers without mutating `targetHeaders` or emitting Set-Cookie for `--cookie`. */
+export function mergeUpstreamHeaders(
+  targetHeaders: TargetHeaders | undefined,
+  injectCookies: readonly string[] | undefined
+): TargetHeaders | undefined {
+  if (!injectCookies || injectCookies.length === 0) return targetHeaders;
+  const injected = injectCookies.join('; ');
+  const existing = targetHeaders?.cookie;
+  return {
+    ...targetHeaders,
+    cookie: existing ? joinCookieHeaders(existing, injected) : injected
+  };
+}
+
+const setCookieLinesOf = (injectCookies: readonly string[]): string[] =>
+  injectCookies.map((pair) => `${pair}; Path=/; SameSite=Lax`);
+
+function appendSetCookies(existing: OutgoingHttpHeaders['set-cookie'], extra: readonly string[]): string[] {
+  const current = existing === undefined ? [] : Array.isArray(existing) ? existing.map(String) : [String(existing)];
+  return [...current, ...extra];
+}
 
 /**
  * What the target is sent: its own Host and Origin, no compression (the page is rewritten), no conditional request (so a 304 never hides
@@ -40,7 +77,7 @@ export function upstreamHeaders(from: IncomingHttpHeaders, target: URL, extra: T
     }
   }
   for (const [name, value] of Object.entries(extra)) {
-    headers[name] = name === 'cookie' && typeof headers.cookie === 'string' ? `${value}; ${headers.cookie}` : value;
+    headers[name] = name === 'cookie' && typeof headers.cookie === 'string' ? joinCookieHeaders(value, headers.cookie) : value;
   }
   return headers;
 }
@@ -59,8 +96,17 @@ const failure = (response: ServerResponse, target: URL, error: Error) => {
 };
 
 /** Forwards a request to the target, takes the framing headers off the answer and puts the page script into an HTML page. */
-export function proxyRequest(req: IncomingMessage, res: ServerResponse, target: URL, scriptSrc: string, extra: TargetHeaders = {}, ancestors = ''): void {
+export function proxyRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  target: URL,
+  scriptSrc: string,
+  extra: TargetHeaders = {},
+  ancestors = '',
+  injectCookies: readonly string[] = []
+): void {
   const send = target.protocol === 'https:' ? httpsRequest : httpRequest;
+  const forwardedExtra = mergeUpstreamHeaders(extra, injectCookies) ?? {};
   const upstream = send(
     {
       protocol: target.protocol,
@@ -68,7 +114,7 @@ export function proxyRequest(req: IncomingMessage, res: ServerResponse, target: 
       port: target.port || undefined,
       method: req.method,
       path: req.url,
-      headers: upstreamHeaders(req.headers, target, extra)
+      headers: upstreamHeaders(req.headers, target, forwardedExtra)
     },
     (answer) => {
       rememberCookies(target, answer.headers['set-cookie']);
@@ -97,6 +143,11 @@ export function proxyRequest(req: IncomingMessage, res: ServerResponse, target: 
           delete headers['transfer-encoding'];
           delete headers.etag;
           headers['content-length'] = body.length;
+          if (injectCookies.length > 0) {
+            const injectedSetCookies = setCookieLinesOf(injectCookies);
+            rememberCookies(target, injectedSetCookies);
+            headers['set-cookie'] = appendSetCookies(headers['set-cookie'], injectedSetCookies);
+          }
           res.writeHead(status, answer.statusMessage, headers);
           res.end(body);
         } catch (error) {
@@ -130,7 +181,7 @@ export function proxyUpgrade(req: IncomingMessage, client: Socket, head: Buffer,
         value = kept;
       }
       if (Object.hasOwn(extra, key)) {
-        value = key === 'cookie' ? `${extra[key]}; ${value}` : extra[key];
+        value = key === 'cookie' ? joinCookieHeaders(extra[key], value) : extra[key];
         given[key] = true;
       }
       lines.push(`${name}: ${value}`);

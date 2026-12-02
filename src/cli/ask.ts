@@ -84,6 +84,7 @@ export async function ask(args: AskArgs, io: Io): Promise<Result> {
         roundPath: args.round,
         target: args.target,
         targetHeaders: args.targetHeaders,
+        injectCookies: args.injectCookies,
         port: 0,
         inject: args.inject,
         watch: false,

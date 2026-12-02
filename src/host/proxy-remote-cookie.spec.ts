@@ -59,15 +59,7 @@ function runProxy(
     res.on('data', (chunk: Buffer) => chunks.push(chunk));
     res.on('finish', () => resolve({ status, headers, body: Buffer.concat(chunks).toString('utf8') }));
 
-    (proxyRequest as (...args: unknown[]) => void)(
-      req,
-      res,
-      target,
-      '/__rb/review-board-page.js',
-      extra,
-      'http://127.0.0.1:4747',
-      injectCookies
-    );
+    proxyRequest(req, res, target, '/__rb/review-board-page.js', extra, 'http://127.0.0.1:4747', injectCookies);
     (req as unknown as PassThrough).end();
   });
 }

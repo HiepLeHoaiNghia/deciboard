@@ -6,7 +6,8 @@ export const USAGE = `Usage:
       --port N      port on 127.0.0.1 (default ${DEFAULT_PORT}; 0 picks a free one)
       --no-inject   frame <url> itself (for a page that already includes the page script)
       --header H    with --target: send the header "Name: value" to the page on every request (repeatable), for a page behind a login
-      --cookie C    with --target: send the cookie "a=b" to the page on every request (repeatable); a secret on the command line shows in the process list
+      --cookie C    with --target: send the cookie "a=b" to the page on every request (repeatable, server-side only); a secret on the command line shows in the process list
+      --inject-cookie C  with --target: set the cookie "a=b" in the browser via Set-Cookie on proxied HTML responses and forward it upstream (repeatable; semicolon-separated pairs allowed), for client-side SPAs reading document.cookie; use a short-lived dev session only and prefer --cookie for HttpOnly SSR sessions
       --open        open the board in the default browser
       --watch       poll <url> once a second; when the page changes, reload only the frame (scroll and answers stay)
       --wait        keep running until every item is decided and the person presses Submit, then print the decisions as JSON and exit 0
@@ -19,7 +20,7 @@ export const USAGE = `Usage:
       stdout is one JSON document (status, url, roundId, title, decisions, answered, total); progress goes to stderr, whose first line is "Board: <url>".
       A free port is always used, so there is no --port.
       --no-open     do not open the browser (the address is still printed)
-      --header H, --cookie C   as for open: headers and cookies sent to the --target page, for a page behind a login (they need the proxy: not with --no-inject)
+      --header H, --cookie C, --inject-cookie C   as for open: headers, server-side cookies, and browser-injected SPA cookies for a --target page behind a login (they need the proxy: not with --no-inject)
       --timeout T   give up after T (30s, 5m, 2h; default 8h; 0 never): exit 3 with the decisions made so far
       --reuse       the round is already answered: print those decisions and exit 0, without a board
       --fresh       the round is already answered: keep the old file as <round>.answers.<UTC>.json and ask again
