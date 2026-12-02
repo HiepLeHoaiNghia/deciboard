@@ -7,6 +7,7 @@ import { parseSkill, type SkillParsed } from './skill-args';
 import { type Kind, KINDS } from './starters';
 import { parseValidate, type ValidateParsed } from './validate-args';
 import { parseDuration, splitFlag } from './arg-util';
+import { resolvePublicOrigins } from '../host/public-origins';
 import { type TargetHeaders, targetHeadersFromFlags } from './target-headers';
 
 import { DEFAULT_PORT, USAGE } from './usage';
@@ -14,8 +15,8 @@ import { DEFAULT_PORT, USAGE } from './usage';
 export { DEFAULT_PORT, USAGE } from './usage';
 
 export type Parsed =
-  | { kind: 'open'; round: string; target?: string; targetHeaders?: TargetHeaders; port: number; inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean }
-  | { kind: 'ask'; round: string; target?: string; targetHeaders?: TargetHeaders; inject: boolean; open: boolean; timeoutMs: number; reuse: boolean; fresh: boolean }
+  | { kind: 'open'; round: string; target?: string; targetHeaders?: TargetHeaders; publicUrl?: string; publicFrameUrl?: string; port: number; inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean }
+  | { kind: 'ask'; round: string; target?: string; targetHeaders?: TargetHeaders; publicUrl?: string; publicFrameUrl?: string; inject: boolean; open: boolean; timeoutMs: number; reuse: boolean; fresh: boolean }
   | Exclude<ValidateParsed, { kind: 'error' }>
   | { kind: 'schema' }
   | { kind: 'example'; starter: Kind }
@@ -31,7 +32,8 @@ export type Parsed =
   | { kind: 'version' }
   | { kind: 'error'; message: string };
 
-const OPEN_USAGE = 'Usage: deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--open] [--watch] [--wait]';
+const OPEN_USAGE =
+  'Usage: deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--open] [--watch] [--wait]';
 const fail = (message: string, usage = OPEN_USAGE): Parsed => ({ kind: 'error', message: `${message}\n${usage}` });
 
 type Switches = { inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean };
@@ -59,13 +61,15 @@ function checkTarget(target: string): { href: string } | { problem: string } {
 }
 
 const ASK_USAGE =
-  'Usage: deciboard ask <round.json> [--target <url>] [--no-inject] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]';
+  'Usage: deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]';
 /** A board nobody answers must not live for ever: a forgotten one ran for 1 day 14 hours. */
 const DEFAULT_ASK_TIMEOUT_MS = 8 * 60 * 60 * 1000;
 
 function parseAsk(args: string[]): Parsed {
   const positional: string[] = [];
   let target: string | undefined;
+  let publicUrl: string | undefined;
+  let publicFrameUrl: string | undefined;
   let timeoutMs = DEFAULT_ASK_TIMEOUT_MS;
   const flags = { inject: true, open: true, reuse: false, fresh: false };
   const headerFlags: string[] = [];
@@ -77,6 +81,10 @@ function parseAsk(args: string[]): Parsed {
 
     if (flag === '--target') {
       target = value();
+    } else if (flag === '--public-url') {
+      publicUrl = value() ?? '';
+    } else if (flag === '--public-frame-url') {
+      publicFrameUrl = value() ?? '';
     } else if (flag === '--header') {
       headerFlags.push(value() ?? '');
     } else if (flag === '--cookie') {
@@ -118,12 +126,25 @@ function parseAsk(args: string[]): Parsed {
   }
   const sent = targetHeadersFromFlags(headerFlags, cookieFlags, { target: Boolean(targetUrl), inject: flags.inject });
   if ('problem' in sent) return fail(sent.problem, ASK_USAGE);
-  return { kind: 'ask', round: positional[0], target: targetUrl, ...(sent.headers ? { targetHeaders: sent.headers } : {}), timeoutMs, ...flags };
+  const pub = resolvePublicOrigins({ publicUrl, publicFrameUrl }, { target: Boolean(targetUrl), inject: flags.inject });
+  if ('problem' in pub) return fail(pub.problem, ASK_USAGE);
+  return {
+    kind: 'ask',
+    round: positional[0],
+    target: targetUrl,
+    ...(sent.headers ? { targetHeaders: sent.headers } : {}),
+    ...(pub.origins.publicOrigin ? { publicUrl: pub.origins.publicOrigin } : {}),
+    ...(pub.origins.publicFrameOrigin ? { publicFrameUrl: pub.origins.publicFrameOrigin } : {}),
+    timeoutMs,
+    ...flags
+  };
 }
 
 function parseOpen(args: string[]): Parsed {
   const positional: string[] = [];
   let target: string | undefined;
+  let publicUrl: string | undefined;
+  let publicFrameUrl: string | undefined;
   let port = DEFAULT_PORT;
   const switches: Switches = { inject: true, open: false, watch: false, wait: false, reuse: false, fresh: false };
   const headerFlags: string[] = [];
@@ -135,6 +156,10 @@ function parseOpen(args: string[]): Parsed {
 
     if (flag === '--target') {
       target = value();
+    } else if (flag === '--public-url') {
+      publicUrl = value() ?? '';
+    } else if (flag === '--public-frame-url') {
+      publicFrameUrl = value() ?? '';
     } else if (flag === '--header') {
       headerFlags.push(value() ?? '');
     } else if (flag === '--cookie') {
@@ -166,7 +191,18 @@ function parseOpen(args: string[]): Parsed {
   }
   const sent = targetHeadersFromFlags(headerFlags, cookieFlags, { target: Boolean(targetUrl), inject: switches.inject });
   if ('problem' in sent) return fail(sent.problem);
-  return { kind: 'open', round: positional[0], target: targetUrl, ...(sent.headers ? { targetHeaders: sent.headers } : {}), port, ...switches };
+  const pub = resolvePublicOrigins({ publicUrl, publicFrameUrl }, { target: Boolean(targetUrl), inject: switches.inject });
+  if ('problem' in pub) return fail(pub.problem);
+  return {
+    kind: 'open',
+    round: positional[0],
+    target: targetUrl,
+    ...(sent.headers ? { targetHeaders: sent.headers } : {}),
+    ...(pub.origins.publicOrigin ? { publicUrl: pub.origins.publicOrigin } : {}),
+    ...(pub.origins.publicFrameOrigin ? { publicFrameUrl: pub.origins.publicFrameOrigin } : {}),
+    port,
+    ...switches
+  };
 }
 
 /** Command dispatch map conforming to mg-type-dispatch-map convention */
