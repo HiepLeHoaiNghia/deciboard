@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 
 import { isForeign, reply } from './http-util';
-import { mergeUpstreamHeaders, proxyRequest, proxyUpgrade } from './proxy';
+import { proxyRequest, proxyUpgrade } from './proxy';
 
 export type ProxyServer = { origin: string; close: () => Promise<void> };
 
@@ -27,8 +27,6 @@ export async function startProxyServer(options: Options): Promise<ProxyServer> {
   let own: string[] = [];
   const hostOk = (req: IncomingMessage) => own.some((origin) => origin === `http://${req.headers.host}`);
 
-  const upgradeHeaders = mergeUpstreamHeaders(options.targetHeaders, options.injectCookies);
-
   const server = createServer((req, res) => {
     if (!hostOk(req)) {
       return reply(res, 403, 'text/plain', 'This host answers only to 127.0.0.1 and localhost.');
@@ -49,7 +47,7 @@ export async function startProxyServer(options: Options): Promise<ProxyServer> {
     }
     sockets.add(socket);
     socket.on('close', () => sockets.delete(socket));
-    proxyUpgrade(req, socket, head, options.target, upgradeHeaders);
+    proxyUpgrade(req, socket, head, options.target, options.targetHeaders, options.injectCookies);
   });
 
   await new Promise<void>((resolve, reject) => {

@@ -121,7 +121,7 @@ describe('--inject-cookie CLI parsing and validation', () => {
     }
   });
 
-  it('IC6: rejects malformed entries and control characters without ever printing the secret value', () => {
+  it('IC6: rejects malformed entries, non-ASCII/C1 control chars, and reserved Set-Cookie attributes without ever printing any secret or raw input', () => {
     const badInputs = [
       '',
       '   ',
@@ -131,11 +131,26 @@ describe('--inject-cookie CLI parsing and validation', () => {
       `=${SECRET}`,
       `bad name=${SECRET}`,
       `a/b=${SECRET}`,
+      `eyJ.${SECRET}=`,
+      `${SECRET}/a==`,
+      `Bearer ${SECRET}==`,
       'jwt=',
       'jwt=   ',
       `jwt=${SECRET}\r\nSet-Cookie: evil=1`,
       `jwt=${SECRET}\nfoo=bar`,
-      `jwt=${SECRET}\0foo`
+      `jwt=${SECRET}\0foo`,
+      `jwt=${SECRET}\x85next`,
+      `jwt=${SECRET}\u2028line-sep`,
+      `jwt=${SECRET}\u010d\u010a`,
+      `jwt=\u201c${SECRET}\u201d`,
+      `Path=/${SECRET}`,
+      `Domain=${SECRET}.example.com`,
+      `Max-Age=3600`,
+      `Expires=Wed, 21 Oct 2026 07:28:00 GMT`,
+      `SameSite=None`,
+      `Priority=High`,
+      `Partitioned=true`,
+      `jwt=ok; Path=/admin`
     ];
     for (const raw of badInputs) {
       const parsed = parseArgs(['ask', 'r.json', '--target', 'http://localhost:3000', '--inject-cookie', raw]);
@@ -143,6 +158,7 @@ describe('--inject-cookie CLI parsing and validation', () => {
       if (parsed.kind === 'error') {
         expect(parsed.message, JSON.stringify(raw)).not.toContain('Unknown option');
         expect(parsed.message, JSON.stringify(raw)).not.toContain(SECRET);
+        expect(parsed.message, JSON.stringify(raw)).toContain('--inject-cookie');
       }
     }
   });

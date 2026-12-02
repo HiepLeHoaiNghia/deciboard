@@ -17,8 +17,9 @@ export function rememberCookies(target: URL, setCookie: string[] | undefined): v
 /**
  * The browser's `Cookie` header as the target may get it. Cookies are not kept apart by port, so the browser sends the proxy every
  * cookie of `127.0.0.1`: those of other local services too. A target on this machine gets them all (it is one of those services); a
- * target on another machine gets only the cookies it set itself through the proxy, plus the one the person gave with `--cookie`
- * (added elsewhere). `undefined` means no header.
+ * target on another machine gets only the cookies it set itself through the proxy, plus the ones the person gave with `--cookie` or
+ * `--inject-cookie` (added elsewhere; injected cookie names are never recorded in this jar and any browser cookie sharing an
+ * injected name is stripped so another local service's cookie cannot leak). `undefined` means no header.
  */
 export function cookiesFor(target: URL, browserCookie: string | undefined): string | undefined {
   if (browserCookie === undefined || isLoopback(target.hostname)) return browserCookie;

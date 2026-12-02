@@ -49,7 +49,7 @@ export function createDeciboardMcpServer(commandDir: string = process.cwd(), reg
         let injectCookies: string[] | undefined;
         if (injectCookie !== undefined) {
           if (!target) return { content: [{ type: 'text', text: 'injectCookie goes to the page under review: give target too.' }], isError: true };
-          const checked = injectCookiesOf([injectCookie]);
+          const checked = injectCookiesOf([injectCookie], 'injectCookie');
           if ('problem' in checked) return { content: [{ type: 'text', text: checked.problem }], isError: true };
           injectCookies = checked.cookies;
         }

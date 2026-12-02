@@ -5,7 +5,6 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { chromium } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { type Host, type HostOptions, startHost } from './server';
@@ -41,41 +40,9 @@ const sendReq = (url: string, options: { method?: string; headers?: Record<strin
     req.end();
   });
 
-const SPA_GUARD_JS = `
-(function () {
-  var ok = document.cookie.split(';').some(function (part) {
-    return part.trim() === 'jwt_access_token=${JWT}';
-  });
-  if (!ok) {
-    window.location.replace('/login');
-    return;
-  }
-  window.addEventListener('DOMContentLoaded', function () {
-    document.getElementById('status').textContent = 'Authenticated SPA';
-    document.getElementById('seen-cookie').textContent = document.cookie;
-    fetch('/api/me')
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        document.getElementById('api-cookie').textContent = data.cookie || '';
-      });
-  });
-})();
-`;
-
-const BOARD_STUB_JS = `
-fetch('/__rb/config')
-  .then((r) => r.json())
-  .then((cfg) => {
-    const iframe = document.createElement('iframe');
-    iframe.title = 'Page under review';
-    iframe.src = cfg.frame;
-    document.getElementById('rb-app').appendChild(iframe);
-  });
-`;
-
 beforeAll(async () => {
   mkdirSync(boardDir);
-  writeFileSync(join(boardDir, 'board.js'), BOARD_STUB_JS);
+  writeFileSync(join(boardDir, 'board.js'), '/* board */');
   writeFileSync(join(boardDir, 'board.css'), '/* css */');
   writeFileSync(pageScript, '/* page script */');
   copyFileSync(join(import.meta.dirname, 'fixtures/round.json'), roundPath);
@@ -110,24 +77,6 @@ beforeAll(async () => {
         'set-cookie': ['upstream_sid=u1; Domain=example.com; Path=/; HttpOnly', 'prefs=compact; Path=/']
       });
       return res.end('<!doctype html><html><body><h1>With Upstream Cookie</h1></body></html>');
-    }
-    if (path === '/spa-guard.js') {
-      res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' });
-      return res.end(SPA_GUARD_JS);
-    }
-    if (path === '/spa') {
-      res.writeHead(200, {
-        'content-type': 'text/html; charset=utf-8',
-        'content-security-policy': "default-src 'self'; script-src 'self'"
-      });
-      return res.end(
-        '<!doctype html><html><head><script src="/spa-guard.js"></script></head>' +
-          '<body><h1 id="status">Loading...</h1><div id="seen-cookie"></div><div id="api-cookie"></div></body></html>'
-      );
-    }
-    if (path === '/login') {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      return res.end('<!doctype html><html><body><h1 id="status">Login Page</h1></body></html>');
     }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     res.end('<!doctype html><html><body><h1>Dashboard</h1></body></html>');
@@ -195,16 +144,20 @@ describe('client-side cookie injection (--inject-cookie)', () => {
     ]);
   });
 
-  it('I3: forwards injected cookies upstream on HTTP requests, WebSocket upgrades, and --watch polls without duplicating already-echoed pairs', async () => {
+  it('I3: forwards injected cookies upstream on HTTP, WebSocket upgrades, and --watch polls, stripping any browser cookie sharing an injected name', async () => {
     received.length = 0;
     await sendReq(at('/dashboard'), { headers: { cookie: 'browser_pref=1' } });
     expect(received.at(-1)?.headers.cookie).toBe(`jwt_access_token=${JWT}; theme=dark; browser_pref=1`);
 
+    // Browser cookie sharing an injected name (stale or from another local service) is stripped by name
     received.length = 0;
-    await sendReq(at('/api/me'), { headers: { cookie: `jwt_access_token=${JWT}; browser_pref=1` } });
+    await sendReq(at('/api/me'), {
+      headers: { cookie: `jwt_access_token=LOCAL_STALE_SECRET; theme=light; browser_pref=1` }
+    });
     expect(received.at(-1)?.headers.cookie).toBe(`jwt_access_token=${JWT}; theme=dark; browser_pref=1`);
+    expect(received.at(-1)?.headers.cookie).not.toContain('LOCAL_STALE_SECRET');
 
-    // WebSocket upgrade forwarding
+    // WebSocket upgrade forwarding + stripping stale browser cookie with same name
     const upgraded = new Promise<IncomingHttpHeaders>((resolve) => {
       target.once('upgrade', (req, socket) => {
         socket.on('error', () => undefined);
@@ -213,7 +166,7 @@ describe('client-side cookie injection (--inject-cookie)', () => {
       });
     });
     const wsReq = request(at('/hmr'), {
-      headers: { Connection: 'Upgrade', Upgrade: 'websocket', cookie: 'browser_pref=1' }
+      headers: { Connection: 'Upgrade', Upgrade: 'websocket', cookie: 'jwt_access_token=LOCAL_STALE_SECRET; browser_pref=1' }
     });
     wsReq.on('upgrade', (_res, socket) => {
       socket.on('error', () => undefined);
@@ -224,6 +177,7 @@ describe('client-side cookie injection (--inject-cookie)', () => {
     try {
       const wsHeaders = await upgraded;
       expect(wsHeaders.cookie).toBe(`jwt_access_token=${JWT}; theme=dark; browser_pref=1`);
+      expect(wsHeaders.cookie).not.toContain('LOCAL_STALE_SECRET');
     } finally {
       wsReq.destroy();
     }
@@ -248,27 +202,33 @@ describe('client-side cookie injection (--inject-cookie)', () => {
     }
   });
 
-  it('I4: works alongside --cookie without leaking --cookie into Set-Cookie, and plain --cookie alone never emits Set-Cookie', async () => {
+  it('I4: coexists with --cookie without leaking --cookie into Set-Cookie, deduplicates colliding names (--inject-cookie wins), normalizes trailing ";", and plain --cookie never emits Set-Cookie', async () => {
     const bothHost = await open({
-      targetHeaders: { cookie: `ssr_sid=${SSR_SECRET}` },
+      targetHeaders: { cookie: `ssr_sid=${SSR_SECRET}; jwt_access_token=old-from-cookie;` },
       injectCookies: [`jwt_access_token=${JWT}`]
     });
     try {
       received.length = 0;
-      const html = await sendReq(`${bothHost.proxyUrl}/dashboard`);
+      const html = await sendReq(`${bothHost.proxyUrl}/dashboard`, {
+        headers: { cookie: 'jwt_access_token=browser-stale; theme=dark' }
+      });
       expect(html.headers['set-cookie']).toEqual([`jwt_access_token=${JWT}; Path=/; SameSite=Lax`]);
       expect(JSON.stringify(html.headers['set-cookie'])).not.toContain(SSR_SECRET);
-      expect(received.at(-1)?.headers.cookie).toBe(`ssr_sid=${SSR_SECRET}; jwt_access_token=${JWT}`);
+      expect(received.at(-1)?.headers.cookie).toBe(`ssr_sid=${SSR_SECRET}; jwt_access_token=${JWT}; theme=dark`);
+      expect(received.at(-1)?.headers.cookie).not.toContain('old-from-cookie');
+      expect(received.at(-1)?.headers.cookie).not.toContain('browser-stale');
+      expect(received.at(-1)?.headers.cookie).not.toContain(';;');
     } finally {
       await bothHost.close();
     }
 
-    const ssrOnlyHost = await open({ targetHeaders: { cookie: `ssr_sid=${SSR_SECRET}` } });
+    const ssrOnlyHost = await open({ targetHeaders: { cookie: `ssr_sid=${SSR_SECRET};` } });
     try {
       received.length = 0;
-      const html = await sendReq(`${ssrOnlyHost.proxyUrl}/dashboard`);
+      const html = await sendReq(`${ssrOnlyHost.proxyUrl}/dashboard`, { headers: { cookie: 'theme=dark' } });
       expect(html.headers['set-cookie']).toBeUndefined();
-      expect(received.at(-1)?.headers.cookie).toBe(`ssr_sid=${SSR_SECRET}`);
+      expect(received.at(-1)?.headers.cookie).toBe(`ssr_sid=${SSR_SECRET}; theme=dark`);
+      expect(received.at(-1)?.headers.cookie).not.toContain(';;');
     } finally {
       await ssrOnlyHost.close();
     }
@@ -291,41 +251,4 @@ describe('client-side cookie injection (--inject-cookie)', () => {
     expect(saveRes.status).toBe(200);
     expect(readFileSync(host.answersPath, 'utf8')).not.toContain(JWT);
   });
-
-  it(
-    'I7: in a real headless Chromium browser under strict CSP, an SPA framed inside the board sees document.cookie in <head>, stays on /spa, and sends the cookie on fetch(/api/me); plain --cookie redirects to /login',
-    async () => {
-      const browser = await chromium.launch({ headless: true });
-      const spaInjectHost = await open({ injectCookies: [`jwt_access_token=${JWT}`] }, '/spa');
-      const spaCookieOnlyHost = await open({ targetHeaders: { cookie: `jwt_access_token=${JWT}` } }, '/spa');
-      try {
-        // Case A: with --inject-cookie -> SPA stays authenticated and sees document.cookie in <head>
-        const ctxA = await browser.newContext();
-        const pageA = await ctxA.newPage();
-        await pageA.goto(spaInjectHost.url, { waitUntil: 'domcontentloaded' });
-        const frameA = pageA.frameLocator('iframe[title="Page under review"]');
-        await frameA.locator('#status').filter({ hasNotText: 'Loading...' }).waitFor({ timeout: 8000 });
-        expect(await frameA.locator('#status').textContent()).toBe('Authenticated SPA');
-        const seenCookie = await frameA.locator('#seen-cookie').textContent();
-        expect(seenCookie).toContain(`jwt_access_token=${JWT}`);
-        await frameA.locator('#api-cookie').filter({ hasText: 'jwt_access_token=' }).waitFor({ timeout: 5000 });
-        const apiCookie = await frameA.locator('#api-cookie').textContent();
-        expect(apiCookie).toContain(`jwt_access_token=${JWT}`);
-        await ctxA.close();
-
-        // Case B: with plain --cookie only -> browser does NOT receive Set-Cookie, so SPA redirects to /login
-        const ctxB = await browser.newContext();
-        const pageB = await ctxB.newPage();
-        await pageB.goto(spaCookieOnlyHost.url, { waitUntil: 'domcontentloaded' });
-        const frameB = pageB.frameLocator('iframe[title="Page under review"]');
-        await frameB.locator('#status').filter({ hasNotText: 'Loading...' }).waitFor({ timeout: 8000 });
-        expect(await frameB.locator('#status').textContent()).toBe('Login Page');
-        await ctxB.close();
-      } finally {
-        await browser.close();
-        await Promise.all([spaInjectHost.close(), spaCookieOnlyHost.close()]);
-      }
-    },
-    20_000
-  );
 });

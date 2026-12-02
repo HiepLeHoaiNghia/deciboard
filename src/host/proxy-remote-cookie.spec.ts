@@ -40,13 +40,14 @@ import { proxyRequest } from './proxy';
 function runProxy(
   target: URL,
   extra: Record<string, string>,
-  injectCookies?: string[]
+  injectCookies?: string[],
+  browserHeaders: IncomingHttpHeaders = {}
 ): Promise<{ status: number; headers: OutgoingHttpHeaders; body: string }> {
   return new Promise((resolve) => {
     const req = new PassThrough() as unknown as IncomingMessage;
     req.method = 'GET';
     req.url = target.pathname;
-    req.headers = {};
+    req.headers = { ...browserHeaders };
     const chunks: Buffer[] = [];
     let status = 0;
     let headers: OutgoingHttpHeaders = {};
@@ -64,7 +65,7 @@ function runProxy(
   });
 }
 
-describe('remote target cookie jar with --inject-cookie', () => {
+describe('remote target cookie isolation with --inject-cookie', () => {
   beforeEach(() => {
     capturedRequests.length = 0;
     nextResponse.statusCode = 200;
@@ -72,26 +73,51 @@ describe('remote target cookie jar with --inject-cookie', () => {
     nextResponse.body = '<!doctype html><html><body><h1>Remote</h1></body></html>';
   });
 
-  it('R1: emits Set-Cookie and remembers injected cookie names in cookie-jar.ts for that remote target only', async () => {
+  it('R1: emits Set-Cookie without poisoning cookie-jar, and a second request never leaks local cookies sharing the injected name or other local cookies to the remote target', async () => {
     const remote = new URL('https://staging.acme.example/app');
-    const other = new URL('https://other.acme.example/app');
     nextResponse.headers = {
       'content-type': 'text/html; charset=utf-8',
       'set-cookie': ['upstream_c=1; Domain=staging.acme.example; Path=/']
     };
 
-    const reply = await runProxy(remote, {}, ['jwt=eyJ.remote==', 'role=admin']);
-    expect(reply.status).toBe(200);
-    expect(reply.headers['set-cookie']).toEqual([
+    // Request 1: initial HTML load emits Set-Cookie and forwards injected cookies upstream
+    const first = await runProxy(remote, {}, ['jwt=eyJ.remote==', 'role=admin']);
+    expect(first.status).toBe(200);
+    expect(first.headers['set-cookie']).toEqual([
       'upstream_c=1; Path=/',
       'jwt=eyJ.remote==; Path=/; SameSite=Lax',
       'role=admin; Path=/; SameSite=Lax'
     ]);
     expect(capturedRequests.at(-1)?.headers?.cookie).toBe('jwt=eyJ.remote==; role=admin');
 
-    // Subsequent browser request carrying injected + unrelated local cookies keeps only remembered ones
-    expect(cookiesFor(remote, 'jwt=refreshed; role=admin; unrelated_local=secret')).toBe('jwt=refreshed; role=admin');
-    expect(cookiesFor(other, 'jwt=refreshed; role=admin')).toBeUndefined();
+    // Injected names must NOT be added to cookie-jar (only upstream_c was set by the remote target)
+    expect(cookiesFor(remote, 'jwt=LOCAL_SECRET; other=LOCAL_ONLY; upstream_c=1')).toBe('upstream_c=1');
+
+    // Request 2: browser sends another local 127.0.0.1 service's jwt=LOCAL_SECRET (e.g. Path=/api),
+    // unrelated local cookie, upstream_c, and the injected cookie; neither LOCAL_SECRET nor LOCAL_ONLY reaches remote
+    nextResponse.headers = { 'content-type': 'application/json; charset=utf-8' };
+    nextResponse.body = '{"ok":true}';
+    const second = await runProxy(
+      new URL('https://staging.acme.example/api/me'),
+      {},
+      ['jwt=eyJ.remote==', 'role=admin'],
+      { cookie: 'jwt=LOCAL_SECRET; other=LOCAL_ONLY; jwt=eyJ.remote==' }
+    );
+    expect(second.status).toBe(200);
+    expect(second.headers['set-cookie']).toBeUndefined();
+    const sentSecond = capturedRequests.at(-1)?.headers?.cookie ?? '';
+    expect(sentSecond).toBe('jwt=eyJ.remote==; role=admin');
+    expect(sentSecond).not.toContain('LOCAL_SECRET');
+    expect(sentSecond).not.toContain('LOCAL_ONLY');
+
+    // Even on the exact same URL object where upstream_c was remembered, only upstream_c + injected cookies go upstream
+    await runProxy(remote, {}, ['jwt=eyJ.remote==', 'role=admin'], {
+      cookie: 'jwt=LOCAL_SECRET; other=LOCAL_ONLY; upstream_c=1; jwt=eyJ.remote=='
+    });
+    const sentThird = capturedRequests.at(-1)?.headers?.cookie ?? '';
+    expect(sentThird).toBe('jwt=eyJ.remote==; role=admin; upstream_c=1');
+    expect(sentThird).not.toContain('LOCAL_SECRET');
+    expect(sentThird).not.toContain('LOCAL_ONLY');
   });
 
   it('R2: plain --cookie (without injectCookies) neither emits Set-Cookie nor adds the cookie name to cookie-jar.ts', async () => {

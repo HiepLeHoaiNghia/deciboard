@@ -1,4 +1,4 @@
-import { type IncomingHttpHeaders, type IncomingMessage, type OutgoingHttpHeaders, request as httpRequest, type ServerResponse } from 'node:http';
+import { type IncomingHttpHeaders, type IncomingMessage, request as httpRequest, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { connect as netConnect, type Socket } from 'node:net';
 import { connect as tlsConnect } from 'node:tls';
@@ -7,6 +7,17 @@ import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 import type { TargetHeaders } from '../cli/target-headers';
 import { cookiesFor, rememberCookies } from './cookie-jar';
 import { injectScript, isHtml, rewriteLocation, stripFraming } from './inject';
+import {
+  appendSetCookies,
+  injectedNamesOf,
+  joinCookieHeaders,
+  mergeUpstreamHeaders,
+  setCookieLinesOf,
+  splitCookiePairs,
+  stripCookieNames
+} from './proxy-cookies';
+
+export { mergeUpstreamHeaders } from './proxy-cookies';
 
 const DECODERS: Record<string, (data: Buffer) => Buffer> = {
   gzip: gunzipSync,
@@ -15,52 +26,20 @@ const DECODERS: Record<string, (data: Buffer) => Buffer> = {
   br: brotliDecompressSync
 };
 
-/** Joins `given` cookie pairs ahead of `browser`, omitting exact duplicate pairs already in `given`. */
-function joinCookieHeaders(given: string, browser: string): string {
-  const seen = new Set(
-    given
-      .split(';')
-      .map((pair) => pair.trim())
-      .filter(Boolean)
-  );
-  const rest = browser
-    .split(';')
-    .map((pair) => pair.trim())
-    .filter((pair) => pair !== '' && !seen.has(pair));
-  return rest.length > 0 ? `${given}; ${rest.join('; ')}` : given;
-}
-
-/** Merges opt-in `injectCookies` into upstream headers without mutating `targetHeaders` or emitting Set-Cookie for `--cookie`. */
-export function mergeUpstreamHeaders(
-  targetHeaders: TargetHeaders | undefined,
-  injectCookies: readonly string[] | undefined
-): TargetHeaders | undefined {
-  if (!injectCookies || injectCookies.length === 0) return targetHeaders;
-  const injected = injectCookies.join('; ');
-  const existing = targetHeaders?.cookie;
-  return {
-    ...targetHeaders,
-    cookie: existing ? joinCookieHeaders(existing, injected) : injected
-  };
-}
-
-const setCookieLinesOf = (injectCookies: readonly string[]): string[] =>
-  injectCookies.map((pair) => `${pair}; Path=/; SameSite=Lax`);
-
-function appendSetCookies(existing: OutgoingHttpHeaders['set-cookie'], extra: readonly string[]): string[] {
-  const current = existing === undefined ? [] : Array.isArray(existing) ? existing.map(String) : [String(existing)];
-  return [...current, ...extra];
-}
-
 /**
  * What the target is sent: its own Host and Origin, no compression (the page is rewritten), no conditional request (so a 304 never hides
  * the injection), and the headers the person gave (`--header`, `--cookie`), which win over what the browser sent; a given cookie goes
  * before the ones the browser holds, so a session the page set is kept. For a target on another machine the browser's cookies are
  * reduced to the ones that target set itself (see `cookie-jar.ts`).
  */
-export function upstreamHeaders(from: IncomingHttpHeaders, target: URL, extra: TargetHeaders): IncomingHttpHeaders {
+export function upstreamHeaders(
+  from: IncomingHttpHeaders,
+  target: URL,
+  extra: TargetHeaders,
+  dropBrowserCookieNames: ReadonlySet<string> = new Set()
+): IncomingHttpHeaders {
   const headers: IncomingHttpHeaders = { ...from, host: target.host, 'accept-encoding': 'identity' };
-  const cookie = cookiesFor(target, from.cookie);
+  const cookie = stripCookieNames(cookiesFor(target, from.cookie), dropBrowserCookieNames);
   if (cookie === undefined) delete headers.cookie;
   else headers.cookie = cookie;
   delete headers['if-none-match'];
@@ -77,7 +56,7 @@ export function upstreamHeaders(from: IncomingHttpHeaders, target: URL, extra: T
     }
   }
   for (const [name, value] of Object.entries(extra)) {
-    headers[name] = name === 'cookie' && typeof headers.cookie === 'string' ? joinCookieHeaders(value, headers.cookie) : value;
+    headers[name] = name === 'cookie' ? joinCookieHeaders(value, typeof headers.cookie === 'string' ? headers.cookie : '') : value;
   }
   return headers;
 }
@@ -107,6 +86,7 @@ export function proxyRequest(
 ): void {
   const send = target.protocol === 'https:' ? httpsRequest : httpRequest;
   const forwardedExtra = mergeUpstreamHeaders(extra, injectCookies) ?? {};
+  const dropNames = injectedNamesOf(injectCookies);
   const upstream = send(
     {
       protocol: target.protocol,
@@ -114,7 +94,7 @@ export function proxyRequest(
       port: target.port || undefined,
       method: req.method,
       path: req.url,
-      headers: upstreamHeaders(req.headers, target, forwardedExtra)
+      headers: upstreamHeaders(req.headers, target, forwardedExtra, dropNames)
     },
     (answer) => {
       rememberCookies(target, answer.headers['set-cookie']);
@@ -144,9 +124,7 @@ export function proxyRequest(
           delete headers.etag;
           headers['content-length'] = body.length;
           if (injectCookies.length > 0) {
-            const injectedSetCookies = setCookieLinesOf(injectCookies);
-            rememberCookies(target, injectedSetCookies);
-            headers['set-cookie'] = appendSetCookies(headers['set-cookie'], injectedSetCookies);
+            headers['set-cookie'] = appendSetCookies(headers['set-cookie'], setCookieLinesOf(injectCookies));
           }
           res.writeHead(status, answer.statusMessage, headers);
           res.end(body);
@@ -161,9 +139,18 @@ export function proxyRequest(
 }
 
 /** A WebSocket (or any other upgrade) goes through as raw bytes after the request head, so a dev server's reload socket keeps working. */
-export function proxyUpgrade(req: IncomingMessage, client: Socket, head: Buffer, target: URL, extra: TargetHeaders = {}): void {
+export function proxyUpgrade(
+  req: IncomingMessage,
+  client: Socket,
+  head: Buffer,
+  target: URL,
+  extra: TargetHeaders = {},
+  injectCookies: readonly string[] = []
+): void {
   const secure = target.protocol === 'https:';
   const port = Number(target.port) || (secure ? 443 : 80);
+  const forwardedExtra = mergeUpstreamHeaders(extra, injectCookies) ?? {};
+  const dropNames = injectedNamesOf(injectCookies);
   const onConnect = () => {
     const lines = [`${req.method} ${req.url} HTTP/${req.httpVersion}`];
     const given: Record<string, true> = {};
@@ -176,17 +163,19 @@ export function proxyUpgrade(req: IncomingMessage, client: Socket, head: Buffer,
           ? target.origin
           : req.rawHeaders[at + 1];
       if (key === 'cookie') {
-        const kept = cookiesFor(target, value);
+        const kept = stripCookieNames(cookiesFor(target, value), dropNames);
         if (kept === undefined) continue; // a cookie the person gave is added after the loop
         value = kept;
       }
-      if (Object.hasOwn(extra, key)) {
-        value = key === 'cookie' ? joinCookieHeaders(extra[key], value) : extra[key];
+      if (Object.hasOwn(forwardedExtra, key)) {
+        value = key === 'cookie' ? joinCookieHeaders(forwardedExtra[key], value) : forwardedExtra[key];
         given[key] = true;
       }
       lines.push(`${name}: ${value}`);
     }
-    for (const [name, value] of Object.entries(extra)) if (!given[name]) lines.push(`${name}: ${value}`);
+    for (const [name, value] of Object.entries(forwardedExtra)) {
+      if (!given[name]) lines.push(`${name}: ${name === 'cookie' ? splitCookiePairs(value).join('; ') : value}`);
+    }
     upstream.write(`${lines.join('\r\n')}\r\n\r\n`);
     upstream.write(head);
     upstream.pipe(client);

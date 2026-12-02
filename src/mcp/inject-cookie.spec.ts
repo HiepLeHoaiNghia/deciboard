@@ -102,11 +102,27 @@ describe('MCP deciboard_present_round injectCookie parameter', () => {
     expect(registry.list({ now: Date.now() })).toEqual([]);
   });
 
-  it('M2: rejects malformed injectCookie values without leaking the secret', async () => {
-    for (const bad of ['', `bad name=${SECRET}`, RAW_SECRET, `jwt=${SECRET}\r\nX-Evil: 1`]) {
+  it('M2: rejects malformed injectCookie values, non-ASCII/C1 chars, and reserved attributes with MCP label and without leaking secrets', async () => {
+    const badInputs = [
+      '',
+      `bad name=${SECRET}`,
+      RAW_SECRET,
+      `eyJ.${RAW_SECRET}=`,
+      `${RAW_SECRET}/a==`,
+      `Bearer ${RAW_SECRET}==`,
+      `jwt=${SECRET}\r\nX-Evil: 1`,
+      `jwt=${RAW_SECRET}\x85next`,
+      `jwt=${RAW_SECRET}\u2028line-sep`,
+      `jwt=${RAW_SECRET}\u010d\u010a`,
+      `jwt=\u201c${RAW_SECRET}\u201d`,
+      `Path=/admin`
+    ];
+    for (const bad of badInputs) {
       const result = await call({ target: targetUrl, injectCookie: bad }, 2_000);
       expect(result.isError, JSON.stringify(bad)).toBe(true);
       expect(result.content[0].text, JSON.stringify(bad)).not.toContain(RAW_SECRET);
+      expect(result.content[0].text, JSON.stringify(bad)).toContain('injectCookie');
+      expect(result.content[0].text, JSON.stringify(bad)).not.toContain('--inject-cookie');
     }
     expect(registry.list({ now: Date.now() })).toEqual([]);
   });
