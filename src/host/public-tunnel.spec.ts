@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { isForeign } from './http-util';
+import { isForeign, pathnameOf } from './http-util';
 import { type Host, startHost } from './server';
 
 const fixtures = join(import.meta.dirname, 'fixtures');
@@ -30,9 +30,26 @@ const call = (
     req.end(options.body);
   });
 
-const tryUpgrade = (url: string, headers: Record<string, string> = {}): Promise<{ ok: true; echo: string } | { ok: false }> =>
+const rawCall = (
+  port: number,
+  path: string,
+  options: { method?: string; headers?: Record<string, string>; body?: string } = {}
+): Promise<Reply> =>
+  new Promise((resolve, reject) => {
+    const req = request({ hostname: '127.0.0.1', port, path, method: options.method ?? 'GET', headers: options.headers }, (res) => {
+      const parts: Buffer[] = [];
+      res.on('data', (part: Buffer) => parts.push(part));
+      res.on('end', () =>
+        resolve({ status: res.statusCode ?? 0, headers: res.headers, text: Buffer.concat(parts).toString('utf8') })
+      );
+    });
+    req.on('error', reject);
+    req.end(options.body);
+  });
+
+const tryRawUpgrade = (port: number, path: string, headers: Record<string, string> = {}): Promise<{ ok: true; echo: string } | { ok: false }> =>
   new Promise((resolve) => {
-    const req = request(url, { headers: { connection: 'Upgrade', upgrade: 'websocket', ...headers } });
+    const req = request({ hostname: '127.0.0.1', port, path, headers: { connection: 'Upgrade', upgrade: 'websocket', ...headers } });
     req.on('upgrade', (_res, socket) => {
       socket.on('data', (data) => {
         resolve({ ok: true, echo: data.toString() });
@@ -44,6 +61,11 @@ const tryUpgrade = (url: string, headers: Record<string, string> = {}): Promise<
     req.on('error', () => resolve({ ok: false }));
     req.end();
   });
+
+const tryUpgrade = (url: string, headers: Record<string, string> = {}): Promise<{ ok: true; echo: string } | { ok: false }> => {
+  const parsed = new URL(url);
+  return tryRawUpgrade(Number(parsed.port), `${parsed.pathname}${parsed.search}`, { host: parsed.host, ...headers });
+};
 
 let target: Server;
 let targetUrl: string;
@@ -127,14 +149,35 @@ describe('isForeign with cross-site framing (PSL tunnel domains)', () => {
     ).toBe(false);
     expect(
       isForeign(
+        { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'frame', referer: 'https://board.trycloudflare.com/' },
+        own,
+        parents
+      )
+    ).toBe(false);
+    expect(
+      isForeign(
         { 'sec-fetch-site': 'same-site', 'sec-fetch-dest': 'iframe', referer: 'http://127.0.0.1:4747/__rb/' },
+        own,
+        parents
+      )
+    ).toBe(false);
+    expect(
+      isForeign(
+        { 'sec-fetch-site': 'same-site', 'sec-fetch-dest': 'document', referer: 'http://127.0.0.1:4747/__rb/' },
         own,
         parents
       )
     ).toBe(false);
   });
 
-  it('rejects non-framing cross-site and same-site requests even when Referer is a parent', () => {
+  it('rejects cross-site top-level document and non-framing cross-site/same-site requests even when Referer is a parent', () => {
+    expect(
+      isForeign(
+        { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'document', referer: 'https://board.trycloudflare.com/__rb/' },
+        own,
+        parents
+      )
+    ).toBe(true);
     for (const site of ['cross-site', 'same-site']) {
       for (const dest of ['empty', 'script', 'image', 'style']) {
         expect(
@@ -170,6 +213,19 @@ describe('isForeign with cross-site framing (PSL tunnel domains)', () => {
   });
 });
 
+describe('pathnameOf safety against malformed and protocol-relative targets', () => {
+  it('returns / for empty, pathname for origin-form, and null for malformed or host-like targets', () => {
+    expect(pathnameOf(undefined)).toBe('/');
+    expect(pathnameOf('')).toBe('/');
+    expect(pathnameOf('/__rb/config?x=1')).toBe('/__rb/config');
+    expect(pathnameOf('//a:b/c')).toBeNull();
+    expect(pathnameOf('//__rb/answers')).toBeNull();
+    expect(pathnameOf('/\\evil.example/x')).toBeNull();
+    expect(pathnameOf('http://evil.example/x')).toBeNull();
+    expect(pathnameOf('*')).toBeNull();
+  });
+});
+
 describe('public origin option validation in startHost', () => {
   it.each([
     ['not-a-url', 'not a valid URL'],
@@ -182,9 +238,17 @@ describe('public origin option validation in startHost', () => {
     ['https://board.example.com/#', 'hash'],
     ['https://user:pass@board.example.com', 'credentials'],
     ['https://:@board.example.com', 'credentials'],
+    ['HTTPS://:@board.example.com', 'credentials'],
+    ['https://*', 'hostname|valid URL'],
+    ['https://*.trycloudflare.com', 'hostname'],
+    ['https://a;b.com', 'hostname'],
+    ['https://a,b.com', 'hostname'],
+    ['https://board.example.com\r\n', 'control'],
+    ['https://board.example.com\n', 'control'],
+    ['https://board.example.com\t', 'control'],
     ['', 'origin']
-  ])('refuses invalid publicUrl %j', async (bad) => {
-    await expect(open({ publicUrl: bad })).rejects.toThrow();
+  ])('refuses invalid publicUrl %j (%s)', async (bad, reason) => {
+    await expect(open({ publicUrl: bad })).rejects.toThrow(new RegExp(reason, 'i'));
   });
 
   it('refuses publicFrameUrl without publicUrl, without target, with inject: false, or equal to publicUrl', async () => {
@@ -224,6 +288,7 @@ describe('Mode A — standalone and --no-inject with publicUrl', () => {
 
       const page = await call(`${base}/__rb/`, { headers: { host: 'board.trycloudflare.com' } });
       expect(page.status).toBe(200);
+      expect(page.text).toContain('<meta name="referrer" content="strict-origin-when-cross-origin">');
       expect(page.headers['x-frame-options']).toBe('DENY');
       expect(page.headers['content-security-policy']).toBe("frame-ancestors 'none'");
 
@@ -275,7 +340,32 @@ describe('Mode A — standalone and --no-inject with publicUrl', () => {
         },
         body: JSON.stringify({ answers: {} })
       });
-      expect([wrongScheme.status, evilOrigin.status]).toEqual([403, 403]);
+      const emptyOrigin = await call(`${base}/__rb/answers`, {
+        method: 'POST',
+        headers: { host: 'board.trycloudflare.com', origin: '', 'content-type': 'application/json' },
+        body: JSON.stringify({ answers: {} })
+      });
+      const crossSiteNoOrigin = await call(`${base}/__rb/answers`, {
+        method: 'POST',
+        headers: { host: 'board.trycloudflare.com', 'sec-fetch-site': 'cross-site', 'content-type': 'application/json' },
+        body: JSON.stringify({ answers: {} })
+      });
+      const probeWrongType = await call(`${base}/__rb/probe`, {
+        method: 'POST',
+        headers: { host: 'board.trycloudflare.com', origin: 'https://board.trycloudflare.com', 'content-type': 'text/plain' },
+        body: '{"checked":0,"unmatched":[]}'
+      });
+      const probeCrossSite = await call(`${base}/__rb/probe`, {
+        method: 'POST',
+        headers: { host: 'board.trycloudflare.com', 'sec-fetch-site': 'cross-site', 'content-type': 'application/json' },
+        body: '{"checked":0,"unmatched":[]}'
+      });
+      expect([wrongScheme.status, evilOrigin.status, emptyOrigin.status, crossSiteNoOrigin.status, probeCrossSite.status]).toEqual([
+        403, 403, 403, 403, 403
+      ]);
+      expect(probeWrongType.status).toBe(415);
+      expect((await rawCall(host.port, '//a:b/c', { headers: { host: 'board.trycloudflare.com' } })).status).toBe(400);
+      expect((await rawCall(host.port, '//__rb/answers', { headers: { host: 'board.trycloudflare.com' } })).status).toBe(400);
     } finally {
       await host.close();
     }
@@ -342,9 +432,26 @@ describe('Mode B — single-tunnel single-origin mode (target + inject + publicU
     expect(root.status).toBe(200);
     expect(root.text).toBe(`<html><body><h1>Root App</h1>${TAG}</body></html>`);
     expect(root.headers['x-frame-options']).toBeUndefined();
-    expect(root.headers['content-security-policy']).toBe(
-      `default-src 'self'; frame-ancestors 'self' http://127.0.0.1:${host.port} http://localhost:${host.port} ${publicOrigin}`
-    );
+    expect(root.headers['content-security-policy']).toBe("default-src 'self'; frame-ancestors 'self'");
+    expect(root.headers['content-security-policy']).not.toContain('127.0.0.1');
+
+    const ansOk = await call(`${base()}/__rb/answers`, {
+      method: 'POST',
+      headers: { host: publicHost, origin: publicOrigin, 'content-type': 'application/json' },
+      body: '{"answers":{}}'
+    });
+    const probeOk = await call(`${base()}/__rb/probe`, {
+      method: 'POST',
+      headers: { host: publicHost, origin: publicOrigin, 'content-type': 'application/json' },
+      body: '{"checked":1,"unmatched":[]}'
+    });
+    const ansEmptyOrigin = await call(`${base()}/__rb/answers`, {
+      method: 'POST',
+      headers: { host: publicHost, origin: '', 'content-type': 'application/json' },
+      body: '{"answers":{}}'
+    });
+    expect([ansOk.status, probeOk.status, ansEmptyOrigin.status]).toEqual([200, 200, 403]);
+    expect((await rawCall(host.port, '//a:b/c', { headers: { host: publicHost } })).status).toBe(400);
 
     const data = await call(`${base()}/data.json`, { headers: { host: publicHost, 'sec-fetch-site': 'same-origin' } });
     expect(data.status).toBe(200);
@@ -389,7 +496,9 @@ describe('Mode B — single-tunnel single-origin mode (target + inject + publicU
 
     const badHost = await tryUpgrade(`${base()}/ws`, { host: 'evil.example' });
     const badOrigin = await tryUpgrade(`${base()}/ws`, { host: publicHost, origin: 'https://evil.example' });
-    expect([badHost.ok, badOrigin.ok]).toEqual([false, false]);
+    const badRbPath = await tryUpgrade(`${base()}/__rb/watch`, { host: publicHost, origin: publicOrigin });
+    const badMalformed = await tryRawUpgrade(host.port, '//a:b/c', { host: publicHost, origin: publicOrigin });
+    expect([badHost.ok, badOrigin.ok, badRbPath.ok, badMalformed.ok]).toEqual([false, false, false, false]);
 
     // Hold a WebSocket open and verify host.close() tears it down
     const temp = await open({ target: `${targetUrl}/`, publicUrl: publicOrigin });
@@ -436,8 +545,11 @@ describe('Mode C — dual-tunnel two-origin mode (target + inject + publicUrl + 
     expect(host.publicUrl).toBe(`${boardPublic}/__rb/`);
     expect(host.publicFrameUrl).toBe(framePublic);
 
-    const cfg = JSON.parse((await call(`${boardBase()}/__rb/config`, { headers: { host: boardHost } })).text);
-    expect(cfg).toMatchObject({ mode: 'inject', frame: `${framePublic}/page.html?x=1#section`, pageScript: true });
+    const cfgPublic = JSON.parse((await call(`${boardBase()}/__rb/config`, { headers: { host: boardHost } })).text);
+    expect(cfgPublic).toMatchObject({ mode: 'inject', frame: `${framePublic}/page.html?x=1#section`, pageScript: true });
+
+    const cfgLocal = JSON.parse((await call(`${boardBase()}/__rb/config`)).text);
+    expect(cfgLocal).toMatchObject({ mode: 'inject', frame: `${proxyBase()}/page.html?x=1#section`, pageScript: true });
   });
 
   it('preserves PR #4 two-origin isolation: board refuses frame host/origin and proxies nothing', async () => {
@@ -532,8 +644,12 @@ describe('Mode C — dual-tunnel two-origin mode (target + inject + publicUrl + 
     const wsOk = await tryUpgrade(`${proxyBase()}/ws`, { host: frameHost, origin: framePublic });
     const wsBoard = await tryUpgrade(`${proxyBase()}/ws`, { host: frameHost, origin: boardPublic });
     const wsEvil = await tryUpgrade(`${proxyBase()}/ws`, { host: frameHost, origin: 'https://evil.example' });
+    const proxyPort = Number(new URL(proxyBase()).port);
+    const proxyMalformedHttp = await rawCall(proxyPort, '//a:b/c', { headers: { host: frameHost } });
+    const proxyMalformedWs = await tryRawUpgrade(proxyPort, '//a:b/c', { host: frameHost, origin: framePublic });
     expect(wsOk).toEqual({ ok: true, echo: '/ws:ping' });
-    expect([wsBoard.ok, wsEvil.ok]).toEqual([false, false]);
+    expect([wsBoard.ok, wsEvil.ok, proxyMalformedWs.ok]).toEqual([false, false, false]);
+    expect(proxyMalformedHttp.status).toBe(400);
   });
 });
 

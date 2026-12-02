@@ -9,7 +9,7 @@ import { newBoardId, type Registry } from '../registry/registry';
 import { answersPathOf, readAnswersFile } from './answers-io';
 import { boardHtml, createAnswersSaver } from './board-page';
 import { registerBoard, type Registration } from './board-registration';
-import { hostAllowed, isForeign, json, NO_FRAMING, reply } from './http-util';
+import { hostAllowed, isForeign, json, NO_FRAMING, pathnameOf, reply } from './http-util';
 import { createProbe, type HostProbe } from './probe';
 import { proxyRequest } from './proxy';
 import { attachProxyUpgrades, type ProxyServer, startProxyServer } from './proxy-server';
@@ -100,17 +100,19 @@ export async function startHost(options: HostOptions): Promise<Host> {
   const pageScript = async (): Promise<string | Buffer> => (options.assets.pageScript ? readFile(options.assets.pageScript).catch(() => STUB) : STUB);
   let proxy: ProxyServer | undefined;
   let closeUpgrades: (() => void) | undefined;
+  let localAllowed: string[] = [];
   let allowed: string[] = [];
   const id = newBoardId();
   let registration: Registration | undefined;
   const probe = createProbe();
   const feed = options.watch && target ? createWatchFeed({ url: target.href, intervalMs: options.watchEveryMs, headers: options.targetHeaders }) : null;
+  const targetSuffix = target ? `${target.pathname}${target.search}${target.hash}` : '';
 
   const config = {
     round: round.id,
     title: round.title,
     mode: target ? (inject ? 'inject' : 'frame') : 'standalone',
-    frame: target ? (!inject ? target.href : singleOrigin ? `${target.pathname}${target.search}${target.hash}` : '') : '',
+    frame: target ? (!inject ? target.href : singleOrigin ? targetSuffix : '') : '',
     target: target ? target.href : '',
     answersFile: basename(answersPath),
     roundPath: resolve(options.roundPath),
@@ -133,14 +135,19 @@ export async function startHost(options: HostOptions): Promise<Host> {
     const method = req.method ?? 'GET';
     if (path === `${ROOT}/` && method === 'GET') return reply(res, 200, 'text/html; charset=utf-8', page);
     if (method === 'GET' && (path === `${ROOT}/board.js` || path === `${ROOT}/board.css`)) return asset(res, path.slice(ROOT.length + 1));
-    if (path === `${ROOT}/config` && method === 'GET') return json(res, 200, config);
+    if (path === `${ROOT}/config` && method === 'GET') {
+      if (proxy && publicOrigin && publicFrameOrigin) {
+        const viaPublic = hostAllowed(req.headers.host, [publicOrigin]) && !hostAllowed(req.headers.host, localAllowed);
+        return json(res, 200, { ...config, frame: `${viaPublic ? publicFrameOrigin : proxy.origin}${targetSuffix}` });
+      }
+      return json(res, 200, config);
+    }
     if (path === `${ROOT}/round` && method === 'GET') return json(res, 200, round);
     if (path === `${ROOT}/identity` && method === 'GET') return json(res, 200, { id });
     if (path === `${ROOT}/watch` && method === 'GET' && feed) return feed.join(res);
     if (path === `${ROOT}/answers` && method === 'GET') return json(res, 200, await readAnswersFile(answersPath, round));
     if (method === 'POST' && (path === `${ROOT}/answers` || path === `${ROOT}/probe`)) {
-      const { origin } = req.headers;
-      return origin && !allowed.includes(origin) ? json(res, 403, { error: 'Foreign origin.' }) : path.endsWith('/probe') ? probe.accept(req, res) : save(req, res);
+      return isForeign(req.headers, allowed) ? json(res, 403, { error: 'Foreign origin.' }) : path.endsWith('/probe') ? probe.accept(req, res) : save(req, res);
     }
     json(res, 404, { error: `No such path under ${ROOT}/.` });
   };
@@ -149,7 +156,8 @@ export async function startHost(options: HostOptions): Promise<Host> {
     if (!hostAllowed(req.headers.host, allowed)) {
       return reply(res, 403, 'text/plain', publicOrigin ? 'This host answers only to 127.0.0.1, localhost and its public URL.' : 'This host answers only to 127.0.0.1 and localhost.');
     }
-    const path = new URL(req.url ?? '/', 'http://host').pathname;
+    const path = pathnameOf(req.url);
+    if (path === null) return reply(res, 400, 'text/plain', 'Invalid request path.');
     if (path === ROOT) return reply(res, 301, 'text/plain', '', { location: `${ROOT}/` });
     if (singleOrigin && req.method === 'GET' && path === SCRIPT) {
       return void pageScript().then((body) => reply(res, 200, 'text/javascript; charset=utf-8', body));
@@ -159,10 +167,10 @@ export async function startHost(options: HostOptions): Promise<Host> {
       return void board(req, res, path).catch((error: Error) => json(res, 500, { error: error.message }));
     }
     if (singleOrigin && target) {
-      if (isForeign(req.headers, allowed, allowed)) {
+      if (isForeign(req.headers, allowed)) {
         return reply(res, 403, 'text/plain', 'A page of another site may not use this proxy.');
       }
-      return proxyRequest(req, res, target, SCRIPT, options.targetHeaders, `'self' ${allowed.join(' ')}`);
+      return proxyRequest(req, res, target, SCRIPT, options.targetHeaders, "'self'");
     }
     return path === '/'
       ? reply(res, 302, 'text/plain', '', { location: `${ROOT}/` })
@@ -174,12 +182,12 @@ export async function startHost(options: HostOptions): Promise<Host> {
       target,
       targetHeaders: options.targetHeaders,
       own: () => allowed,
-      parents: () => allowed,
+      parents: () => [],
       rejectPath: (path) => path === ROOT || path.startsWith(`${ROOT}/`)
     });
   } else if (target && inject) {
     proxy = await startProxyServer({ target, scriptPath: SCRIPT, script: pageScript, targetHeaders: options.targetHeaders, publicOrigin: publicFrameOrigin, boardOrigins: () => allowed });
-    config.frame = `${publicFrameOrigin ?? proxy.origin}${target.pathname}${target.search}${target.hash}`;
+    config.frame = `${publicFrameOrigin ?? proxy.origin}${targetSuffix}`;
   }
   try {
     await new Promise<void>((resolve, reject) => {
@@ -193,8 +201,8 @@ export async function startHost(options: HostOptions): Promise<Host> {
     throw error;
   }
   const { port } = server.address() as AddressInfo;
-  const localAllowed = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
-  allowed = publicOrigin ? [...localAllowed, publicOrigin] : localAllowed;
+  localAllowed = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
+  allowed = publicOrigin ? [...new Set([...localAllowed, publicOrigin])] : localAllowed;
 
   const url = `http://127.0.0.1:${port}${ROOT}/`;
   registration = options.registry ? registerBoard({ registry: options.registry, id, round, roundPath: options.roundPath, port, url }) : undefined;

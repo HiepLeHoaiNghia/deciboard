@@ -15,6 +15,7 @@ import { bodySchema } from './save-body';
 /** HTML shell served at `/__rb/` for the board UI. */
 export const boardHtml = (title: string, root: string): string =>
   `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+  `<meta name="referrer" content="strict-origin-when-cross-origin">` +
   `<title>Review board · ${escape(title)}</title><link rel="stylesheet" href="${root}/board.css"></head>` +
   `<body><div id="rb-app"></div><script type="module" src="${root}/board.js"></script></body></html>`;
 

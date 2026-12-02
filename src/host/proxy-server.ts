@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 
-import { hostAllowed, isForeign, reply } from './http-util';
+import { hostAllowed, isForeign, pathnameOf, reply } from './http-util';
 import { proxyRequest, proxyUpgrade } from './proxy';
 
 export type ProxyServer = { origin: string; close: () => Promise<void> };
@@ -30,9 +30,12 @@ type UpgradeOptions = {
 export function attachProxyUpgrades(server: Server, options: UpgradeOptions): () => void {
   const sockets = new Set<Socket>();
   server.on('upgrade', (req, socket: Socket, head) => {
-    const path = new URL(req.url ?? '/', 'http://host').pathname;
     const own = options.own();
-    if (options.rejectPath?.(path) || !hostAllowed(req.headers.host, own) || isForeign(req.headers, own, options.parents())) {
+    if (!hostAllowed(req.headers.host, own)) {
+      return void socket.destroy();
+    }
+    const path = pathnameOf(req.url);
+    if (path === null || options.rejectPath?.(path) || isForeign(req.headers, own, options.parents())) {
       return void socket.destroy();
     }
     sockets.add(socket);
@@ -61,7 +64,11 @@ export async function startProxyServer(options: Options): Promise<ProxyServer> {
           : 'This host answers only to 127.0.0.1 and localhost.'
       );
     }
-    if (req.method === 'GET' && new URL(req.url ?? '/', 'http://host').pathname === options.scriptPath) {
+    const path = pathnameOf(req.url);
+    if (path === null) {
+      return reply(res, 400, 'text/plain', 'Invalid request path.');
+    }
+    if (req.method === 'GET' && path === options.scriptPath) {
       return void options.script().then((body) => reply(res, 200, 'text/javascript; charset=utf-8', body));
     }
     const parents = options.boardOrigins();
@@ -84,7 +91,7 @@ export async function startProxyServer(options: Options): Promise<ProxyServer> {
   });
   const { port } = server.address() as AddressInfo;
   const local = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
-  own = options.publicOrigin ? [...local, options.publicOrigin] : local;
+  own = options.publicOrigin ? [...new Set([...local, options.publicOrigin])] : local;
 
   return {
     origin: `http://127.0.0.1:${port}`,

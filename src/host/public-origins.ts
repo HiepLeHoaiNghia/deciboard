@@ -18,8 +18,19 @@ const CLI_NAMES: Names = {
   noInject: '--no-inject'
 };
 
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+const IPV6_HOST = /^\[[0-9a-f:]+\]$/i;
+const IPV4_HOST = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+const DNS_HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+
+const validHostname = (hostname: string): boolean =>
+  IPV6_HOST.test(hostname) || IPV4_HOST.test(hostname) || (hostname.length <= 253 && DNS_HOST.test(hostname));
+
 /** Validates and normalizes one public origin (scheme + host + optional non-default port; no path, query, hash or credentials). */
 export function parsePublicOrigin(raw: string, flagName: string): { origin: string } | { problem: string } {
+  if (CONTROL_CHARS.test(raw)) {
+    return { problem: `${flagName} must not contain control characters.` };
+  }
   const trimmed = raw.trim();
   if (!trimmed) {
     return { problem: `${flagName} needs an http or https origin, for example https://board.example.com.` };
@@ -33,8 +44,11 @@ export function parsePublicOrigin(raw: string, flagName: string): { origin: stri
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     return { problem: `${flagName} must be an http or https URL, not ${url.protocol}.` };
   }
-  if (url.username !== '' || url.password !== '' || /^https?:\/\/[^/?#]*@/.test(trimmed)) {
+  if (url.username !== '' || url.password !== '' || /^https?:\/\/[^/?#]*@/i.test(trimmed)) {
     return { problem: `${flagName} must not include credentials.` };
+  }
+  if (!validHostname(url.hostname)) {
+    return { problem: `${flagName} has an invalid hostname "${url.hostname}".` };
   }
   if (url.search !== '' || trimmed.includes('?')) {
     return { problem: `${flagName} must be an origin only, with no query string.` };

@@ -328,6 +328,73 @@ describe('CLI output and MCP integration for public tunnel modes', () => {
       const result = await pending;
       expect(result.isError).not.toBe(true);
       expect(JSON.parse(result.content[0].text)).toMatchObject({ status: 'answered' });
+
+      // Mode C dual-tunnel through MCP: verifies per-request config.frame and two-origin isolation
+      const dualRound = join(mcpDir, 'dual.round.json');
+      copyFileSync(apiRound, dualRound);
+      const pendingDual = client.callTool(
+        {
+          name: 'deciboard_present_round',
+          arguments: {
+            roundPath: dualRound,
+            target: `${targetUrl}/`,
+            autoOpen: false,
+            publicUrl: 'https://board.trycloudflare.com',
+            publicFrameUrl: 'https://frame.trycloudflare.com'
+          }
+        },
+        undefined,
+        { timeout: 15_000 }
+      ) as Promise<TextResult>;
+
+      let dualPort: number | undefined;
+      for (let i = 0; i < 100 && dualPort === undefined; i += 1) {
+        await new Promise((done) => setTimeout(done, 50));
+        dualPort = registry.list({ now: Date.now() }).find((entry) => entry.port !== port)?.port;
+      }
+      expect(dualPort).toBeDefined();
+
+      const getJson = (reqPort: number, headers: Record<string, string>) =>
+        new Promise<{ status: number; body: Record<string, unknown> }>((resolve, reject) => {
+          const req = request(`http://127.0.0.1:${reqPort}/__rb/config`, { headers }, (res) => {
+            const chunks: Buffer[] = [];
+            res.on('data', (c: Buffer) => chunks.push(c));
+            res.on('end', () => resolve({ status: res.statusCode ?? 0, body: JSON.parse(Buffer.concat(chunks).toString('utf8')) }));
+          });
+          req.on('error', reject);
+          req.end();
+        });
+      const pubCfg = await getJson(dualPort as number, { host: 'board.trycloudflare.com' });
+      const locCfg = await getJson(dualPort as number, {});
+      expect(pubCfg.body.frame).toBe('https://frame.trycloudflare.com/');
+      expect(String(locCfg.body.frame)).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+
+      const postDual = (origin: string) =>
+        new Promise<number>((resolve, reject) => {
+          const req = request(
+            `http://127.0.0.1:${dualPort}/__rb/answers`,
+            {
+              method: 'POST',
+              headers: { host: 'board.trycloudflare.com', origin, 'content-type': 'application/json' }
+            },
+            (res) => {
+              res.resume();
+              res.on('end', () => resolve(res.statusCode ?? 0));
+            }
+          );
+          req.on('error', reject);
+          req.end(
+            JSON.stringify({
+              submit: true,
+              answers: { 'API-1': { answer: 'graphql', note: '', timestamp: '2026-12-02T00:00:00.000Z' } }
+            })
+          );
+        });
+      expect(await postDual('https://frame.trycloudflare.com')).toBe(403);
+      expect(await postDual('https://board.trycloudflare.com')).toBe(200);
+      const dualResult = await pendingDual;
+      expect(dualResult.isError).not.toBe(true);
+      expect(JSON.parse(dualResult.content[0].text)).toMatchObject({ status: 'answered' });
     } finally {
       await client.close();
     }

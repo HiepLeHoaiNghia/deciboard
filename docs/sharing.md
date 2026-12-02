@@ -23,8 +23,13 @@ Only `y` or `yes` publishes. It runs `gh gist create <file> --desc ...` with **n
 - `--yes` only answers that question and is an error without `--gist`.
 - **A secret gist is not private.** Anyone who gets the link can read it; GitHub does not ask them to sign in. Do not publish notes you would not post as a link.
 
-## Why not a link to the live board
+## Sharing the live board behind a tunnel or reverse proxy (opt-in)
 
-The live board is a local server on `127.0.0.1`. It **accepts answers** (`POST /__rb/answers`) and writes the answers file of your project. It answers only to the `Host` and `Origin` of `127.0.0.1` and `localhost` and refuses everything else with 403 (checked in `host/server.spec.ts`). A public tunnel to it (ngrok, cloudflared, `ssh -R`) puts that write path on the internet with no login: a stranger who finds the address could change your decisions, and the board names no user who could be blamed. For the same reason the URL hash that carries answers only opens on your machine while the process runs.
+The live board is a local server bound strictly to `127.0.0.1` (never `0.0.0.0`). It **accepts answers** (`POST /__rb/answers`) and writes the answers file of your project, and by default it answers only to the `Host` and `Origin` of `127.0.0.1` and `localhost` and refuses everything else with 403 (checked in `host/server.spec.ts`). Deciboard has no built-in login or user identity: anyone who can reach a tunneled live board can change your decisions.
 
-So Deciboard has no command, flag or option that exposes the live board, and none should be added without authentication that the board does not have. If you need others to *decide*, run `deciboard ask` on a machine they can reach over a network you already trust (a VPN), or send them the round file and take their answers file.
+When you intentionally put a tunnel or authenticated reverse proxy you control in front of it (such as `cloudflared`, `ngrok`, Tailscale, or nginx), you can opt in with:
+
+- `--public-url <origin>` (standalone, or single-tunnel single-origin mode with `--target`, where one tunnel serves both `/__rb/*` and the proxied page).
+- `--public-url <origin> --public-frame-url <origin>` (dual-tunnel mode with `--target`, keeping the separate proxy port and preserving two-origin isolation between the board and the page under review).
+
+The server still binds only to `127.0.0.1` and adds only the configured origin(s) to its `Host`/`Origin` allowlist. Read [SECURITY.md](../SECURITY.md) before opting in (especially the single-origin trade-off and the need to protect the tunnel URL). For read-only sharing, always prefer `deciboard share`; for collaborative decisions without a public tunnel, run `deciboard ask` over a VPN or exchange the round and answers files.
