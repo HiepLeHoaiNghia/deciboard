@@ -9,38 +9,46 @@ Deciboard turns complex agent proposals into an interactive visual review board.
 
 ## 🚀 Set up (first time)
 
-**The short way: ask your agent.** Open any AI agent that can run commands (Claude Code, Codex, Gemini CLI, omp, Cursor) and say:
+Requires **Node.js 22+**. Choose either **npm** (fastest) or **GitHub source**:
 
-> Install and set up Deciboard from https://github.com/HiepLeHoaiNghia/deciboard. Read its `.agents/skills/deciboard-setup/SKILL.md` and follow it.
+### Option 1: Install from npm (recommended)
 
-The `deciboard-setup` skill makes the agent build it, run `deciboard setup --check`, tell you exactly which files it will write, ask you once, and apply it, **without changing what you already have** (it only adds its own marked block or entry, never edits your other settings, and reports anything that needs you). After that the skill is installed, so "set up Deciboard", "check Deciboard" or "update Deciboard" works in any agent. The steps below are what it does.
+```sh
+npm install -g deciboard
+deciboard setup           # checks every AI agent on this machine, asks once, then configures rules + skill + MCP
+```
 
-**Already cloned it?** Open your agent in the cloned folder and say just: **"Set up Deciboard on this machine."** The `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` at the root of this repository send the agent straight to the `deciboard-setup` skill, so it does not have to read the rest of the repository.
+Or run once without a global install: `npx deciboard setup`.
 
-Deciboard is **not on npm yet** (`npm view deciboard` answers 404), so `npx deciboard` only works on a machine that has built it. Until it is published, build it once from a clone and put its two commands on your `PATH`:
+### Option 2: Install from GitHub source
 
 ```sh
 git clone https://github.com/HiepLeHoaiNghia/deciboard && cd deciboard
 pnpm install && pnpm run build
-npm link        # `deciboard` and `deciboard-mcp` on your PATH (or: pnpm link --global)
+npm link                  # puts `deciboard` and `deciboard-mcp` on your PATH (or: pnpm link --global)
+deciboard setup
 ```
 
-Then, **once per machine**:
+### Or ask your AI agent
 
-```sh
-deciboard setup           # lists what it will do for every AI agent that is here, asks, then does it
-```
+Open any coding agent that can run commands (Claude Code, Codex, Gemini CLI, omp, Cursor) and say:
 
-`deciboard setup` covers every provider it finds (Claude Code, Codex, Gemini CLI, omp, Cursor) in one step: the user-level **rule file** of each (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`, `~/.omp/agent/AGENTS.md`; where `CLAUDE_CONFIG_DIR` or `CODEX_HOME` moves the folder it follows), the **skill**, and the **MCP tool** registered with each provider's own command or config file. A step that fails is reported with the line to run by hand. It is safe to run again (it changes only what is missing), `--check` only reports (exit 1 when something is missing), `--yes` answers the question for an agent or a script, and `--no-mcp` leaves the MCP tool alone. From then on, in **any project**, say "use Deciboard to choose between two options" or "mock this UI with Deciboard" and the agent opens a board.
+> Install and set up Deciboard from https://github.com/HiepLeHoaiNghia/deciboard (read its `.agents/skills/deciboard-setup/SKILL.md` and follow it).
 
-Per project (optional, for a team that shares the repo, and for Cursor, which has no user-level rule file):
+Already cloned the repo? Open your agent in this folder and say **"Set up Deciboard on this machine."**
+
+### What `deciboard setup` configures
+
+`deciboard setup` covers every provider it finds (Claude Code, Codex, Gemini CLI, omp, Cursor) **without changing settings you already have**: it adds only its own marked block to each user-level rule file (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`, `~/.omp/agent/AGENTS.md`; respects `CLAUDE_CONFIG_DIR` and `CODEX_HOME`), installs the skills, and registers the MCP tool. It is safe to re-run (`--check` reports only, `--yes` skips the prompt, `--no-mcp` skips MCP). From then on, in **any project**, say *"use Deciboard to choose between two options"* or *"mock this UI with Deciboard"*.
+
+Per project (optional, for teams sharing a repo, and for Cursor which has no user-level rule file):
 
 ```sh
 cd your-project
-deciboard enable          # CLAUDE.md, AGENTS.md (Codex, omp and others), GEMINI.md, .cursor/rules in this folder; prints the MCP registration by hand
+deciboard enable          # writes the marked block in CLAUDE.md, AGENTS.md, GEMINI.md, .cursor/rules
 ```
 
-`enable` replaces only its own marked block in a file you already have. The MCP server tells the client by itself when to call it, so a provider that has the tool works even without a rule file; without the tool, the rule makes the agent run `deciboard ask`, which does the same through a shell. When a rule file is older than your build, `ask` warns `rules-outdated`: run `deciboard setup` (or `deciboard enable` in that project) again. Take a project's rule away with `deciboard disable`.
+Remove a project's rule block anytime with `deciboard disable`. When a rule file is older than your build, `ask` warns `rules-outdated` — re-run `deciboard setup` (or `deciboard enable` in that project) to refresh it.
 
 ## 🚀 Quick Start (Under 1 Minute)
 

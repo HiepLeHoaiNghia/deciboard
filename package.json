@@ -31,8 +31,8 @@
   },
   "type": "module",
   "bin": {
-    "deciboard": "./dist/cli.mjs",
-    "deciboard-mcp": "./dist/mcp.mjs"
+    "deciboard": "dist/cli.mjs",
+    "deciboard-mcp": "dist/mcp.mjs"
   },
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
