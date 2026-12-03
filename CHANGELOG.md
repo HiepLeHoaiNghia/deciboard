@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.1.0...v0.1.1) (2026-12-03)
+
+
+### Documentation
+
+* **setup:** simplify README and skills with npm and GitHub install options ([5587a08](https://github.com/HiepLeHoaiNghia/deciboard/commit/5587a0842d930ac2bab834b839e2eb145af57b95))
+
 ## 0.1.0 (2026-12-03)
 
 
