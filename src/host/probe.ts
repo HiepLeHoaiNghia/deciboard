@@ -33,11 +33,16 @@ export function createProbe() {
   return {
     get: (): ProbeReport | null => latest,
     accept: async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+      if (!/^application\/json/i.test(req.headers['content-type'] ?? '')) {
+        return json(res, 415, { error: 'Send the probe report as application/json.' });
+      }
       let parsed: ProbeReport;
       try {
         parsed = reportSchema.parse(JSON.parse(await readBody(req)));
-      } catch {
-        return json(res, 400, { error: 'The body must be {"checked": number, "unmatched": [{"item", "selector", "kind", "option"?}]}.' });
+      } catch (error) {
+        return json(res, error instanceof Error && error.message === 'too large' ? 413 : 400, {
+          error: 'The body must be {"checked": number, "unmatched": [{"item", "selector", "kind", "option"?}]}.'
+        });
       }
       latest = parsed;
       json(res, 200, { ok: true });

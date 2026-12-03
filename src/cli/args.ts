@@ -7,16 +7,16 @@ import { parseSkill, type SkillParsed } from './skill-args';
 import { type Kind, KINDS } from './starters';
 import { parseValidate, type ValidateParsed } from './validate-args';
 import { parseDuration, splitFlag } from './arg-util';
-import { injectCookiesFromFlags } from './inject-cookies';
-import { type TargetHeaders, targetHeadersFromFlags } from './target-headers';
+import { resolveHostFlags } from './host-flags';
+import type { TargetHeaders } from './target-headers';
 
 import { DEFAULT_PORT, USAGE } from './usage';
 
 export { DEFAULT_PORT, USAGE } from './usage';
 
 export type Parsed =
-  | { kind: 'open'; round: string; target?: string; targetHeaders?: TargetHeaders; injectCookies?: string[]; port: number; inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean }
-  | { kind: 'ask'; round: string; target?: string; targetHeaders?: TargetHeaders; injectCookies?: string[]; inject: boolean; open: boolean; timeoutMs: number; reuse: boolean; fresh: boolean }
+  | { kind: 'open'; round: string; target?: string; targetHeaders?: TargetHeaders; injectCookies?: string[]; publicUrl?: string; publicFrameUrl?: string; port: number; inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean }
+  | { kind: 'ask'; round: string; target?: string; targetHeaders?: TargetHeaders; injectCookies?: string[]; publicUrl?: string; publicFrameUrl?: string; inject: boolean; open: boolean; timeoutMs: number; reuse: boolean; fresh: boolean }
   | Exclude<ValidateParsed, { kind: 'error' }>
   | { kind: 'schema' }
   | { kind: 'example'; starter: Kind }
@@ -32,7 +32,8 @@ export type Parsed =
   | { kind: 'version' }
   | { kind: 'error'; message: string };
 
-const OPEN_USAGE = 'Usage: deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--open] [--watch] [--wait]';
+const OPEN_USAGE =
+  'Usage: deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--open] [--watch] [--wait]';
 const fail = (message: string, usage = OPEN_USAGE): Parsed => ({ kind: 'error', message: `${message}\n${usage}` });
 
 type Switches = { inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean };
@@ -45,28 +46,16 @@ const SWITCHES: Record<string, Partial<Switches>> = {
   '--fresh': { fresh: true }
 };
 
-/** The normalized http(s) address of `--target`, or the sentence that says what is wrong with it. */
-function checkTarget(target: string): { href: string } | { problem: string } {
-  let url: URL;
-  try {
-    url = new URL(target);
-  } catch {
-    return { problem: `--target "${target}" is not a URL. Write it in full, for example http://localhost:6006/.` };
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    return { problem: `--target must be an http or https URL, not ${url.protocol}` };
-  }
-  return { href: url.href };
-}
-
 const ASK_USAGE =
-  'Usage: deciboard ask <round.json> [--target <url>] [--no-inject] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]';
+  'Usage: deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]';
 /** A board nobody answers must not live for ever: a forgotten one ran for 1 day 14 hours. */
 const DEFAULT_ASK_TIMEOUT_MS = 8 * 60 * 60 * 1000;
 
 function parseAsk(args: string[]): Parsed {
   const positional: string[] = [];
   let target: string | undefined;
+  let publicUrl: string | undefined;
+  let publicFrameUrl: string | undefined;
   let timeoutMs = DEFAULT_ASK_TIMEOUT_MS;
   const flags = { inject: true, open: true, reuse: false, fresh: false };
   const headerFlags: string[] = [];
@@ -79,6 +68,10 @@ function parseAsk(args: string[]): Parsed {
 
     if (flag === '--target') {
       target = value();
+    } else if (flag === '--public-url') {
+      publicUrl = value() ?? '';
+    } else if (flag === '--public-frame-url') {
+      publicFrameUrl = value() ?? '';
     } else if (flag === '--header') {
       headerFlags.push(value() ?? '');
     } else if (flag === '--cookie') {
@@ -114,30 +107,16 @@ function parseAsk(args: string[]): Parsed {
   if (flags.reuse && flags.fresh) {
     return fail('--reuse and --fresh cannot be used together: reuse returns the old decisions, fresh asks again.', ASK_USAGE);
   }
-  let targetUrl: string | undefined;
-  if (target) {
-    const checked = checkTarget(target);
-    if ('problem' in checked) return fail(checked.problem, ASK_USAGE);
-    targetUrl = checked.href;
-  }
-  const sent = targetHeadersFromFlags(headerFlags, cookieFlags, { target: Boolean(targetUrl), inject: flags.inject });
-  if ('problem' in sent) return fail(sent.problem, ASK_USAGE);
-  const injected = injectCookiesFromFlags(injectCookieFlags, { target: Boolean(targetUrl), inject: flags.inject });
-  if ('problem' in injected) return fail(injected.problem, ASK_USAGE);
-  return {
-    kind: 'ask',
-    round: positional[0],
-    target: targetUrl,
-    ...(sent.headers ? { targetHeaders: sent.headers } : {}),
-    ...(injected.cookies ? { injectCookies: injected.cookies } : {}),
-    timeoutMs,
-    ...flags
-  };
+  const checked = resolveHostFlags({ target, publicUrl, publicFrameUrl, headerFlags, cookieFlags, injectCookieFlags, inject: flags.inject });
+  if ('problem' in checked) return fail(checked.problem, ASK_USAGE);
+  return { kind: 'ask', round: positional[0], ...checked.resolved, timeoutMs, ...flags };
 }
 
 function parseOpen(args: string[]): Parsed {
   const positional: string[] = [];
   let target: string | undefined;
+  let publicUrl: string | undefined;
+  let publicFrameUrl: string | undefined;
   let port = DEFAULT_PORT;
   const switches: Switches = { inject: true, open: false, watch: false, wait: false, reuse: false, fresh: false };
   const headerFlags: string[] = [];
@@ -150,6 +129,10 @@ function parseOpen(args: string[]): Parsed {
 
     if (flag === '--target') {
       target = value();
+    } else if (flag === '--public-url') {
+      publicUrl = value() ?? '';
+    } else if (flag === '--public-frame-url') {
+      publicFrameUrl = value() ?? '';
     } else if (flag === '--header') {
       headerFlags.push(value() ?? '');
     } else if (flag === '--cookie') {
@@ -175,25 +158,9 @@ function parseOpen(args: string[]): Parsed {
   if (positional.length > 1) return fail(`Unexpected extra argument "${positional[1]}": one round file only.`);
   if ((switches.reuse || switches.fresh) && !switches.wait) return fail('--reuse and --fresh only go with --wait.');
   if (switches.reuse && switches.fresh) return fail('--reuse and --fresh cannot be used together: reuse returns the old decisions, fresh asks again.');
-  let targetUrl: string | undefined;
-  if (target) {
-    const checked = checkTarget(target);
-    if ('problem' in checked) return fail(checked.problem);
-    targetUrl = checked.href;
-  }
-  const sent = targetHeadersFromFlags(headerFlags, cookieFlags, { target: Boolean(targetUrl), inject: switches.inject });
-  if ('problem' in sent) return fail(sent.problem);
-  const injected = injectCookiesFromFlags(injectCookieFlags, { target: Boolean(targetUrl), inject: switches.inject });
-  if ('problem' in injected) return fail(injected.problem);
-  return {
-    kind: 'open',
-    round: positional[0],
-    target: targetUrl,
-    ...(sent.headers ? { targetHeaders: sent.headers } : {}),
-    ...(injected.cookies ? { injectCookies: injected.cookies } : {}),
-    port,
-    ...switches
-  };
+  const checked = resolveHostFlags({ target, publicUrl, publicFrameUrl, headerFlags, cookieFlags, injectCookieFlags, inject: switches.inject });
+  if ('problem' in checked) return fail(checked.problem);
+  return { kind: 'open', round: positional[0], ...checked.resolved, port, ...switches };
 }
 
 /** Command dispatch map conforming to mg-type-dispatch-map convention */

@@ -150,10 +150,10 @@ Deciboard standardizes four distinct decision domains for AI coding agents:
 
 ```sh
 # Put decisions on a board and wait for the person (what an agent runs)
-deciboard ask <round.json> [--target <url>] [--no-inject] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]
+deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]
 
 # Open the interactive board (returns at once; for people)
-deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--open] [--watch] [--wait]
+deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--open] [--watch] [--wait]
 
 # Check round validity, then its quality warnings (see docs/round-quality.md); --strict exits 1 on any warning
 deciboard validate <round.json> [--strict]
@@ -182,6 +182,8 @@ deciboard stop <board id>   # or: deciboard stop --stale [--older-than 12h]
 - `--open`: Automatically opens the board in your default web browser.
 - `--watch`: Polls `--target` once a second; when the source page changes, reloads only the preview frame while keeping your scroll position and selected answers.
 - `--no-inject`: Frames `--target` directly without proxy script injection.
+- `--public-url <origin>` (`ask`, `open`; MCP: `publicUrl`): Opt-in public origin (e.g. `https://board.trycloudflare.com`) when sharing the local `127.0.0.1` board behind a tunnel or reverse proxy you control. With `--target` and without `--public-frame-url`, serves both `/__rb/*` and the proxied page on the board port (single-origin mode) so a single tunnel works; see [SECURITY.md](SECURITY.md) for trade-offs.
+- `--public-frame-url <origin>` (`ask`, `open`; MCP: `publicFrameUrl`; requires `--public-url` and `--target` without `--no-inject`): Second public origin pointing at the local proxy port (`Proxy:` printed on startup), preserving two-origin isolation between the board and the page under review across two tunnels.
 - `--header "Name: value"` / `--cookie "a=b"` (`ask`, `open`; repeatable; need `--target` and the proxy, so not `--no-inject`): headers and server-side cookies the board adds to every upstream request it sends to the page under review, including the `--watch` poll and the dev server's reload socket, for a page behind a login (`--cookie` never emits `Set-Cookie` to the browser, keeping HttpOnly SSR sessions safe). A cookie you give goes before the ones the browser holds, so a session the page sets itself is kept. They are never written to the answers file, the registry or the history. **A secret on the command line shows in the process list**: use a short-lived dev token or session. The MCP tool takes `headers` (an object) and `cookie` (a string).
 - `--inject-cookie "name=value"` (`ask`, `open`; repeatable; semicolon-separated pairs allowed; needs `--target` and the proxy, so not `--no-inject`): opt-in browser cookie injection for client-side SPAs that read auth cookies from `document.cookie`. Emits non-HttpOnly `Set-Cookie: name=value; Path=/; SameSite=Lax` on proxied HTML responses (so `<head>` scripts see it immediately without violating CSP) and forwards it upstream (replacing any browser cookie of the same name). Use a short-lived dev session only and prefer `--cookie` for HttpOnly SSR sessions. The MCP tool takes `injectCookie` (a string).
 - `--wait` (`open` only): keeps running until every item is decided and the person pressed Submit, then prints the decisions as JSON. `ask` is the same idea with a stable output and exit-code contract; prefer it for agents.

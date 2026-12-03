@@ -6,6 +6,7 @@ import { defaultAssets } from '../cli/assets';
 import { injectCookiesOf } from '../cli/inject-cookies';
 import { type TargetHeaders, targetHeadersOf } from '../cli/target-headers';
 import { loadRound, RoundRefused } from '../host/round-file';
+import { resolvePublicOrigins } from '../host/public-origins';
 import { startHost } from '../host/server';
 import { guardAnswered, pendingRevisionText, refusalText } from '../host/answered-guard';
 import { probeFields } from '../host/probe';
@@ -35,9 +36,11 @@ export function createDeciboardMcpServer(commandDir: string = process.cwd(), reg
       fresh: z.boolean().optional().describe('Only after asking the person: the round already has answers and they want to be asked again. The old answers file is kept under a new name.'),
       headers: z.record(z.string(), z.string()).optional().describe('Only with `target`: headers added to every request to the page under review, for a page behind a login, for example {"Authorization": "Bearer <dev token>"}.'),
       cookie: z.string().optional().describe('Only with `target`: a server-side cookie added to every upstream request to the page under review, for example "sid=<dev session>". Never emitted as Set-Cookie to the browser (safe for HttpOnly SSR sessions).'),
-      injectCookie: z.string().optional().describe('Only with `target`: cookie(s) set in the browser via Set-Cookie on proxied HTML responses and forwarded upstream, for client-side SPAs that read document.cookie, for example "jwt=<dev token>" or "a=1; b=2". Use a short-lived dev session only; prefer `cookie` for HttpOnly SSR sessions.')
+      injectCookie: z.string().optional().describe('Only with `target`: cookie(s) set in the browser via Set-Cookie on proxied HTML responses and forwarded upstream, for client-side SPAs that read document.cookie, for example "jwt=<dev token>" or "a=1; b=2". Use a short-lived dev session only; prefer `cookie` for HttpOnly SSR sessions.'),
+      publicUrl: z.string().optional().describe('Optional public origin (e.g. https://board.trycloudflare.com) when sharing the local board through a tunnel or reverse proxy. With `target` and no `publicFrameUrl`, serves board and proxied page on one origin.'),
+      publicFrameUrl: z.string().optional().describe('Optional second public origin for the proxied frame (requires `publicUrl` and `target`), preserving two-origin isolation across two tunnels.')
     },
-    async ({ roundPath, target, autoOpen = true, reuse, fresh, headers, cookie, injectCookie }) => {
+    async ({ roundPath, target, autoOpen = true, reuse, fresh, headers, cookie, injectCookie, publicUrl, publicFrameUrl }) => {
       try {
         let targetHeaders: TargetHeaders | undefined;
         if (headers || cookie) {
@@ -52,6 +55,14 @@ export function createDeciboardMcpServer(commandDir: string = process.cwd(), reg
           const checked = injectCookiesOf([injectCookie], 'injectCookie');
           if ('problem' in checked) return { content: [{ type: 'text', text: checked.problem }], isError: true };
           injectCookies = checked.cookies;
+        }
+        const checkedOrigins = resolvePublicOrigins(
+          { publicUrl, publicFrameUrl },
+          { target: Boolean(target), inject: true },
+          { publicUrl: 'publicUrl', publicFrameUrl: 'publicFrameUrl', target: 'target', noInject: 'inject: false' }
+        );
+        if ('problem' in checkedOrigins) {
+          return { content: [{ type: 'text', text: checkedOrigins.problem }], isError: true };
         }
         const absRound = resolve(process.cwd(), roundPath);
         const round = await loadRound(absRound);
@@ -82,6 +93,8 @@ export function createDeciboardMcpServer(commandDir: string = process.cwd(), reg
           target,
           targetHeaders,
           injectCookies,
+          publicUrl: checkedOrigins.origins.publicOrigin,
+          publicFrameUrl: checkedOrigins.origins.publicFrameOrigin,
           port: 0,
           assets: defaultAssets(commandDir),
           registry,
@@ -94,6 +107,18 @@ export function createDeciboardMcpServer(commandDir: string = process.cwd(), reg
         await server.server
           .sendLoggingMessage({ level: 'info', logger: 'deciboard', data: `Deciboard board: ${boardUrl}` })
           .catch(() => undefined);
+        if (host.publicUrl) {
+          process.stderr.write(`deciboard: public at ${host.publicUrl}\n`);
+          await server.server
+            .sendLoggingMessage({ level: 'info', logger: 'deciboard', data: `Deciboard public: ${host.publicUrl}` })
+            .catch(() => undefined);
+        }
+        if (host.publicFrameUrl && host.proxyUrl) {
+          process.stderr.write(`deciboard: proxy at ${host.proxyUrl} (public frame: ${host.publicFrameUrl})\n`);
+          await server.server
+            .sendLoggingMessage({ level: 'info', logger: 'deciboard', data: `Deciboard proxy: ${host.proxyUrl} (public frame: ${host.publicFrameUrl})` })
+            .catch(() => undefined);
+        }
 
         if (autoOpen) {
           openInBrowser(host.url);

@@ -99,7 +99,7 @@ npx deciboard share round.json                  # a read-only HTML snapshot to s
 npx deciboard enable                            # write these rules into CLAUDE.md, AGENTS.md and .cursor/rules
 ```
 
-`share` makes a file. It publishes nothing unless you add `--gist` and the person confirms. Never expose the live board to the internet: it accepts answers.
+`share` makes a file. It publishes nothing unless you add `--gist` and the person confirms. Never expose the live board on your own: it accepts answers. Only pass `--public-url` / `--public-frame-url` (MCP: `publicUrl` / `publicFrameUrl`) when the person explicitly asks to share through a tunnel or reverse proxy they control.
 
 ## Install this skill
 

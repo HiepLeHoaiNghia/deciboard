@@ -3,23 +3,21 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { basename, join, resolve } from 'node:path';
 
-import { z } from 'zod';
-
 import type { History } from '../history/history';
 import { newBoardId, type Registry } from '../registry/registry';
 
-import { answersPathOf, readAnswersFile, writeAnswersFile } from './answers-io';
+import { answersPathOf, readAnswersFile } from './answers-io';
+import { boardHtml, createAnswersSaver } from './board-page';
 import { registerBoard, type Registration } from './board-registration';
-import { keepDecision } from './history-hook';
-import { escape, json, NO_FRAMING, readBody, reply } from './http-util';
-import { mergeUpstreamHeaders } from './proxy';
-import { type ProxyServer, startProxyServer } from './proxy-server';
+import { hostAllowed, isForeign, json, NO_FRAMING, pathnameOf, reply } from './http-util';
+import { createProbe, type HostProbe } from './probe';
+import { mergeUpstreamHeaders, proxyRequest } from './proxy';
+import { attachProxyUpgrades, type ProxyServer, startProxyServer } from './proxy-server';
+import { resolvePublicOrigins } from './public-origins';
+import { settleRevisions } from './revisions';
 import { loadRound } from './round-file';
-import { fileForSave, settleRevisions } from './revisions';
-import { bodySchema } from './save-body';
 import { fillMeta } from './round-meta';
 import { createWatchFeed } from './watch-feed';
-import { createProbe, type HostProbe } from './probe';
 
 export { RoundRefused } from './round-file';
 
@@ -45,6 +43,10 @@ export type HostOptions = {
   history?: History;
   targetHeaders?: Record<string, string>; // added to every proxied request (--header, --cookie): a page behind a login; never stored or logged
   injectCookies?: string[]; // emitted as Set-Cookie on proxied HTML responses (--inject-cookie) and forwarded upstream; never stored or logged
+  /** Optional public origin (`--public-url`) when exposing this local board behind a tunnel or reverse proxy. */
+  publicUrl?: string;
+  /** Optional second public origin (`--public-frame-url`) for the proxied frame, preserving two-origin isolation across two tunnels. */
+  publicFrameUrl?: string;
 };
 
 export type Host = {
@@ -54,6 +56,10 @@ export type Host = {
   port: number;
   /** Where the page under review is served (inject mode): another origin than the board's, so that page cannot reach the board. */
   proxyUrl?: string;
+  /** The public board address (`<origin>/__rb/`) when `--public-url` is configured. */
+  publicUrl?: string;
+  /** The public frame origin when `--public-frame-url` is configured (dual-tunnel mode). */
+  publicFrameUrl?: string;
   title: string;
   answersPath: string;
   notes: string[];
@@ -77,25 +83,38 @@ export async function startHost(options: HostOptions): Promise<Host> {
     throw new Error(`The target must be an http or https address, not ${target.protocol}`);
   }
   const inject = options.inject ?? true;
+  const checkedOrigins = resolvePublicOrigins(
+    { publicUrl: options.publicUrl, publicFrameUrl: options.publicFrameUrl },
+    { target: Boolean(target), inject },
+    { publicUrl: 'publicUrl', publicFrameUrl: 'publicFrameUrl', target: 'target', noInject: 'inject: false' }
+  );
+  if ('problem' in checkedOrigins) {
+    throw new Error(checkedOrigins.problem);
+  }
+  const { publicOrigin, publicFrameOrigin } = checkedOrigins.origins;
+  const singleOrigin = Boolean(target && inject && publicOrigin && !publicFrameOrigin);
+
   const answersPath = answersPathOf(options.roundPath);
   await settleRevisions(round, answersPath, now());
   const scriptReady = options.assets.pageScript !== null;
   const notes = scriptReady ? [] : ['The page script (review-board-page.js) is not built.'];
   const pageScript = async (): Promise<string | Buffer> => (options.assets.pageScript ? readFile(options.assets.pageScript).catch(() => STUB) : STUB);
   let proxy: ProxyServer | undefined;
+  let closeUpgrades: (() => void) | undefined;
+  let localAllowed: string[] = [];
   let allowed: string[] = [];
-  let writing: Promise<unknown> = Promise.resolve();
   const id = newBoardId();
   let registration: Registration | undefined;
   const probe = createProbe();
   const watchHeaders = mergeUpstreamHeaders(options.targetHeaders, options.injectCookies);
   const feed = options.watch && target ? createWatchFeed({ url: target.href, intervalMs: options.watchEveryMs, headers: watchHeaders }) : null;
+  const targetSuffix = target ? `${target.pathname}${target.search}${target.hash}` : '';
 
   const config = {
     round: round.id,
     title: round.title,
     mode: target ? (inject ? 'inject' : 'frame') : 'standalone',
-    frame: target && !inject ? target.href : '',
+    frame: target ? (!inject ? target.href : singleOrigin ? targetSuffix : '') : '',
     target: target ? target.href : '',
     answersFile: basename(answersPath),
     roundPath: resolve(options.roundPath),
@@ -103,10 +122,8 @@ export async function startHost(options: HostOptions): Promise<Host> {
     pageScript: target ? (inject && scriptReady) : false,
     watch: feed !== null
   };
-  const page =
-    `<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<title>Review board · ${escape(round.title)}</title><link rel="stylesheet" href="${ROOT}/board.css"></head>` +
-    `<body><div id="rb-app"></div><script type="module" src="${ROOT}/board.js"></script></body></html>`;
+  const page = boardHtml(round.title, ROOT);
+  const save = createAnswersSaver({ round, roundPath: options.roundPath, answersPath, now, history: options.history, registration: () => registration });
 
   const asset = async (res: ServerResponse, name: string) => {
     try {
@@ -116,86 +133,72 @@ export async function startHost(options: HostOptions): Promise<Host> {
     }
   };
 
-  const save = async (req: IncomingMessage, res: ServerResponse) => {
-    if (!/^application\/json/i.test(req.headers['content-type'] ?? '')) {
-      return json(res, 415, { error: 'Send the answers as application/json.' });
-    }
-    let parsed: z.infer<typeof bodySchema>;
-    try {
-      parsed = bodySchema.parse(JSON.parse(await readBody(req)));
-    } catch (error) {
-      return json(res, error instanceof Error && error.message === 'too large' ? 413 : 400, {
-        error: 'The body must be {"answers": {"<item id>": {"answer": "<value>", "note": "…", "timestamp": "…"}}}.'
-      });
-    }
-    const written = writing.then(async () => {
-      const saved = await fileForSave(round, answersPath, parsed, now());
-      await writeAnswersFile(answersPath, saved);
-      return saved;
-    });
-    writing = written.catch(() => undefined);
-    try {
-      const file = await written;
-      registration?.update(file);
-      keepDecision(options.history, round, options.roundPath, file, now());
-      json(res, 200, file);
-    } catch (error) {
-      json(res, 500, {
-        error: `Cannot write ${answersPath}: ${error instanceof Error ? error.message : String(error)}`
-      });
-    }
-  };
-
   const board = async (req: IncomingMessage, res: ServerResponse, path: string) => {
     const method = req.method ?? 'GET';
-    if (path === `${ROOT}/` && method === 'GET') {
-      return reply(res, 200, 'text/html; charset=utf-8', page);
-    }
-    if (method === 'GET' && (path === `${ROOT}/board.js` || path === `${ROOT}/board.css`)) {
-      return asset(res, path.slice(ROOT.length + 1));
-    }
+    if (path === `${ROOT}/` && method === 'GET') return reply(res, 200, 'text/html; charset=utf-8', page);
+    if (method === 'GET' && (path === `${ROOT}/board.js` || path === `${ROOT}/board.css`)) return asset(res, path.slice(ROOT.length + 1));
     if (path === `${ROOT}/config` && method === 'GET') {
+      if (proxy && publicOrigin && publicFrameOrigin) {
+        const viaPublic = hostAllowed(req.headers.host, [publicOrigin]) && !hostAllowed(req.headers.host, localAllowed);
+        return json(res, 200, { ...config, frame: `${viaPublic ? publicFrameOrigin : proxy.origin}${targetSuffix}` });
+      }
       return json(res, 200, config);
     }
-    if (path === `${ROOT}/round` && method === 'GET') {
-      return json(res, 200, round);
-    }
-    if (path === `${ROOT}/identity` && method === 'GET') {
-      return json(res, 200, { id });
-    }
-    if (path === `${ROOT}/watch` && method === 'GET' && feed) {
-      return feed.join(res);
-    }
-    if (path === `${ROOT}/answers` && method === 'GET') {
-      return json(res, 200, await readAnswersFile(answersPath, round));
-    }
+    if (path === `${ROOT}/round` && method === 'GET') return json(res, 200, round);
+    if (path === `${ROOT}/identity` && method === 'GET') return json(res, 200, { id });
+    if (path === `${ROOT}/watch` && method === 'GET' && feed) return feed.join(res);
+    if (path === `${ROOT}/answers` && method === 'GET') return json(res, 200, await readAnswersFile(answersPath, round));
     if (method === 'POST' && (path === `${ROOT}/answers` || path === `${ROOT}/probe`)) {
-      const { origin } = req.headers;
-      return origin && !allowed.includes(origin) ? json(res, 403, { error: 'Foreign origin.' }) : path.endsWith('/probe') ? probe.accept(req, res) : save(req, res);
+      return isForeign(req.headers, allowed) ? json(res, 403, { error: 'Foreign origin.' }) : path.endsWith('/probe') ? probe.accept(req, res) : save(req, res);
     }
     json(res, 404, { error: `No such path under ${ROOT}/.` });
   };
 
   const server = createServer((req, res) => {
-    if (!allowed.some((origin) => origin === `http://${req.headers.host}`)) {
-      return reply(res, 403, 'text/plain', 'This host answers only to 127.0.0.1 and localhost.');
+    if (!hostAllowed(req.headers.host, allowed)) {
+      return reply(res, 403, 'text/plain', publicOrigin ? 'This host answers only to 127.0.0.1, localhost and its public URL.' : 'This host answers only to 127.0.0.1 and localhost.');
     }
-    const path = new URL(req.url ?? '/', 'http://host').pathname;
-    if (path === ROOT) {
-      return reply(res, 301, 'text/plain', '', { location: `${ROOT}/` });
+    const path = pathnameOf(req.url);
+    if (path === null) return reply(res, 400, 'text/plain', 'Invalid request path.');
+    if (path === ROOT) return reply(res, 301, 'text/plain', '', { location: `${ROOT}/` });
+    if (singleOrigin && req.method === 'GET' && path === SCRIPT) {
+      return void pageScript().then((body) => reply(res, 200, 'text/javascript; charset=utf-8', body));
     }
     if (path.startsWith(`${ROOT}/`)) {
       Object.entries(NO_FRAMING).forEach(([name, value]) => res.setHeader(name, value));
       return void board(req, res, path).catch((error: Error) => json(res, 500, { error: error.message }));
+    }
+    if (singleOrigin && target) {
+      if (isForeign(req.headers, allowed)) {
+        return reply(res, 403, 'text/plain', 'A page of another site may not use this proxy.');
+      }
+      return proxyRequest(req, res, target, SCRIPT, options.targetHeaders, "'self'", options.injectCookies);
     }
     return path === '/'
       ? reply(res, 302, 'text/plain', '', { location: `${ROOT}/` })
       : reply(res, 404, 'text/plain', !target ? `Standalone mode: Deciboard serves ${ROOT}/.` : inject ? 'The page under review is served on its own address: open it from the board.' : 'Runs with --no-inject.');
   });
 
-  if (target && inject) {
-    proxy = await startProxyServer({ target, scriptPath: SCRIPT, script: pageScript, targetHeaders: options.targetHeaders, injectCookies: options.injectCookies, boardOrigins: () => allowed });
-    config.frame = `${proxy.origin}${target.pathname}${target.search}${target.hash}`;
+  if (singleOrigin && target) {
+    closeUpgrades = attachProxyUpgrades(server, {
+      target,
+      targetHeaders: options.targetHeaders,
+      injectCookies: options.injectCookies,
+      own: () => allowed,
+      parents: () => [],
+      rejectPath: (path) => path === ROOT || path.startsWith(`${ROOT}/`)
+    });
+  } else if (target && inject) {
+    proxy = await startProxyServer({
+      target,
+      scriptPath: SCRIPT,
+      script: pageScript,
+      targetHeaders: options.targetHeaders,
+      injectCookies: options.injectCookies,
+      publicOrigin: publicFrameOrigin,
+      boardOrigins: () => allowed
+    });
+    config.frame = `${publicFrameOrigin ?? proxy.origin}${targetSuffix}`;
   }
   try {
     await new Promise<void>((resolve, reject) => {
@@ -209,7 +212,8 @@ export async function startHost(options: HostOptions): Promise<Host> {
     throw error;
   }
   const { port } = server.address() as AddressInfo;
-  allowed = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
+  localAllowed = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
+  allowed = publicOrigin ? [...new Set([...localAllowed, publicOrigin])] : localAllowed;
 
   const url = `http://127.0.0.1:${port}${ROOT}/`;
   registration = options.registry ? registerBoard({ registry: options.registry, id, round, roundPath: options.roundPath, port, url }) : undefined;
@@ -218,6 +222,8 @@ export async function startHost(options: HostOptions): Promise<Host> {
     url,
     port,
     proxyUrl: proxy?.origin,
+    publicUrl: publicOrigin ? `${publicOrigin}${ROOT}/` : undefined,
+    publicFrameUrl: publicFrameOrigin,
     title: round.title,
     answersPath,
     notes,
@@ -225,6 +231,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
     close: async () => {
       feed?.close();
       registration?.close();
+      closeUpgrades?.();
       await Promise.all([
         proxy?.close(),
         new Promise<void>((resolve) => {

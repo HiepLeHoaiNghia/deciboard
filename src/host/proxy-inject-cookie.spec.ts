@@ -251,4 +251,51 @@ describe('client-side cookie injection (--inject-cookie)', () => {
     expect(saveRes.status).toBe(200);
     expect(readFileSync(host.answersPath, 'utf8')).not.toContain(JWT);
   });
+
+  it('I7: single-origin --public-url mode emits Set-Cookie on HTML and forwards injected cookies on HTTP and WebSocket upgrades', async () => {
+    const publicHost = await open({
+      publicUrl: 'https://board.trycloudflare.com',
+      injectCookies: [`jwt_access_token=${JWT}`]
+    });
+    try {
+      received.length = 0;
+      const html = await sendReq(`http://127.0.0.1:${publicHost.port}/dashboard`, {
+        headers: {
+          host: 'board.trycloudflare.com',
+          cookie: 'jwt_access_token=stale-token; theme=dark'
+        }
+      });
+      expect(html.status).toBe(200);
+      expect(html.headers['set-cookie']).toContain(`jwt_access_token=${JWT}; Path=/; SameSite=Lax`);
+      expect(received.at(-1)?.headers.cookie).toBe(`jwt_access_token=${JWT}; theme=dark`);
+
+      const upgraded = new Promise<IncomingHttpHeaders>((resolve) => {
+        target.once('upgrade', (req, socket) => {
+          socket.on('error', () => undefined);
+          socket.end('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n');
+          resolve(req.headers);
+        });
+      });
+      const wsReq = request(`http://127.0.0.1:${publicHost.port}/hmr`, {
+        headers: {
+          host: 'board.trycloudflare.com',
+          origin: 'https://board.trycloudflare.com',
+          Connection: 'Upgrade',
+          Upgrade: 'websocket',
+          cookie: 'jwt_access_token=stale-token; theme=dark'
+        }
+      });
+      wsReq.on('upgrade', (_res, socket) => {
+        socket.on('error', () => undefined);
+        socket.destroy();
+      });
+      wsReq.on('error', () => undefined);
+      wsReq.end();
+      const wsSeen = await upgraded;
+      wsReq.destroy();
+      expect(wsSeen.cookie).toBe(`jwt_access_token=${JWT}; theme=dark`);
+    } finally {
+      await publicHost.close();
+    }
+  });
 });
