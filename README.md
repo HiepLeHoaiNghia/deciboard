@@ -306,10 +306,10 @@ Deciboard is built with **TypeScript**, **React 19**, **Vite**, and **pnpm** (Ze
 # Install dependencies
 pnpm install
 
-# Build all 4 targets (library, board UI, CLI, injected script)
+# Build all 5 targets (page script, library, board UI, CLI, MCP server)
 pnpm run build
 
-# Run the unit tests (1025 tests)
+# Run the unit tests (1800+ tests)
 pnpm run test
 
 # Run the end-to-end checks against the build (needs `pnpm run build`)
@@ -332,7 +332,7 @@ pnpm run eval:agents -- --agent omp,claude --runs 3 --yes --budget-usd 10 --deny
 pnpm run eval:agents -- --rescore <results folder>
 ```
 
-The report states `k/n` per scenario and agent, with the model and version of each. Three runs per cell is a baseline, not a rate: a difference of one run is noise. `pnpm run test:eval` tests the harness itself with scripted fake agents at no cost. Details, limits and the first baseline are in the project docs (`modules/agent-eval`).
+The report states `k/n` per scenario and agent, with the model and version of each. Three runs per cell is a baseline, not a rate: a difference of one run is noise. `pnpm run test:eval` tests the harness itself with scripted fake agents at no cost. Details, limits and the first baseline are in [docs/agent-eval.md](docs/agent-eval.md).
 
 **Containment is "allow by default, deny a list":** an agent can read anything you can read that the list does not name. Pass `--deny` for every folder that holds your own results, scripts or work files (for example `--deny /tmp/my-eval-work`), and before trusting a number, scan the saved transcripts of every run for paths outside the run's own folder (the folder, home, `/tmp` and the harness's own file names); drop a run that touched one. A real agent did find and read the harness's leftovers, earlier results and the product's own skill in this way.
 

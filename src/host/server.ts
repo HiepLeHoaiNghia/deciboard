@@ -72,7 +72,7 @@ const ROOT = '/__rb';
 const SCRIPT = `${ROOT}/review-board-page.js`;
 const TYPES: Record<string, string> = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 
-const STUB = `console.warn('review-board: the page script is not built yet, so Show me and the live effects do nothing on this page. Run: pnpm nx run review-board:build-page');\n`;
+const STUB = `console.warn('review-board: the page script is not built yet, so Show me and the live effects do nothing on this page. Run: pnpm run build:page');\n`;
 
 /** Loads and validates the round (a `RoundRefused` lists what to fix), then serves the board on 127.0.0.1. */
 export async function startHost(options: HostOptions): Promise<Host> {
@@ -129,7 +129,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
     try {
       reply(res, 200, TYPES[name.split('.').pop() ?? ''], await readFile(join(options.assets.boardDir, name)));
     } catch {
-      reply(res, 404, 'text/plain', `${name} is not built. Run: pnpm nx run review-board:build`);
+      reply(res, 404, 'text/plain', `${name} is not built. Run: pnpm run build`);
     }
   };
 
