@@ -21,7 +21,7 @@ Do not use it for facts you can look up, for choices you can reasonably make you
 
 ## If Deciboard is not set up
 
-If `npx deciboard` fails (the package is not on npm yet, so a machine that has not built it gets a 404), or the MCP tool is missing, Deciboard is not set up on this machine. Follow the **`deciboard-setup` skill** (installed next to this one): it checks, tells the person what it will write, asks once, installs, and reports; it never changes what they already have. Do not turn the decision into a chat question meanwhile: tell the person in one sentence what is missing.
+If `deciboard` / `npx deciboard` is missing or the MCP tool is not registered, Deciboard is not set up on this machine. Follow the **`deciboard-setup` skill** (installed next to this one): it installs Deciboard (from npm or GitHub source), checks, tells the person what it will write, asks once, applies, and reports; it never changes what they already have. Do not turn the decision into a chat question meanwhile: tell the person in one sentence what is missing.
 
 ## The flow: example, edit, ask
 

@@ -10,7 +10,7 @@ You do this for the person, and you change nothing of theirs that you were not a
 ## The steps
 
 1. **Check.** Run `deciboard setup --check`. It only reads; it changes nothing.
-   - `command not found`: Deciboard is not built on this machine. Go to "Build it" below.
+   - `command not found`: Deciboard is not installed on this machine yet. Go to "Install it" below.
    - Exit 0: everything that is here is set up. Say so, and stop (offer step 6).
    - Exit 1: it printed "to do" lines. Go on.
 2. **Say what it will do**, from that output, in one short list: which rule files it will write (and whether the file already exists: it then only adds or replaces its own marked block), the skills, and which providers it will register the MCP tool with. Name the real paths.
@@ -22,9 +22,17 @@ You do this for the person, and you change nothing of theirs that you were not a
    - Tell them to **restart the agents that are already open**: rules and MCP tools are read when a session starts.
 6. **Offer a try.** "Say `use Deciboard to choose between two options`, or `mock this UI with Deciboard`, in any project."
 
-## Build it (only when `deciboard` is not found)
+## Install it (only when `deciboard` is not found)
 
-Deciboard is not on npm yet, so it is built once from a clone. This puts two commands on the machine, so ask first.
+Install puts `deciboard` and `deciboard-mcp` on the machine, so ask first. Prefer npm; use GitHub source if offline, if the person wants `main`, or if they already cloned the repo.
+
+Option 1 — npm (recommended, Node 22+):
+
+```sh
+npm install -g deciboard
+```
+
+Option 2 — GitHub source (Node 22+ and pnpm):
 
 ```sh
 git clone https://github.com/HiepLeHoaiNghia/deciboard
@@ -32,7 +40,7 @@ cd deciboard && pnpm install && pnpm run build
 npm link            # puts `deciboard` and `deciboard-mcp` on the PATH (or: pnpm link --global)
 ```
 
-Needs Node and pnpm. If `npm link` fails (permissions), do not use `sudo`: tell the person, or link `dist/cli.mjs` as `deciboard` and `dist/mcp.mjs` as `deciboard-mcp` into a folder that is already on their `PATH` (for example `~/.local/bin`), with their agreement. Then go back to step 1.
+If global `npm install -g` or `npm link` fails (permissions), do not use `sudo`: tell the person, or link `dist/cli.mjs` as `deciboard` and `dist/mcp.mjs` as `deciboard-mcp` into a folder that is already on their `PATH` (for example `~/.local/bin`), with their agreement. Then go back to step 1.
 
 ## What it changes, so you can promise this
 
