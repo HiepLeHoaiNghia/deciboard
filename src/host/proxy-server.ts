@@ -1,7 +1,7 @@
-import { createServer, type IncomingMessage } from 'node:http';
+import { createServer, type Server } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 
-import { isForeign, reply } from './http-util';
+import { hostAllowed, isForeign, pathnameOf, reply } from './http-util';
 import { proxyRequest, proxyUpgrade } from './proxy';
 
 export type ProxyServer = { origin: string; close: () => Promise<void> };
@@ -12,9 +12,38 @@ type Options = {
   scriptPath: string;
   script: () => Promise<string | Buffer>;
   targetHeaders?: Record<string, string>;
+  /** Optional public origin (`--public-frame-url`) forwarded to this proxy over a second tunnel. */
+  publicOrigin?: string;
   /** The origins of the board: the only page allowed to frame what the proxy serves. */
   boardOrigins: () => string[];
 };
+
+type UpgradeOptions = {
+  target: URL;
+  targetHeaders?: Record<string, string>;
+  own: () => readonly string[];
+  parents: () => readonly string[];
+  rejectPath?: (path: string) => boolean;
+};
+
+/** Forwards WebSocket / HTTP upgrades on `server` to `target` after Host and Origin/Fetch-Metadata checks, returning a cleanup hook. */
+export function attachProxyUpgrades(server: Server, options: UpgradeOptions): () => void {
+  const sockets = new Set<Socket>();
+  server.on('upgrade', (req, socket: Socket, head) => {
+    const own = options.own();
+    if (!hostAllowed(req.headers.host, own)) {
+      return void socket.destroy();
+    }
+    const path = pathnameOf(req.url);
+    if (path === null || options.rejectPath?.(path) || isForeign(req.headers, own, options.parents())) {
+      return void socket.destroy();
+    }
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+    proxyUpgrade(req, socket, head, options.target, options.targetHeaders);
+  });
+  return () => sockets.forEach((socket) => socket.destroy());
+}
 
 /**
  * The page under review is served from an origin of its own (another port of 127.0.0.1), not from the board's. Two origins are what
@@ -22,15 +51,24 @@ type Options = {
  * `window.parent`: the browser refuses all three across origins, so nothing in the page under review can answer for the person.
  */
 export async function startProxyServer(options: Options): Promise<ProxyServer> {
-  const sockets = new Set<Socket>();
   let own: string[] = [];
-  const hostOk = (req: IncomingMessage) => own.some((origin) => origin === `http://${req.headers.host}`);
 
   const server = createServer((req, res) => {
-    if (!hostOk(req)) {
-      return reply(res, 403, 'text/plain', 'This host answers only to 127.0.0.1 and localhost.');
+    if (!hostAllowed(req.headers.host, own)) {
+      return reply(
+        res,
+        403,
+        'text/plain',
+        options.publicOrigin
+          ? 'This host answers only to 127.0.0.1, localhost and its public frame URL.'
+          : 'This host answers only to 127.0.0.1 and localhost.'
+      );
     }
-    if (req.method === 'GET' && new URL(req.url ?? '/', 'http://host').pathname === options.scriptPath) {
+    const path = pathnameOf(req.url);
+    if (path === null) {
+      return reply(res, 400, 'text/plain', 'Invalid request path.');
+    }
+    if (req.method === 'GET' && path === options.scriptPath) {
       return void options.script().then((body) => reply(res, 200, 'text/javascript; charset=utf-8', body));
     }
     const parents = options.boardOrigins();
@@ -40,13 +78,11 @@ export async function startProxyServer(options: Options): Promise<ProxyServer> {
     proxyRequest(req, res, options.target, options.scriptPath, options.targetHeaders, parents.join(' '));
   });
 
-  server.on('upgrade', (req, socket: Socket, head) => {
-    if (!hostOk(req) || isForeign(req.headers, own, options.boardOrigins())) {
-      return void socket.destroy();
-    }
-    sockets.add(socket);
-    socket.on('close', () => sockets.delete(socket));
-    proxyUpgrade(req, socket, head, options.target, options.targetHeaders);
+  const closeUpgrades = attachProxyUpgrades(server, {
+    target: options.target,
+    targetHeaders: options.targetHeaders,
+    own: () => own,
+    parents: options.boardOrigins
   });
 
   await new Promise<void>((resolve, reject) => {
@@ -54,13 +90,14 @@ export async function startProxyServer(options: Options): Promise<ProxyServer> {
     server.listen(0, '127.0.0.1', resolve);
   });
   const { port } = server.address() as AddressInfo;
-  own = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
+  const local = [`http://127.0.0.1:${port}`, `http://localhost:${port}`];
+  own = options.publicOrigin ? [...new Set([...local, options.publicOrigin])] : local;
 
   return {
     origin: `http://127.0.0.1:${port}`,
     close: () =>
       new Promise<void>((resolve) => {
-        sockets.forEach((socket) => socket.destroy());
+        closeUpgrades();
         server.close(() => resolve());
         server.closeAllConnections();
       })

@@ -28,6 +28,20 @@ export const searchOf = (target: string): string => {
   }
 };
 
-/** The address to load in the frame for a path and search: on the origin of an absolute target (`--no-inject`), else as it is. */
-export const addressIn = (target: string, address: string): string =>
-  /^[a-z][a-z0-9+.-]*:/i.test(target) ? new URL(address, target).href : address;
+const BASE = 'http://review-board.invalid';
+
+/** The address to load in the frame for a path, query or full URL: resolved against the target (absolute or relative path). */
+export function addressIn(target: string, address: string): string {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(target)) {
+    return new URL(address, target).href;
+  }
+  if (!target.trim()) {
+    return address;
+  }
+  try {
+    const resolved = new URL(address, new URL(target, BASE));
+    return resolved.origin === BASE ? `${resolved.pathname}${resolved.search}${resolved.hash}` : resolved.href;
+  } catch {
+    return address;
+  }
+}

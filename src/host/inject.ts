@@ -48,7 +48,10 @@ export function stripFraming(headers: IncomingHttpHeaders, ancestors = ''): Outg
 
 /** A redirect to the target itself becomes a path of the host; a path or another site is left as it is. */
 export function rewriteLocation(location: string, targetOrigin: string): string {
-  return location.startsWith(`${targetOrigin}/`) || location === targetOrigin
-    ? location.slice(targetOrigin.length) || '/'
-    : location;
+  if (location === targetOrigin) return '/';
+  if (location.startsWith(`${targetOrigin}/`)) return location.slice(targetOrigin.length);
+  if (location.startsWith(`${targetOrigin}?`) || location.startsWith(`${targetOrigin}#`)) {
+    return `/${location.slice(targetOrigin.length)}`;
+  }
+  return location;
 }

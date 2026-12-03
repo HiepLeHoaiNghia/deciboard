@@ -115,6 +115,8 @@ export async function run(argv: string[], io: Io): Promise<Result> {
       roundPath: args.round,
       target: args.target,
       targetHeaders: args.targetHeaders,
+      publicUrl: args.publicUrl,
+      publicFrameUrl: args.publicFrameUrl,
       port: args.port,
       inject: args.inject,
       watch: args.watch,
@@ -127,10 +129,12 @@ export async function run(argv: string[], io: Io): Promise<Result> {
       [
         `Review board for the round "${host.title}"`,
         `  Board:   ${host.url}`,
+        ...(host.publicUrl ? [`  Public:  ${host.publicUrl}`] : []),
+        ...(host.publicFrameUrl && host.proxyUrl ? [`  Proxy:   ${host.proxyUrl}`, `  Public frame: ${host.publicFrameUrl}`] : []),
         ...(hubUrl ? [`  Hub:     ${hubUrl}`] : []),
         ...(args.target
           ? [
-              `  Page:    ${args.target} (${args.inject ? 'proxied under the board address, page script injected' : 'framed as it is'})`
+              `  Page:    ${args.target} (${args.inject ? (host.publicUrl && !host.publicFrameUrl ? 'proxied on the board address (single-origin), page script injected' : 'proxied under the board address, page script injected') : 'framed as it is'})`
             ]
           : []),
         `  Answers: ${host.answersPath} (written at every change as a draft; status "answered" after every item is answered and the person presses Submit)`,

@@ -66,10 +66,14 @@ describe('rewriteLocation', () => {
   const origin = 'http://localhost:6006';
   it('turns a redirect to the target into a path of the host', () => {
     expect(rewriteLocation('http://localhost:6006/a/b?x=1#h', origin)).toBe('/a/b?x=1#h');
+    expect(rewriteLocation('http://localhost:6006', origin)).toBe('/');
+    expect(rewriteLocation('http://localhost:6006?x=1', origin)).toBe('/?x=1');
+    expect(rewriteLocation('http://localhost:6006#top', origin)).toBe('/#top');
   });
   it('keeps a path as it is and another site absolute', () => {
     expect(rewriteLocation('/login', origin)).toBe('/login');
     expect(rewriteLocation('next.html', origin)).toBe('next.html');
     expect(rewriteLocation('https://example.org/x', origin)).toBe('https://example.org/x');
+    expect(rewriteLocation('http://localhost:60060/x', origin)).toBe('http://localhost:60060/x');
   });
 });

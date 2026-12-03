@@ -84,6 +84,8 @@ export async function ask(args: AskArgs, io: Io): Promise<Result> {
         roundPath: args.round,
         target: args.target,
         targetHeaders: args.targetHeaders,
+        publicUrl: args.publicUrl,
+        publicFrameUrl: args.publicFrameUrl,
         port: 0,
         inject: args.inject,
         watch: false,
@@ -96,6 +98,8 @@ export async function ask(args: AskArgs, io: Io): Promise<Result> {
         io.err(
           [
             `Board: ${host.url}`,
+            ...(host.publicUrl ? [`Public: ${host.publicUrl}`] : []),
+            ...(host.publicFrameUrl && host.proxyUrl ? [`Proxy: ${host.proxyUrl}`, `Public frame: ${host.publicFrameUrl}`] : []),
             ...(hubUrl ? [`Hub: ${hubUrl}`] : []),
             ...(args.target ? [`Page: ${args.target}`] : []),
             `Answers: ${host.answersPath}`,
