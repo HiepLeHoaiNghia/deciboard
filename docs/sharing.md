@@ -1,6 +1,6 @@
 # Sharing a decision
 
-There are **two supported ways** to share a decision with someone who does not run Deciboard. Both share a **read-only snapshot**, never the live board.
+For sharing a finished decision with someone who does not run Deciboard, `deciboard share` offers **two read-only snapshot options** below (for opt-in live-board sharing behind your own tunnel or reverse proxy, see the section at the end).
 
 ```
 deciboard share <round.json | history id> [--section ID] [-o FILE] [--revision N] [--gist [--yes]]
