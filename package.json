@@ -1,15 +1,34 @@
 {
   "name": "deciboard",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Universal Interactive Decision Board for AI Coding Agents",
   "license": "MIT",
   "author": "Hiep Le Hoai Nghia",
-  "repository": { "type": "git", "url": "git+https://github.com/HiepLeHoaiNghia/deciboard.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HiepLeHoaiNghia/deciboard.git"
+  },
   "homepage": "https://github.com/HiepLeHoaiNghia/deciboard#readme",
-  "bugs": { "url": "https://github.com/HiepLeHoaiNghia/deciboard/issues" },
-  "keywords": ["ai-agents", "mcp", "decision-board", "human-in-the-loop", "claude-code", "codex", "cursor", "ui-review"],
-  "engines": { "node": ">=22" },
-  "publishConfig": { "access": "public", "provenance": true },
+  "bugs": {
+    "url": "https://github.com/HiepLeHoaiNghia/deciboard/issues"
+  },
+  "keywords": [
+    "ai-agents",
+    "mcp",
+    "decision-board",
+    "human-in-the-loop",
+    "claude-code",
+    "codex",
+    "cursor",
+    "ui-review"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "type": "module",
   "bin": {
     "deciboard": "./dist/cli.mjs",
