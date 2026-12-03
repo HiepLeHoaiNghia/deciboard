@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.1.1...v0.1.2) (2026-12-03)
+
+
+### Documentation
+
+* add visual demos and simplify README ([#13](https://github.com/HiepLeHoaiNghia/deciboard/issues/13)) ([41d55af](https://github.com/HiepLeHoaiNghia/deciboard/commit/41d55afa62b68d3756ebd63180b91eda59560fa7))
+
 ## [0.1.1](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.1.0...v0.1.1) (2026-12-03)
 
 
