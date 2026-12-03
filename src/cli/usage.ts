@@ -8,7 +8,8 @@ export const USAGE = `Usage:
       --public-url O        public origin of a tunnel or reverse proxy pointing to this board (e.g. https://board.trycloudflare.com); with --target and without --public-frame-url, runs opt-in single-origin mode on the board port
       --public-frame-url O  second public origin pointing to the local proxy port (requires --public-url and --target), keeping two-origin isolation between board and frame
       --header H    with --target: send the header "Name: value" to the page on every request (repeatable), for a page behind a login
-      --cookie C    with --target: send the cookie "a=b" to the page on every request (repeatable); a secret on the command line shows in the process list
+      --cookie C    with --target: send the cookie "a=b" to the page on every request (repeatable, server-side only); a secret on the command line shows in the process list
+      --inject-cookie C  with --target: set the cookie "a=b" in the browser via Set-Cookie on proxied HTML responses and forward it upstream (repeatable; semicolon-separated pairs allowed), for client-side SPAs reading document.cookie; use a short-lived dev session only and prefer --cookie for HttpOnly SSR sessions
       --open        open the board in the default browser
       --watch       poll <url> once a second; when the page changes, reload only the frame (scroll and answers stay)
       --wait        keep running until every item is decided and the person presses Submit, then print the decisions as JSON and exit 0
@@ -22,7 +23,7 @@ export const USAGE = `Usage:
       A free port is always used, so there is no --port.
       --no-open     do not open the browser (the address is still printed)
       --public-url O, --public-frame-url O   as for open: share a local board through one tunnel (single-origin) or two tunnels (two-origin isolation)
-      --header H, --cookie C   as for open: headers and cookies sent to the --target page, for a page behind a login (they need the proxy: not with --no-inject)
+      --header H, --cookie C, --inject-cookie C   as for open: headers, server-side cookies, and browser-injected SPA cookies for a --target page behind a login (they need the proxy: not with --no-inject)
       --timeout T   give up after T (30s, 5m, 2h; default 8h; 0 never): exit 3 with the decisions made so far
       --reuse       the round is already answered: print those decisions and exit 0, without a board
       --fresh       the round is already answered: keep the old file as <round>.answers.<UTC>.json and ask again

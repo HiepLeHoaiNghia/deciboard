@@ -11,7 +11,7 @@ import { boardHtml, createAnswersSaver } from './board-page';
 import { registerBoard, type Registration } from './board-registration';
 import { hostAllowed, isForeign, json, NO_FRAMING, pathnameOf, reply } from './http-util';
 import { createProbe, type HostProbe } from './probe';
-import { proxyRequest } from './proxy';
+import { mergeUpstreamHeaders, proxyRequest } from './proxy';
 import { attachProxyUpgrades, type ProxyServer, startProxyServer } from './proxy-server';
 import { resolvePublicOrigins } from './public-origins';
 import { settleRevisions } from './revisions';
@@ -42,6 +42,7 @@ export type HostOptions = {
   /** Where a decision is kept once the round is answered (see `history/`); absent: not kept. */
   history?: History;
   targetHeaders?: Record<string, string>; // added to every proxied request (--header, --cookie): a page behind a login; never stored or logged
+  injectCookies?: string[]; // emitted as Set-Cookie on proxied HTML responses (--inject-cookie) and forwarded upstream; never stored or logged
   /** Optional public origin (`--public-url`) when exposing this local board behind a tunnel or reverse proxy. */
   publicUrl?: string;
   /** Optional second public origin (`--public-frame-url`) for the proxied frame, preserving two-origin isolation across two tunnels. */
@@ -105,7 +106,8 @@ export async function startHost(options: HostOptions): Promise<Host> {
   const id = newBoardId();
   let registration: Registration | undefined;
   const probe = createProbe();
-  const feed = options.watch && target ? createWatchFeed({ url: target.href, intervalMs: options.watchEveryMs, headers: options.targetHeaders }) : null;
+  const watchHeaders = mergeUpstreamHeaders(options.targetHeaders, options.injectCookies);
+  const feed = options.watch && target ? createWatchFeed({ url: target.href, intervalMs: options.watchEveryMs, headers: watchHeaders }) : null;
   const targetSuffix = target ? `${target.pathname}${target.search}${target.hash}` : '';
 
   const config = {
@@ -170,7 +172,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
       if (isForeign(req.headers, allowed)) {
         return reply(res, 403, 'text/plain', 'A page of another site may not use this proxy.');
       }
-      return proxyRequest(req, res, target, SCRIPT, options.targetHeaders, "'self'");
+      return proxyRequest(req, res, target, SCRIPT, options.targetHeaders, "'self'", options.injectCookies);
     }
     return path === '/'
       ? reply(res, 302, 'text/plain', '', { location: `${ROOT}/` })
@@ -181,12 +183,21 @@ export async function startHost(options: HostOptions): Promise<Host> {
     closeUpgrades = attachProxyUpgrades(server, {
       target,
       targetHeaders: options.targetHeaders,
+      injectCookies: options.injectCookies,
       own: () => allowed,
       parents: () => [],
       rejectPath: (path) => path === ROOT || path.startsWith(`${ROOT}/`)
     });
   } else if (target && inject) {
-    proxy = await startProxyServer({ target, scriptPath: SCRIPT, script: pageScript, targetHeaders: options.targetHeaders, publicOrigin: publicFrameOrigin, boardOrigins: () => allowed });
+    proxy = await startProxyServer({
+      target,
+      scriptPath: SCRIPT,
+      script: pageScript,
+      targetHeaders: options.targetHeaders,
+      injectCookies: options.injectCookies,
+      publicOrigin: publicFrameOrigin,
+      boardOrigins: () => allowed
+    });
     config.frame = `${publicFrameOrigin ?? proxy.origin}${targetSuffix}`;
   }
   try {

@@ -12,6 +12,7 @@ type Options = {
   scriptPath: string;
   script: () => Promise<string | Buffer>;
   targetHeaders?: Record<string, string>;
+  injectCookies?: string[];
   /** Optional public origin (`--public-frame-url`) forwarded to this proxy over a second tunnel. */
   publicOrigin?: string;
   /** The origins of the board: the only page allowed to frame what the proxy serves. */
@@ -21,6 +22,7 @@ type Options = {
 type UpgradeOptions = {
   target: URL;
   targetHeaders?: Record<string, string>;
+  injectCookies?: string[];
   own: () => readonly string[];
   parents: () => readonly string[];
   rejectPath?: (path: string) => boolean;
@@ -40,7 +42,7 @@ export function attachProxyUpgrades(server: Server, options: UpgradeOptions): ()
     }
     sockets.add(socket);
     socket.on('close', () => sockets.delete(socket));
-    proxyUpgrade(req, socket, head, options.target, options.targetHeaders);
+    proxyUpgrade(req, socket, head, options.target, options.targetHeaders, options.injectCookies);
   });
   return () => sockets.forEach((socket) => socket.destroy());
 }
@@ -75,12 +77,13 @@ export async function startProxyServer(options: Options): Promise<ProxyServer> {
     if (isForeign(req.headers, own, parents)) {
       return reply(res, 403, 'text/plain', 'A page of another site may not use this proxy.');
     }
-    proxyRequest(req, res, options.target, options.scriptPath, options.targetHeaders, parents.join(' '));
+    proxyRequest(req, res, options.target, options.scriptPath, options.targetHeaders, parents.join(' '), options.injectCookies);
   });
 
   const closeUpgrades = attachProxyUpgrades(server, {
     target: options.target,
     targetHeaders: options.targetHeaders,
+    injectCookies: options.injectCookies,
     own: () => own,
     parents: options.boardOrigins
   });
