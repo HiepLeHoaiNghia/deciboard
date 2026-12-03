@@ -1,21 +1,23 @@
 # deciboard
 
-> **Universal Interactive Decision Board for AI Coding Agents.**
-> Visualizing System Architecture, Database Schema, and Live DOM preview for seamless human-in-the-loop approvals.
+> **Visual Decision Board for AI Coding Agents.**
+> Stop answering endless multiple-choice polls in your terminal — preview live UI changes, compare architecture & schema diagrams side by side, and send your answers back to the agent in one click.
 
-Deciboard turns complex agent proposals into an interactive visual review board. Instead of asking endless multiple-choice questions in a text terminal, agents formulate a **Decision Round** (JSON), and Deciboard serves a local or remote interactive board where humans inspect tradeoffs, preview live changes, resolve conflicts, and submit answers back to the agent in one click.
+Works out of the box with **Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, and **omp** (via MCP tool or blocking CLI).
+
+![Live UI mockup side-by-side with Deciboard: Show me outlines the target, options mutate the live page, and Submit sends decisions back to the agent](https://raw.githubusercontent.com/HiepLeHoaiNghia/deciboard/main/docs/assets/demo-ui-live.gif)
 
 ---
 
-## 🚀 Set up (first time)
+## Install (Under 1 Minute)
 
-Requires **Node.js 22+**. Choose either **npm** (fastest) or **GitHub source**:
+Requires **Node.js 22+**. Pick **npm** (fastest) or **GitHub source**:
 
 ### Option 1: Install from npm (recommended)
 
 ```sh
 npm install -g deciboard
-deciboard setup           # checks every AI agent on this machine, asks once, then configures rules + skill + MCP
+deciboard setup           # checks every AI agent on this machine, asks once, configures rules + skill + MCP
 ```
 
 Or run once without a global install: `npx deciboard setup`.
@@ -31,40 +33,78 @@ deciboard setup
 
 ### Or ask your AI agent
 
-Open any coding agent that can run commands (Claude Code, Codex, Gemini CLI, omp, Cursor) and say:
+Open any coding agent that can run commands and say:
 
 > Install and set up Deciboard from https://github.com/HiepLeHoaiNghia/deciboard (read its `.agents/skills/deciboard-setup/SKILL.md` and follow it).
 
 Already cloned the repo? Open your agent in this folder and say **"Set up Deciboard on this machine."**
 
-### What `deciboard setup` configures
+`deciboard setup` adds only its own marked block to each detected agent's rule file without touching settings you already have (`--check` previews, `--yes` skips the prompt, `--no-mcp` skips MCP). From then on, in **any project**, say *"use Deciboard to compare these two options"* or *"mock this UI change with Deciboard"*. For team repos or Cursor, run `deciboard enable` inside the project (`deciboard disable` removes it).
 
-`deciboard setup` covers every provider it finds (Claude Code, Codex, Gemini CLI, omp, Cursor) **without changing settings you already have**: it adds only its own marked block to each user-level rule file (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`, `~/.omp/agent/AGENTS.md`; respects `CLAUDE_CONFIG_DIR` and `CODEX_HOME`), installs the skills, and registers the MCP tool. It is safe to re-run (`--check` reports only, `--yes` skips the prompt, `--no-mcp` skips MCP). From then on, in **any project**, say *"use Deciboard to choose between two options"* or *"mock this UI with Deciboard"*.
+---
 
-Per project (optional, for teams sharing a repo, and for Cursor which has no user-level rule file):
+## What Deciboard Does
+
+### 1. Live UI & DOM Preview — on Your Real Running App
+
+No wireframes or throwaway mockups. Point Deciboard at your local dev server (`--target http://127.0.0.1:3000`):
+
+- **Show me** outlines the exact target element(s) on your live page.
+- Clicking an option applies live DOM mutations (`setText`, `setAttr`, `addClass`, `removeClass`, `insert`, `hide`, `show`, `reorder`, `replaceWith`) in place — even when React re-renders.
+- Works behind login (`--cookie`, `--header`, `--inject-cookie`) and behind a tunnel (`--public-url`, `--public-frame-url`).
+- Reports any `unmatched` CSS selectors back to the agent automatically so broken selectors are fixed before code is written.
+
+### 2. Architecture & Database Diagrams + Visual Diff (`Compare options`)
+
+Give each option its own diagram (`flow` or `er`) and click **Compare options** to inspect the exact structural diff (`+` added, `−` removed, `~` changed) before your agent writes a single line of migration or service code:
+
+![Comparing architecture flow and database ERD options with visual diff badges in Deciboard](https://raw.githubusercontent.com/HiepLeHoaiNghia/deciboard/main/docs/assets/demo-diagram-compare.gif)
+
+- **Flow & ERD DSL** with focal highlights (`*Node`), DB/decision shapes (`[(Redis)]`, `{Choice}`), and animated trace edges (`=>`).
+- **One-click Compare** widens the stage and marks added, removed, and changed nodes, edges, and table columns.
+- **Item rail & keyboard navigation** (`j` / `k`, *Unanswered only* filter) for large multi-group rounds.
+
+### 3. Conflict Guards, Revision Requests & Audit Trail
+
+When two choices contradict each other, Deciboard blocks **Submit decisions** until the conflict is resolved. When none of the options fit, click **Ask for a change** to send structured revision feedback straight back to the waiting agent:
+
+![Conflict guard blocking Submit alongside the Ask for a change revision drawer in Deciboard](https://raw.githubusercontent.com/HiepLeHoaiNghia/deciboard/main/docs/assets/demo-conflict-revision.png)
+
+- **Conflict detection** highlights both conflicting items in red and keeps Submit disabled until fixed.
+- **Request revision** returns `status: "revision-requested"` (exit code `6`) with reason chips and your note so the agent revises only the flagged item(s) and re-presents the board.
+- **Draft auto-save & audit trail** records every change in `<round>.answers.json`, viewable across projects via `deciboard hub`, `deciboard history`, `deciboard export` (Markdown / HTML), and `deciboard share`.
+
+---
+
+## Try It Locally in 30 Seconds
 
 ```sh
-cd your-project
-deciboard enable          # writes the marked block in CLAUDE.md, AGENTS.md, GEMINI.md, .cursor/rules
-```
-
-Remove a project's rule block anytime with `deciboard disable`. When a rule file is older than your build, `ask` warns `rules-outdated` — re-run `deciboard setup` (or `deciboard enable` in that project) to refresh it.
-
-## 🚀 Quick Start (Under 1 Minute)
-
-Once it is set up (above):
-```sh
-# 1. Start from a round that is already right (architecture | database | ui)
+# 1. Generate a valid starter round (architecture | database | ui)
 npx deciboard example architecture > round.json
 
-# 2. Edit it for your decision, then check it: nothing to fix and no warning
+# 2. Validate schema and quality checks
 npx deciboard validate round.json --strict
 
-# 3. Serve the interactive board (an agent runs `npx deciboard ask round.json` instead, which waits for the answers)
+# 3. Open the interactive board
 npx deciboard open round.json --port 0 --open
 ```
 
-This is the round `example architecture` prints. Copy its pattern: two options, one recommended, one short reason, a diagram where the kind needs one (`database` and `ui` starters are the same shape):
+When an AI agent runs it, it uses **one blocking command** (or the MCP tool `deciboard_present_round`) instead:
+
+```sh
+npx deciboard ask round.json --target http://127.0.0.1:3000
+```
+
+`ask` prints `Board: <url>` on stderr, waits until every item is decided with zero conflicts and you press **Submit decisions**, then prints one clean JSON document on stdout and exits `0`.
+
+---
+
+## Reference
+
+<details>
+<summary><strong>Sample <code>round.json</code> &amp; Live DOM <code>ops</code></strong></summary>
+
+Output of `npx deciboard example architecture`:
 
 ```json
 {
@@ -79,6 +119,7 @@ This is the round `example architecture` prints. Copy its pattern: two options, 
       "how": "Choose the library for the service."
     }
   ],
+  "language": "en",
   "conflicts": [],
   "items": [
     {
@@ -95,11 +136,13 @@ This is the round `example architecture` prints. Copy its pattern: two options, 
         {
           "value": "pino",
           "label": "pino (fast, JSON by default)",
-          "recommended": true
+          "recommended": true,
+          "diagram": "flow [LR]\nHandler -> Logger: emit event\nLogger -> *Sink: write one JSON line"
         },
         {
           "value": "winston",
-          "label": "winston (flexible transports, slower)"
+          "label": "winston (flexible transports, slower)",
+          "diagram": "flow [LR]\nHandler -> Logger: emit event\nLogger -> Transport: format\nTransport -> *Sink: write one JSON line"
         }
       ]
     }
@@ -107,185 +150,85 @@ This is the round `example architecture` prints. Copy its pattern: two options, 
 }
 ```
 
-If you are reviewing live UI alongside a running web server:
-```sh
-npx deciboard open round.json --target http://127.0.0.1:3000/page.html --open
-```
+#### Supported UI `ops`
 
-Answers are automatically saved to `<round>.answers.json` next to your round file as you click, as a draft. Nothing goes to your AI agent until you press **Submit decisions** on the board: it is enabled when every item is decided and no conflict remains, you can change any choice before that, and changing one after it asks you to submit again. After Submit, status turns to `"answered"` (and `"submitted": true`) and your AI agent continues coding. A file written by an earlier version has no `submitted` key and counts as submitted.
+- `setText`: sets `textContent` of matching elements.
+- `setAttr`: updates an attribute (`aria-expanded`, `href`, `style`, etc.).
+- `addClass` / `removeClass`: toggles CSS classes without reloading.
+- `insert`: inserts HTML `before`, `after`, `prepend`, or `append` relative to each match (`{ "op": "insert", "selector": ".product-grid", "where": "before", "html": "<div class=\"promo\">Free shipping</div>" }`).
+- `hide` / `show` / `reorder`: hides/shows elements or orders siblings by a numeric attribute.
+- `replaceWith`: swaps an element with custom HTML (least faithful — prefer the ops above).
 
-### For an AI agent: `deciboard ask`
+`target` may match multiple selectors (`"#opt-a, #opt-b"`). Operations automatically re-apply when frameworks such as React re-render the page.
 
-Instead of asking a multiple-choice question in the terminal, an agent writes a `round.json` and runs **one blocking command**:
+</details>
 
-```sh
-npx deciboard ask round.json
-```
-
-It opens the board on a free port, waits until the person has decided every item and pressed **Submit decisions** (choosing the last item is not enough), prints **one JSON document on stdout** (`status`, `url`, `roundId`, `title`, `decisions`, `answered`, `total`) and exits. Progress goes to stderr; its first line is `Board: <url>`, so the agent can tell the person where to look. `deciboard enable` writes this instruction into `CLAUDE.md`, `AGENTS.md` and `.cursor/rules` for you, together with a small valid round to copy the shape from (the same one `deciboard example` prints; rules written by an earlier version do not have it, so run `deciboard enable` again to update them).
-
-**Selectors that match nothing.** With `--target`, the board also counts, on the real page, how many elements each selector of the round finds (the `target` of every item and the selector of every operation of every option, not only of the option the person chose). When it has done so, the JSON adds `selectorsChecked` and `unmatched`, for example `[{ "item": "UI-1", "option": "b", "selector": ".btn-primary", "kind": "op" }]` (`kind` is `op` for an operation, `target` for the `target` of the item). An empty `unmatched` says every selector matched; no `unmatched` says the board never saw the page (no `--target`, `--no-inject`, or a diagram on the stage so the page was not loaded). The agent is told to fix those selectors from the app source and present the round again. `open --wait` and the MCP tool return the same fields.
-
-An agent that has the MCP tool `deciboard_present_round` uses that instead; it blocks the same way. Both refuse a round that is already answered (see [docs/stale-answers.md](docs/stale-answers.md)); the tool takes `reuse` or `fresh`, `open --wait` takes `--reuse` or `--fresh`.
+<details>
+<summary><strong>Agent Contract: Exit Codes &amp; Selector Checking</strong></summary>
 
 | Exit code | Meaning | What the agent does |
 |---|---|---|
-| `0` | every item answered and the person pressed Submit | read `decisions` from stdout |
-| `1` | the round was refused or cannot be read | fix what stderr lists, run again |
-| `2` | bad arguments | read the usage on stderr |
-| `3` | `--timeout` ran out (default 8 hours) | read `decisions` (what was chosen so far, submitted or not), ask the person again |
-| `4` | the round file is **already answered** | add `--reuse` to read the old decisions, or `--fresh` to keep the old file and ask again; never assume |
-| `5` | another `ask` is already waiting on this round | wait for it, or delete the lock file named on stderr if that process is gone |
-| `6` | the person did not answer: they asked for an item to be **revised** (JSON `status: "revision-requested"`, `feedback` lists what and why; `open --wait` too, the MCP tool returns the same JSON) | revise only the items in `feedback`, in the round file, then present it again; see [docs/revision-requests.md](docs/revision-requests.md) |
-| `130` / `143` | Ctrl+C / SIGTERM | stop; the board is closed and the answers file is kept |
+| `0` | Every item answered and Submit pressed | Read `decisions` from stdout |
+| `1` | Round refused or unreadable | Fix what stderr lists and re-run |
+| `2` | Bad CLI arguments | Read usage on stderr |
+| `3` | `--timeout` elapsed (default 8h) | Read partial `decisions` and follow up |
+| `4` | Round is **already answered** | Pass `--reuse` to read old decisions or `--fresh` to ask again; never assume ([docs/stale-answers.md](docs/stale-answers.md)) |
+| `5` | Another `ask` holds the lock on this round | Wait for it or remove the stale lock file named on stderr |
+| `6` | Person requested a **revision** (`status: "revision-requested"`) | Revise only the items named in `feedback` and present again ([docs/revision-requests.md](docs/revision-requests.md)) |
+| `130` / `143` | Ctrl+C / SIGTERM | Stop; board closes and draft answers are kept |
 
----
+**Selector checking:** With `--target`, Deciboard verifies every `target` and `op` selector on the live page and includes `selectorsChecked` and `unmatched` in the JSON output (`ask`, `open --wait`, and MCP `deciboard_present_round`). Non-empty `unmatched` tells the agent to fix its selectors from source and re-present before coding.
 
-## 🎯 What Deciboard Does
+</details>
 
-Deciboard standardizes four distinct decision domains for AI coding agents:
-
-| Domain | Visual Representation | Interactive Capabilities |
-|---|---|---|
-| **System Architecture** | Flow diagrams & tradeoff comparisons (Pros/Cons) | Human picks preferred architecture pattern (e.g. REST vs GraphQL, Redis vs In-Memory). |
-| **Database & Schema** | Entity tables (ERD), column diffs, types & keys | Human reviews table structures, migrations, PK/FK relationships before execution. |
-| **Live UI & DOM** | Side-by-side proxy of real web pages | Clicking option A or B mutates the live DOM (`setText`, `addClass`, `replaceWith`) in place. |
-| **API & Policy** | Endpoint contracts & auth choices | Human approves security and configuration boundaries. |
-
----
-
-## 🛠️ CLI Reference
+<details>
+<summary><strong>Full CLI Commands &amp; Flags</strong></summary>
 
 ```sh
-# Put decisions on a board and wait for the person (what an agent runs)
-deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]
+# Agent blocking flow (one JSON document on stdout)
+deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--header "K: V"] [--cookie "k=v"] [--inject-cookie "k=v"] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]
 
-# Open the interactive board (returns at once; for people)
+# Open board interactively (non-blocking unless --wait)
 deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--open] [--watch] [--wait]
 
-# Check round validity, then its quality warnings (see docs/round-quality.md); --strict exits 1 on any warning
+# Validate, schema, and starters
 deciboard validate <round.json> [--strict]
 deciboard validate --list-rules
-
-# Print standard JSON Schema (a round may carry an optional `meta`, see docs/round-meta.md; an item may carry a one-line `summary`, see docs/item-summary.md); the diagram fills the stage and two options can be compared, see docs/diagram-compare.md; `language` (`en` or `vi`) sets the words of the board, and the narrow layout and the text size are in docs/responsive-language.md
 deciboard schema
-
-# Print a starter round of a kind (architecture by default): copy it, edit it, then ask. The quality checks have nothing to say about it
 deciboard example [architecture|database|ui]
 
-# See every running board in one place (each board keeps its own port), list and stop them
-deciboard hub            # a page on 127.0.0.1:4700: boards by project, waiting first (docs/hub.md)
-deciboard history        # decisions kept when a round was answered: list, --search, show <id>, purge (docs/history.md)
-                         # a changed answer, a reopened round and `meta.supersedes`: docs/audit-trail.md
-deciboard export         # a decision record to read: --format md|html, --section ID, -o FILE (docs/export.md)
-deciboard share          # a read-only HTML snapshot to send; --gist publishes it as a secret gist after asking (docs/sharing.md)
-deciboard skill install   # put the agent skill (SKILL.md) into .claude/skills and .agents/skills (docs/skill.md)
+# Setup, hub, history, export & sharing
+deciboard setup [--check] [--yes] [--no-mcp]
+deciboard enable / disable
+deciboard skill install
+deciboard hub                 # dashboard at 127.0.0.1:4700 for all running boards (docs/hub.md)
+deciboard history             # search & inspect past decisions (docs/history.md, docs/audit-trail.md)
+deciboard export              # --format md|html, --section ID, -o FILE (docs/export.md)
+deciboard share               # read-only HTML snapshot; --gist publishes a secret gist (docs/sharing.md)
 deciboard ps
-deciboard stop <board id>   # or: deciboard stop --stale [--older-than 12h]
+deciboard stop <board id>     # or: deciboard stop --stale [--older-than 12h]
 ```
 
-### CLI Flags
-- `--target <url>`: URL of the web page to reverse-proxy and review side-by-side.
-- `--port N`: Port on `127.0.0.1` (default `4747`; `0` picks an ephemeral free port).
-- `--open`: Automatically opens the board in your default web browser.
-- `--watch`: Polls `--target` once a second; when the source page changes, reloads only the preview frame while keeping your scroll position and selected answers.
-- `--no-inject`: Frames `--target` directly without proxy script injection.
-- `--public-url <origin>` (`ask`, `open`; MCP: `publicUrl`): Opt-in public origin (e.g. `https://board.trycloudflare.com`) when sharing the local `127.0.0.1` board behind a tunnel or reverse proxy you control. With `--target` and without `--public-frame-url`, serves both `/__rb/*` and the proxied page on the board port (single-origin mode) so a single tunnel works; see [SECURITY.md](SECURITY.md) for trade-offs.
-- `--public-frame-url <origin>` (`ask`, `open`; MCP: `publicFrameUrl`; requires `--public-url` and `--target` without `--no-inject`): Second public origin pointing at the local proxy port (`Proxy:` printed on startup), preserving two-origin isolation between the board and the page under review across two tunnels.
-- `--header "Name: value"` / `--cookie "a=b"` (`ask`, `open`; repeatable; need `--target` and the proxy, so not `--no-inject`): headers and server-side cookies the board adds to every upstream request it sends to the page under review, including the `--watch` poll and the dev server's reload socket, for a page behind a login (`--cookie` never emits `Set-Cookie` to the browser, keeping HttpOnly SSR sessions safe). A cookie you give goes before the ones the browser holds, so a session the page sets itself is kept. They are never written to the answers file, the registry or the history. **A secret on the command line shows in the process list**: use a short-lived dev token or session. The MCP tool takes `headers` (an object) and `cookie` (a string).
-- `--inject-cookie "name=value"` (`ask`, `open`; repeatable; semicolon-separated pairs allowed; needs `--target` and the proxy, so not `--no-inject`): opt-in browser cookie injection for client-side SPAs that read auth cookies from `document.cookie`. Emits non-HttpOnly `Set-Cookie: name=value; Path=/; SameSite=Lax` on proxied HTML responses (so `<head>` scripts see it immediately without violating CSP) and forwards it upstream (replacing any browser cookie of the same name). Use a short-lived dev session only and prefer `--cookie` for HttpOnly SSR sessions. The MCP tool takes `injectCookie` (a string).
-- `--wait` (`open` only): keeps running until every item is decided and the person pressed Submit, then prints the decisions as JSON. `ask` is the same idea with a stable output and exit-code contract; prefer it for agents.
-- `--no-open` (`ask`): does not open a browser; the address is still printed on stderr.
-- `--timeout T` (`ask`): gives up after `T` (`30s`, `5m`, `2h`; default `8h`; `0` never) and exits `3`.
-- `--reuse` / `--fresh` (`ask`, and `open --wait`): what to do when the round is already answered (see exit code `4`).
+#### Key flags
 
-`ask` always uses a free port, so several agents in several projects never collide. It supports macOS and Linux.
+- `--target <url>`: reverse-proxies a live web app beside the board.
+- `--port N`: binds `127.0.0.1:N` (default `4747`; `0` picks a free port; `ask` always uses a free port).
+- `--watch`: polls `--target` every second and reloads only the preview frame when the app changes, keeping scroll position and answers.
+- `--no-inject`: frames `--target` directly without proxy script injection.
+- `--public-url <origin>` (MCP: `publicUrl`): opt-in public origin (e.g. Cloudflare tunnel) when sharing a board remotely; with `--target` and no `--public-frame-url`, serves both board and proxy on one origin (see [SECURITY.md](SECURITY.md)).
+- `--public-frame-url <origin>` (MCP: `publicFrameUrl`): second public origin pointing to the `Proxy:` port to keep two-origin isolation across two tunnels.
+- `--header "Name: value"` / `--cookie "a=b"` (MCP: `headers` / `cookie`): forwards auth headers and server-side cookies upstream without emitting `Set-Cookie` to the browser (ideal for HttpOnly SSR sessions). Use short-lived dev tokens only; never saved to answers/history.
+- `--inject-cookie "name=value"` (MCP: `injectCookie`): opt-in non-HttpOnly `Set-Cookie` injection on proxied HTML responses for client-side SPAs that read auth cookies via `document.cookie`. Use a short-lived dev session only.
+- `--open` / `--no-open`, `--wait`, `--timeout T`, `--reuse` / `--fresh`: lifecycle controls for `open` and `ask`.
 
----
+Further docs: [architecture](docs/architecture.md) · [diagram compare](docs/diagram-compare.md) · [round quality](docs/round-quality.md) · [round meta](docs/round-meta.md) · [responsive & i18n (`en`/`vi`)](docs/responsive-language.md).
 
-## 📋 The Round Contract (`round.json`)
+</details>
 
-A round is a plain JSON file conforming to `deciboard schema`:
+<details>
+<summary><strong>Programmatic Usage (React Component)</strong></summary>
 
-```json
-{
-  "id": "auth-decision",
-  "title": "Authentication Architecture & UI Round",
-  "how": "Select an option for each item; changes update the diagram and preview live.",
-  "noPreference": "No preference (Agent decides)",
-  "groups": [
-    {
-      "id": "arch",
-      "label": "1. System Architecture",
-      "how": "Choose token mechanism and session storage strategy."
-    },
-    {
-      "id": "ui",
-      "label": "2. Login Button UI",
-      "how": "Options mutate the real page DOM in place."
-    }
-  ],
-  "items": [
-    {
-      "id": "ARCH-1",
-      "group": "arch",
-      "question": "Which authentication mechanism should we implement?",
-      "why": "System expects 10,000 req/s with distributed microservices.",
-      "where": "API Gateway",
-      "options": [
-        { "value": "jwt", "label": "Stateless JWT (EdDSA)", "recommended": true },
-        { "value": "session", "label": "Redis-backed Session", "needsNote": true }
-      ]
-    },
-    {
-      "id": "UI-1",
-      "group": "ui",
-      "question": "What text should the primary CTA button display?",
-      "where": "Header CTA button",
-      "target": "#btn-auth",
-      "options": [
-        {
-          "value": "signin",
-          "label": "Sign In",
-          "recommended": true,
-          "ops": [{ "op": "setText", "selector": "#btn-auth", "text": "Sign In" }]
-        },
-        {
-          "value": "start",
-          "label": "Get Started",
-          "ops": [{ "op": "setText", "selector": "#btn-auth", "text": "Get Started" }]
-        }
-      ]
-    }
-  ],
-  "conflicts": [
-    {
-      "left": { "itemId": "ARCH-1", "value": "jwt" },
-      "right": { "itemId": "UI-1", "value": "start" },
-      "reason": "Stateless JWT cannot be used with immediate onboarding state tracking."
-    }
-  ]
-}
-```
-
-`target` is a CSS selector and may match several elements (`"target": "#opt-a, #opt-b"` compares two regions). **Show me** outlines every match, brings them all into view when they fit in the window together, and otherwise centres the first one: a match that runs past the window edge keeps its outline open there (it reads as "continues"), and a marker at the edge ("↓ 1 more") scrolls to the next one that is out of sight.
-
-### ⚡ Live DOM Manipulation (`ops`)
-For UI reviews, options can include zero-dependency DOM mutations:
-- `setText`: Sets `textContent` of selector.
-- `setAttr`: Updates an attribute (e.g. `aria-expanded`, `href`, `style`).
-- `addClass` / `removeClass`: Modifies CSS classes without reloading.
-- `replaceWith`: Replaces target with custom mockup HTML (the least faithful: the HTML is yours, not the app's).
-- `insert`: Adds HTML the page does not have yet, `before`, `after`, `prepend` or `append` relative to each match (`{ "op": "insert", "selector": ".product-list", "where": "before", "html": "<div class=\"promo\">Free shipping</div>" }`). Every match gets its own copy, and the undo takes them away.
-- `hide` / `show` / `reorder`: hide or show elements, or order siblings by a numeric attribute.
-
-The operations survive the page re-rendering itself: when React (or any framework) re-mounts or rewrites the markup, the board lays them on again on what the page has now (checked on a real React app by `pnpm run test:fidelity`, which also covers a page behind a login).
-
----
-
-## 📦 Programmatic Usage (React Component)
-
-Deciboard also exports its pure UI component for embedding into dashboards, Storybook, or custom tools:
+Deciboard exports its standalone React UI for dashboards, Storybook, or custom tools:
 
 ```tsx
 import { ReviewBoard, type Round } from 'deciboard';
@@ -304,49 +247,36 @@ export function MyReviewDashboard({ round, initialAnswers, onSave }) {
 }
 ```
 
----
+</details>
 
-## 💻 Development & Contributing
+<details>
+<summary><strong>Development, Testing &amp; Agent Eval Harness</strong></summary>
 
-Deciboard is built with **TypeScript**, **React 19**, **Vite**, and **pnpm** (Zero Nx monorepo baggage).
+Built with **TypeScript**, **React 19**, **Vite**, and **pnpm**.
 
 ```sh
-# Install dependencies
 pnpm install
-
-# Build all 5 targets (page script, library, board UI, CLI, MCP server)
-pnpm run build
-
-# Run the unit tests (1800+ tests)
-pnpm run test
-
-# Run the end-to-end checks against the build (needs `pnpm run build`)
+pnpm run build        # builds all 5 targets: page script, library, board UI, CLI, MCP server
+pnpm run typecheck    # tsc --noEmit
+pnpm run test         # unit tests (Vitest, headless)
 pnpm run test:e2e && pnpm run test:mcp && pnpm run test:ask && pnpm run test:hub && pnpm run test:eval
-
-# Typecheck
-pnpm run typecheck
 ```
 
-### Measuring whether agents use Deciboard
+#### Measuring whether real agents use Deciboard
 
-`pnpm run eval:agents` is a **manual, paid** harness (never part of `pnpm test`): it gives a coding agent a casual request in a clean folder with the rules `deciboard enable` writes, answers the board as a simulated person, and scores what the agent did (did it run `deciboard ask`, was the round valid, did it write code before the answer, did it report the chosen option, did it wrongly use the board for a factual question).
+`pnpm run eval:agents` is a **manual, paid** evaluation harness (never part of `pnpm test`) that scores real agents in isolated sandboxes (`--deny` excludes folders; `pnpm run test:eval` runs scripted fake agents for free). See [docs/agent-eval.md](docs/agent-eval.md) for methodology, containment rules, and baseline numbers.
 
 ```sh
-# prints the plan (runs, scenarios, budget) and runs nothing
-pnpm run eval:agents -- --agent omp,claude --runs 3
-# runs it; the agent cannot read the repo, the results folder, the sandbox base, what your home folder holds about the product, or the --deny folders (macOS: sandbox-exec)
+pnpm run eval:agents -- --agent omp,claude --runs 3                                  # dry-run plan
 pnpm run eval:agents -- --agent omp,claude --runs 3 --yes --budget-usd 10 --deny ~/other-notes
-# scores saved runs again with the current scorer, without running an agent
 pnpm run eval:agents -- --rescore <results folder>
 ```
 
-The report states `k/n` per scenario and agent, with the model and version of each. Three runs per cell is a baseline, not a rate: a difference of one run is noise. `pnpm run test:eval` tests the harness itself with scripted fake agents at no cost. Details, limits and the first baseline are in [docs/agent-eval.md](docs/agent-eval.md).
-
-**Containment is "allow by default, deny a list":** an agent can read anything you can read that the list does not name. Pass `--deny` for every folder that holds your own results, scripts or work files (for example `--deny /tmp/my-eval-work`), and before trusting a number, scan the saved transcripts of every run for paths outside the run's own folder (the folder, home, `/tmp` and the harness's own file names); drop a run that touched one. A real agent did find and read the harness's leftovers, earlier results and the product's own skill in this way.
+</details>
 
 ---
 
-## 📄 License
+## License
 
 MIT © [HiepLeHoaiNghia](https://github.com/HiepLeHoaiNghia). See [LICENSE](LICENSE).
 
