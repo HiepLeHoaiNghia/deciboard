@@ -1,0 +1,143 @@
+html,
+body,
+#demo-root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.demo-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--rb-bg);
+  color: var(--rb-text);
+  font: 13px/1.4 var(--rb-font);
+}
+
+.demo-topbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--rb-line);
+  background: var(--rb-surface);
+  flex-wrap: wrap;
+}
+
+.demo-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.demo-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--rb-surface-2);
+  color: var(--rb-muted);
+  border: 1px solid var(--rb-line);
+}
+
+.demo-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.demo-btn {
+  padding: 5px 10px;
+  border-radius: var(--rb-radius);
+  border: 1px solid var(--rb-line);
+  background: var(--rb-surface);
+  color: var(--rb-text);
+  font: 500 12px/1.2 var(--rb-font);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.demo-btn:hover {
+  background: var(--rb-surface-2);
+}
+
+.demo-btn.is-active {
+  background: var(--rb-accent);
+  border-color: var(--rb-accent);
+  color: var(--rb-accent-text);
+}
+
+.demo-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  position: relative;
+}
+
+.demo-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: color-mix(in srgb, var(--rb-text) 45%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 9999;
+}
+
+.demo-modal {
+  width: min(680px, 100%);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--rb-surface);
+  color: var(--rb-text);
+  border: 1px solid var(--rb-line);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--rb-text) 24%, transparent);
+}
+
+.demo-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rb-line);
+}
+
+.demo-modal-head h2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.demo-modal-note {
+  margin: 0;
+  padding: 10px 16px 0;
+  color: var(--rb-muted);
+  font-size: 12px;
+}
+
+.demo-json {
+  margin: 12px 16px 16px;
+  padding: 12px;
+  border-radius: var(--rb-radius);
+  border: 1px solid var(--rb-line);
+  background: var(--rb-bg);
+  font: 12px/1.5 var(--rb-mono);
+  overflow: auto;
+  max-height: 52vh;
+  white-space: pre;
+}

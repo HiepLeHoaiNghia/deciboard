@@ -5,7 +5,11 @@
 
 Works out of the box with **Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, and **omp** (via MCP tool or blocking CLI).
 
+👉 **[Try the Live Interactive Demo (no install)](https://hieplehoanghia.github.io/deciboard/)** — test live DOM previews, Flow & ERD diagram diff (`Compare options`), Conflict Guard, and inspect the exact JSON returned to your agent right in your browser.
+
 ![Live UI mockup side-by-side with Deciboard: Show me outlines the target, options mutate the live page, and Submit sends decisions back to the agent](https://raw.githubusercontent.com/HiepLeHoaiNghia/deciboard/main/docs/assets/demo-ui-live.gif)
+
+> **Why I built this:** When using Claude Code and Cursor on real apps, every design turn turned into a wall of numbered text options (`1A, 2B, 3C`) where I had to imagine UI changes and schema trade-offs in my head. I wanted my agent to show changes on my actual running page and diff architecture diagrams before writing a single line of code.
 
 ---
 

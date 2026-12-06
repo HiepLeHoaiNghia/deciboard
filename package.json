@@ -56,6 +56,7 @@
     "build:lib": "vite build --config vite.config.ts",
     "build:page": "vite build --config vite.page.config.ts",
     "build:board": "vite build --config vite.board.config.ts",
+    "build:demo": "pnpm run build:page && vite build --config vite.demo.config.ts && node -e \"require('node:fs').copyFileSync('dist/page/review-board-page.js','dist-demo/review-board-page.js')\"",
     "build:cli": "vite build --config vite.cli.config.ts",
     "build:mcp": "vite build --config vite.mcp.config.ts",
     "typecheck": "tsc --noEmit",
