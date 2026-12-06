@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acme Cloud — Pricing (Live Preview Target)</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f8fafc, #0f172a);
+        --surface: light-dark(#ffffff, #1e293b);
+        --border: light-dark(#e2e8f0, #334155);
+        --text: light-dark(#0f172a, #f8fafc);
+        --muted: light-dark(#475569, #94a3b8);
+        --accent: light-dark(#2563eb, #60a5fa);
+        --accent-strong: light-dark(#1d4ed8, #3b82f6);
+        --accent-ink: #ffffff;
+        --promo-bg: light-dark(#eff6ff, #172554);
+        --promo-border: light-dark(#bfdbfe, #1d4ed8);
+        --promo-ink: light-dark(#1e3a8a, #dbeafe);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font: 14px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 28px 24px 48px;
+      }
+      .shell { max-width: 860px; margin: 0 auto; }
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 28px;
+      }
+      .brand { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+      .nav-links { display: flex; gap: 16px; color: var(--muted); font-size: 13px; }
+      .hero { text-align: center; margin-bottom: 28px; }
+      .eyebrow {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 8px;
+      }
+      .hero h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+      .hero p { margin: 0; color: var(--muted); }
+      .promo-strip {
+        margin: 0 0 18px;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--promo-border);
+        background: var(--promo-bg);
+        color: var(--promo-ink);
+        font-size: 13px;
+        text-align: center;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .card.featured {
+        border-color: var(--accent);
+        box-shadow: 0 8px 24px rgba(37, 99, 235, 0.12);
+      }
+      .plan-head { display: flex; align-items: center; justify-content: space-between; }
+      .plan-name { font-weight: 700; font-size: 16px; }
+      .pill {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--promo-bg);
+        color: var(--accent);
+      }
+      .price { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+      .price span { font-size: 13px; font-weight: 400; color: var(--muted); }
+      .list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; flex: 1; }
+      .list li { margin-bottom: 6px; }
+      .btn {
+        width: 100%;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        font: 600 13px/1.2 inherit;
+        cursor: pointer;
+        transition: all 140ms ease;
+      }
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+      }
+      .btn-primary.is-prominent {
+        background: var(--accent-strong);
+        border-radius: 999px;
+        padding: 12px 16px;
+        font-size: 14px;
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
+      }
+      .caption { font-size: 12px; color: var(--muted); text-align: center; min-height: 18px; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="nav">
+        <div class="brand">Acme Cloud</div>
+        <div class="nav-links">
+          <span>Features</span>
+          <span>Pricing</span>
+          <span>Docs</span>
+        </div>
+      </header>
+
+      <section class="hero">
+        <span class="eyebrow">Simple Pricing</span>
+        <h1>Scale your AI workflows with confidence</h1>
+        <p>Sample app page running inside Deciboard — options on the right mutate this real DOM live.</p>
+      </section>
+
+      <section id="pricing-grid" class="grid" aria-label="Pricing plans">
+        <article class="card plan-card" data-price="0">
+          <div class="plan-head">
+            <span class="plan-name">Starter</span>
+          </div>
+          <div class="price">$0<span> / month</span></div>
+          <ul class="list">
+            <li>Up to 3 local workspaces</li>
+            <li>Community support</li>
+            <li>Basic audit logs</li>
+          </ul>
+          <button class="btn" type="button">Use Starter</button>
+          <div class="caption">Free forever</div>
+        </article>
+
+        <article class="card featured plan-card" data-price="29">
+          <div class="plan-head">
+            <span class="plan-name">Pro</span>
+            <span class="pill">Most popular</span>
+          </div>
+          <div class="price">$29<span> / month</span></div>
+          <ul class="list">
+            <li>Unlimited workspaces &amp; previews</li>
+            <li>ERD &amp; architecture visual diff</li>
+            <li>Team export &amp; audit trail</li>
+          </ul>
+          <button id="hero-cta" class="btn btn-primary" type="button">Get started</button>
+          <div id="cta-caption" class="caption">Billed monthly or annually</div>
+        </article>
+
+        <article class="card plan-card" data-price="99">
+          <div class="plan-head">
+            <span class="plan-name">Team</span>
+          </div>
+          <div class="price">$99<span> / month</span></div>
+          <ul class="list">
+            <li>SSO &amp; role-based approvals</li>
+            <li>Custom review webhooks</li>
+            <li>Priority SLA support</li>
+          </ul>
+          <button class="btn" type="button">Contact sales</button>
+          <div class="caption">Up to 10 seats included</div>
+        </article>
+      </section>
+    </div>
+
+    <script src="./review-board-page.js"></script>
+  </body>
+</html>
