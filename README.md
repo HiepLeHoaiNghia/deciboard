@@ -1,3 +1,9 @@
+<p align="left">
+  <a href="https://hieplehoainghia.github.io/deciboard/">
+    <img src="https://raw.githubusercontent.com/HiepLeHoaiNghia/deciboard/main/docs/assets/deciboard-logo.svg" width="68" height="68" alt="Deciboard logo" />
+  </a>
+</p>
+
 # deciboard
 
 > **Visual Decision Board for AI Coding Agents.**

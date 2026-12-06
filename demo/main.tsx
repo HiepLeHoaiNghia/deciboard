@@ -100,6 +100,7 @@ function DemoApp() {
     <div className="rb-root demo-shell" data-theme={theme}>
       <header className="demo-topbar">
         <div className="demo-brand">
+          <img className="demo-brand-logo" src="./favicon.svg" width={22} height={22} alt="" aria-hidden="true" />
           <span>Deciboard</span>
           <span className="demo-badge">Live Interactive Sandbox</span>
         </div>
