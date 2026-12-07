@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.1.2...v0.2.0) (2026-12-07)
+
+
+### Features
+
+* add live interactive static demo for GitHub Pages ([cb2bce8](https://github.com/HiepLeHoaiNghia/deciboard/commit/cb2bce88702a0f326e71fc6965f25fb8b67f2746))
+* **seo:** add live demo SEO metadata, OG card, sitemap, and MCP Registry manifest ([#21](https://github.com/HiepLeHoaiNghia/deciboard/issues/21)) ([492e23e](https://github.com/HiepLeHoaiNghia/deciboard/commit/492e23edb46f0676a111754e7ce250cdb4322332))
+
+
+### Documentation
+
+* add optional Pro Packs section to README ([#19](https://github.com/HiepLeHoaiNghia/deciboard/issues/19)) ([570d9a0](https://github.com/HiepLeHoaiNghia/deciboard/commit/570d9a00959e3e254330a31fd27e31e8666e691c))
+* **brand:** add D6 db-ligature logo to README and live demo ([#18](https://github.com/HiepLeHoaiNghia/deciboard/issues/18)) ([26c8fb8](https://github.com/HiepLeHoaiNghia/deciboard/commit/26c8fb8959287aa3db65dce0343ceb64c4728cf8))
+
 ## [0.1.2](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.1.1...v0.1.2) (2026-12-03)
 
 
