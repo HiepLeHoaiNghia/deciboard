@@ -1,7 +1,8 @@
 {
   "name": "deciboard",
+  "mcpName": "io.github.HiepLeHoaiNghia/deciboard",
   "version": "0.1.2",
-  "description": "Universal Interactive Decision Board for AI Coding Agents",
+  "description": "Visual Decision Board & MCP Server for Claude Code, Cursor & Codex — preview live UI diffs and compare architecture diagrams",
   "license": "MIT",
   "author": "Hiep Le Hoai Nghia",
   "repository": {
@@ -15,12 +16,21 @@
   "keywords": [
     "ai-agents",
     "mcp",
+    "mcp-server",
+    "model-context-protocol",
     "decision-board",
     "human-in-the-loop",
     "claude-code",
     "codex",
     "cursor",
-    "ui-review"
+    "gemini-cli",
+    "ui-review",
+    "design-review",
+    "architecture-diagrams",
+    "agentic-coding",
+    "developer-tools",
+    "cli",
+    "vibe-coding"
   ],
   "engines": {
     "node": ">=22"
@@ -47,6 +57,7 @@
   "files": [
     "dist",
     "schema",
+    "server.json",
     "README.md",
     ".agents/skills/deciboard",
     ".agents/skills/deciboard-setup"

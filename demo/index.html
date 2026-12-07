@@ -4,14 +4,120 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <title>Deciboard — Live Interactive Demo</title>
+    <title>Deciboard — Visual Decision Board &amp; MCP Server for AI Agents</title>
     <meta
       name="description"
-      content="Try Deciboard right in your browser: preview live DOM changes, compare Flow & ERD diagrams side by side, and inspect the structured JSON sent back to your AI coding agent."
+      content="Replace long Option A/B/C AI chat walls with a local visual decision board. Preview live UI edits, compare architecture &amp; ERD diagrams, and return JSON."
     />
+    <meta
+      name="keywords"
+      content="Deciboard, MCP server, Model Context Protocol, Claude Code, Cursor, Codex, AI coding agents, visual decision board, human-in-the-loop, live UI review, architecture diagrams"
+    />
+    <link rel="canonical" href="https://hieplehoainghia.github.io/deciboard/" />
+    <meta name="theme-color" content="#090B10" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Deciboard" />
+    <meta property="og:url" content="https://hieplehoainghia.github.io/deciboard/" />
+    <meta property="og:title" content="Deciboard — Visual Decision Board &amp; MCP Server for AI Agents" />
+    <meta
+      property="og:description"
+      content="Preview live UI changes on your running app, compare architecture &amp; database diagrams side by side, and send structured JSON back to Claude Code, Cursor, or Codex."
+    />
+    <meta property="og:image" content="https://hieplehoainghia.github.io/deciboard/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Deciboard visual decision board showing side-by-side architecture diagram comparison and structured decision panel" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Deciboard — Visual Decision Board &amp; MCP Server for AI Agents" />
+    <meta
+      name="twitter:description"
+      content="Stop reading Option A/B/C text walls from Claude Code &amp; Cursor. Preview real UI diffs and compare architecture diagrams locally (MIT, MCP)."
+    />
+    <meta name="twitter:image" content="https://hieplehoainghia.github.io/deciboard/og-image.png" />
+
+    <!-- Structured Data: SoftwareApplication -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Deciboard",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "macOS, Linux, Windows",
+        "softwareVersion": "0.1.2",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://hieplehoainghia.github.io/deciboard/",
+        "downloadUrl": "https://www.npmjs.com/package/deciboard",
+        "codeRepository": "https://github.com/HiepLeHoaiNghia/deciboard",
+        "image": "https://hieplehoainghia.github.io/deciboard/og-image.png",
+        "description": "Local-first interactive visual decision board and MCP server for AI coding agents (Claude Code, Cursor, Codex, Gemini CLI). Preview live DOM changes on your running app, compare architecture and ERD diagrams side by side, and return structured JSON decisions.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Hiep Le Hoai Nghia",
+          "url": "https://github.com/HiepLeHoaiNghia"
+        }
+      }
+    </script>
+
+    <!-- Structured Data: FAQPage -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does Deciboard work with Claude Code, Cursor, and Codex?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Run npx deciboard setup once to register the local MCP server and decision rule. When your AI coding agent faces a multi-option UI, database, or architecture choice, it opens a local browser board, waits for your clicks, and receives one clean JSON payload."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Deciboard send my code or screens to an external cloud?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Deciboard runs 100% locally on localhost with zero signup, zero telemetry, and MIT open-source licensing."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is Deciboard different from chat-based multiple choice?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Instead of reading long Option A/B/C text walls, Deciboard previews UI variants directly on your real running web app, highlights added or changed nodes when comparing architecture or ERD diagrams, flags conflicting picks, and lets you request targeted revisions."
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="demo-root"></div>
+    <noscript>
+      <main style="max-width: 760px; margin: 48px auto; padding: 0 20px; font-family: system-ui, sans-serif; line-height: 1.6;">
+        <h1>Deciboard — Visual Decision Board &amp; MCP Server for AI Coding Agents</h1>
+        <p>
+          Deciboard replaces long Option A/B/C text walls in Claude Code, Cursor, Codex, and Gemini CLI with a local interactive decision board.
+          Preview real UI changes on your running app, compare architecture and database ERD diagrams side by side, catch conflicting picks, and return one structured JSON payload to your agent.
+        </p>
+        <h2>Quick Start (MIT, Local-Only)</h2>
+        <pre><code>npx deciboard setup</code></pre>
+        <ul>
+          <li><a href="https://github.com/HiepLeHoaiNghia/deciboard">GitHub Repository (MIT)</a></li>
+          <li><a href="https://www.npmjs.com/package/deciboard">npm Package (deciboard)</a></li>
+        </ul>
+      </main>
+    </noscript>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

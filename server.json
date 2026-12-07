@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.HiepLeHoaiNghia/deciboard",
+  "title": "Deciboard",
+  "description": "Local visual decision board for AI agents: preview live UI diffs & compare diagrams.",
+  "version": "0.1.2",
+  "websiteUrl": "https://hieplehoainghia.github.io/deciboard/",
+  "repository": {
+    "url": "https://github.com/HiepLeHoaiNghia/deciboard",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "deciboard",
+      "version": "0.1.2",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
