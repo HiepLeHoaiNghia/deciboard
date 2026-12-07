@@ -286,6 +286,12 @@ pnpm run eval:agents -- --rescore <results folder>
 
 ---
 
+## Pro Packs & Commercial Workflows (Optional)
+
+Deciboard itself is **100% free and MIT-licensed forever**. Need 15 production-ready Architecture, Database, and Live UI `round.json` templates plus a zero-dependency quality grader? Check out **[Deciboard Pro Packs ($14)](https://buy.polar.sh/polar_cl_QWmcvPDOe1RZBDPvF554qhP8mMdTri6DJVllC25JamD)** or the **[AI Pro Skills All-Access Bundle ($29)](https://buy.polar.sh/polar_cl_Y5S4infxMZ1Xvbi5OB5AODKtoaKRoluxeTh7x120tmn)** (includes private repo updates).
+
+---
+
 ## License
 
 MIT © [HiepLeHoaiNghia](https://github.com/HiepLeHoaiNghia). See [LICENSE](LICENSE).
