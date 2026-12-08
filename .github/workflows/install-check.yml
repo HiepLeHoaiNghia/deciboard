@@ -1,0 +1,94 @@
+name: Install check
+
+# What a person does on a machine that has nothing: install the published package, run it, share a board by link. Started by hand from the
+# Actions tab; a GitHub-hosted runner is a clean machine (no cloudflared, no ~/.deciboard, nothing installed by us).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version of the deciboard package on npm'
+        default: 'latest'
+      os:
+        description: 'Runner'
+        type: choice
+        options: [windows-latest, ubuntu-latest, macos-latest]
+        default: windows-latest
+
+jobs:
+  install:
+    name: install deciboard@${{ inputs.version }} on ${{ inputs.os }}
+    runs-on: ${{ inputs.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ inputs.version }}
+      DECIBOARD_HEADLESS: '1'
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The machine has nothing of ours
+        run: |
+          node -v
+          command -v cloudflared || echo "cloudflared: not installed"
+          ls ~/.deciboard 2>/dev/null || echo "~/.deciboard: does not exist"
+      - name: npm install -g deciboard
+        run: |
+          npm install -g "deciboard@$VERSION"
+          deciboard --version
+      - name: deciboard doctor (cloudflared is missing: it must say what --share will do)
+        run: deciboard doctor || true
+      - name: A round to share
+        run: deciboard example architecture > round.json && head -c 200 round.json
+      - name: Board, then --share with its question answered y, then the link from outside
+        run: |
+          cat > start.mjs <<'EOF'
+          // The runner has no terminal, and --share asks only on one: the prompt reads its answer from the pipe.
+          import { join } from 'node:path';
+          import { pathToFileURL } from 'node:url';
+          process.stdin.isTTY = true;
+          process.argv = [process.argv[0], 'deciboard', 'open', 'round.json', '--port', '4747', '--share'];
+          await import(pathToFileURL(join(process.env.NPM_ROOT, 'deciboard', 'dist', 'cli.mjs')).href);
+          EOF
+          cat > probe.mjs <<'EOF'
+          const [base, link] = process.argv.slice(2);
+          const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+          async function until(url, accept) {
+            const end = Date.now() + 180_000;
+            while (Date.now() < end) {
+              try {
+                const reply = await fetch(url, { redirect: 'manual' });
+                if (accept(reply)) return reply;
+                console.log('  ', url.slice(0, 60), '->', reply.status);
+              } catch (error) {
+                console.log('  ', 'not yet:', error.cause?.code ?? error.message);
+              }
+              await sleep(5000);
+            }
+            throw new Error('no answer in time: ' + url);
+          }
+          const closed = await until(base + '/__rb/', (reply) => reply.status === 401 || reply.status === 403);
+          console.log('public address, no link  :', closed.status, '(closed)');
+          const opened = await until(link, (reply) => reply.status === 302);
+          console.log('with the share link      :', opened.status, 'cookie:', Boolean(opened.headers.get('set-cookie')), 'to:', opened.headers.get('location'));
+          const cookie = opened.headers.get('set-cookie').split(';')[0];
+          const board = await fetch(base + '/__rb/', { headers: { cookie } });
+          const html = await board.text();
+          console.log('board through the cookie :', board.status, html.includes('Review board') ? 'the board page' : 'NOT the board page');
+          if (board.status !== 200 || !html.includes('Review board')) process.exit(1);
+          EOF
+          export NPM_ROOT="$(npm root -g)"
+          (echo y; sleep 400) | node start.mjs > out.log 2>&1 &
+          for i in $(seq 1 90); do grep -q "Share:" out.log && break; sleep 2; done
+          cat out.log
+          LINK=$(grep -o 'https://[^ ]*/s/[A-Za-z0-9_-]*' out.log | head -1)
+          test -n "$LINK" || { echo "no share link was printed"; exit 1; }
+          BASE="${LINK%%/s/*}"
+          node probe.mjs "$BASE" "$LINK"
+          echo "--- the copy of cloudflared the first --share downloaded:"
+          ls -la ~/.deciboard/bin
+          ~/.deciboard/bin/cloudflared* --version | head -1
+      - name: What it printed
+        if: always()
+        run: cat out.log 2>/dev/null | head -40 || true
