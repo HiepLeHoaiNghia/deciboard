@@ -58,16 +58,33 @@ describe('the host and revision requests', () => {
     expect(served.status).toBe('revision-requested');
   });
 
-  it('S1b: a request can stand for an item with no answer; adding or taking back a request takes the Submit back', async () => {
+  it('S1b: a request can stand for an item with no answer, and it is sent at once (the other items need no answer)', async () => {
     const host = await open();
     await post(host, { answers: {}, feedback: [ask], submit: true });
-    expect(diskFile().status).toBe('revision-requested');
-    await post(host, { answers: {}, feedback: [] });
-    expect(diskFile().status).toBe('in-progress');
+    const file = diskFile();
+    expect(file.status).toBe('revision-requested');
+    expect(file.unanswered.length).toBeGreaterThan(0);
+  });
+
+  it('S1c: before it is sent, adding or taking back a request takes the Submit back', async () => {
+    const host = await open();
     await post(host, { answers: answer, feedback: [], submit: true });
     expect(diskFile().status).toBe('answered');
     await post(host, { answers: answer, feedback: [ask] });
     expect(diskFile().status).toBe('in-progress');
+  });
+
+  it('S1d: once the requests are sent the file stands until the agent presents the round again: they cannot be taken back and the round cannot be confirmed', async () => {
+    const host = await open();
+    await post(host, { answers: {}, feedback: [ask], submit: true });
+    expect(diskFile().status).toBe('revision-requested');
+    await post(host, { answers: {}, feedback: [] });
+    expect(diskFile().status).toBe('revision-requested');
+    expect(diskFile().feedback).toHaveLength(1);
+    await post(host, { answers: answer, feedback: [], submit: true });
+    const file = diskFile();
+    expect(file.status).toBe('revision-requested');
+    expect(file.answers).toEqual([]);
   });
 
   it('S2: a request for an item the round does not have, and a reason that is not one of the six, are dropped', async () => {

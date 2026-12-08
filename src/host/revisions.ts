@@ -57,6 +57,9 @@ export async function fileForSave(
   updatedAt: string
 ): Promise<AnswersFile> {
   const existing = await readAnswersFile(answersPath, round);
+  // The requests were sent and the agent has not presented the round again (that rewrites the file as not submitted). Until then the file stands
+  // as it is: nothing can be taken back or confirmed while the agent revises the round, even by a board that was open before and does not know.
+  if (existing.status === 'revision-requested' && existing.submitted !== false) return existing;
   const sent = body.feedback === undefined ? (existing.feedback ?? []) : sanitizeFeedback(round, body.feedback);
   const items = new Map(round.items.map((item) => [item.id, item]));
   const feedback = sent.map((entry) => (entry.itemHash === undefined ? { ...entry, itemHash: itemHashOf(items.get(entry.item)!) } : entry));

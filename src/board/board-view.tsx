@@ -112,7 +112,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
         trail={props.history}
         changed={props.changed}
         onKeep={props.onKeep}
-        submit={props.onSubmit ? { submitted: props.submitted ?? false, onSubmit: props.onSubmit } : undefined}
+        submit={props.onSubmit ? { submitted: props.submitted ?? false, sent: props.revisionSent ?? false, onSubmit: props.onSubmit } : undefined}
         share={props.share}
         round={round}
         snapshot={snapshot}

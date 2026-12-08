@@ -155,6 +155,10 @@ export const en = {
   submitSummary: (decided: number, notes: number, changes: number, noReason: number) =>
     `${decided} decided · ${notes} with note · ${changes} change ${changes === 1 ? 'request' : 'requests'}${noReason > 0 ? ` (${noReason} without reason)` : ''}`,
   submitSentChange: 'Sent. The agent revises only the items you marked, then shows the round again. Nothing is built yet.',
+  sendNow: 'Send to the agent now',
+  sendNowHint: 'The agent revises the items you asked to change and shows the round again. The other items need no answer yet. Nothing is built.',
+  submitWaiting: 'Sent: waiting for the agent to revise',
+  sentLocked: 'Sent to the agent. Nothing can be changed or confirmed until it shows the revised round.',
   shareButton: '🔗 Share',
   shareTitle: 'Share this round',
   shareWaiting: (count: number) => `${count} waiting`,

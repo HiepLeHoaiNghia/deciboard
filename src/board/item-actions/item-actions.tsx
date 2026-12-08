@@ -25,6 +25,10 @@ type Props = {
   /** Records the request, or changes its reasons and note. */
   onRequestRevision: (reasons: string[], note: string) => void;
   onWithdraw: () => void;
+  /** Sends the requests to the agent now (the same as the button under the progress bar); absent when there is nothing to send. */
+  onSend?: () => void;
+  /** The requests were sent and the agent has not presented the round again: nothing on the card can be changed. */
+  sent?: boolean;
   /** The clipboard (a seam for tests). */
   writeText?: (text: string) => Promise<void>;
 };
@@ -40,7 +44,7 @@ const VERDICTS: { value: Verdict; label: 'verdictDecided' | 'verdictNote' | 'ver
  * revised first (with reasons, or without). A request to revise is a draft kept with the answers; the agent hears of it when the final
  * button is pressed, and builds nothing while one stands.
  */
-export function ItemVerdict({ round, item, answer, feedback, revised, paths, onNote, onRequestRevision, onWithdraw, writeText = (text) => navigator.clipboard.writeText(text) }: Props) {
+export function ItemVerdict({ round, item, answer, feedback, revised, paths, onNote, onRequestRevision, onWithdraw, onSend, sent = false, writeText = (text) => navigator.clipboard.writeText(text) }: Props) {
   const m = useMessages();
   const [wantsNote, setWantsNote] = useState(false);
   const [said, setSaid] = useState('');
@@ -75,7 +79,7 @@ export function ItemVerdict({ round, item, answer, feedback, revised, paths, onN
   };
 
   return (
-    <div className='rb-vd' data-verdict={verdict}>
+    <div className='rb-vd' data-verdict={verdict} data-sent={sent ? 'true' : undefined} inert={sent}>
       {revised && !feedback ? <p className='rb-ia-badge'>{m.revised}</p> : null}
       <div className='rb-vd-bar' role='group' aria-label={m.verdictLabel(item.id)}>
         {VERDICTS.map(({ value, label }) => {
@@ -131,6 +135,11 @@ export function ItemVerdict({ round, item, answer, feedback, revised, paths, onN
             <button type='button' className='rb-btn' onClick={onWithdraw}>
               {m.withdrawChange}
             </button>
+            {onSend && !sent ? (
+              <button type='button' className='rb-btn rb-btn--solid' title={m.sendNowHint} onClick={onSend}>
+                {m.sendNow}
+              </button>
+            ) : null}
             <button type='button' className='rb-btn' onClick={() => void copy()}>
               {m.copyForAgent}
             </button>

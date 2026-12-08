@@ -19,6 +19,7 @@ import { conflictsOf, EXPORT, problemLine, type Section } from '../sections';
 import { Icon, ICONS } from '../shared';
 import type { Requests } from '../use-feedback';
 import { metaLine } from './meta-line';
+import { type SubmitState, SubmitButton } from './submit-button';
 import { tallyOf } from './verdict-state';
 
 export type SaveStatus = { state: 'idle' | 'saving' | 'saved' | 'failed'; text: string };
@@ -54,7 +55,7 @@ type Props = {
   changed?: Changed[];
   onKeep?: (item: string) => void;
   /** The Submit button: without it (an embedded board) there is none. `submitted` is true after the host kept the person's Submit. */
-  submit?: { submitted: boolean; onSubmit: () => void };
+  submit?: SubmitState;
   /** Controls drawn in the progress row, after the Submit button. */
   share?: ReactNode;
 };
@@ -142,15 +143,7 @@ export function Sidebar(props: Props) {
             </span>
             {props.submit ? (
               // The button sits in the progress row so it costs the first card no height; what it does is its tooltip, and the help line below says it in full.
-              <button
-                type='button'
-                className={`rb-btn rb-submit-btn${tally.changes > 0 ? ' rb-btn--solid' : ''}`}
-                title={m.submitHint}
-                disabled={!canSubmit || props.submit.submitted}
-                onClick={props.submit.onSubmit}
-              >
-                {tally.changes > 0 ? m.submitSend(tally.changes) : props.requests ? m.submitConfirm : m.submit}
-              </button>
+              <SubmitButton submit={props.submit} changes={tally.changes} ready={canSubmit} hasRequests={Boolean(props.requests)} />
             ) : null}
             {props.share}
           </div>
@@ -164,9 +157,9 @@ export function Sidebar(props: Props) {
               {m.submitSummary(tally.decided, tally.notes, tally.changes, tally.noReason)}
             </p>
           ) : null}
-          {props.submit && (props.submit.submitted || props.helpOpen) ? (
-            <p className='rb-howto rb-submit-note' role='status' data-submitted={props.submit.submitted ? 'true' : undefined}>
-              {props.submit.submitted ? (tally.changes > 0 ? m.submitSentChange : m.submitDone) : m.submitHint}
+          {props.submit && (props.submit.submitted || props.submit.sent || props.helpOpen) ? (
+            <p className='rb-howto rb-submit-note' role='status' data-submitted={props.submit.submitted || props.submit.sent ? 'true' : undefined}>
+              {props.submit.sent ? m.sentLocked : props.submit.submitted ? (tally.changes > 0 ? m.submitSentChange : m.submitDone) : m.submitHint}
             </p>
           ) : null}
           {saveStatus && saveStatus.state !== 'idle' ? (
@@ -208,7 +201,7 @@ export function Sidebar(props: Props) {
                     onAnswer={(value) => store.answer(item.id, value)}
                     onToggleHighlight={() => store.toggleHighlight(item.id)}
                     onNote={(text) => store.note(item.id, text)}
-                    locked={props.requests?.list.some((entry) => entry.item === item.id)}
+                    locked={props.submit?.sent || props.requests?.list.some((entry) => entry.item === item.id)}
                     badge={
                       props.requests ? <VerdictBadge answer={answers[item.id]} feedback={props.requests.list.find((entry) => entry.item === item.id)} /> : undefined
                     }
@@ -224,6 +217,8 @@ export function Sidebar(props: Props) {
                           onNote={(text) => store.note(item.id, text)}
                           onRequestRevision={(reasons, note) => props.requests?.onRequest(item.id, reasons, note)}
                           onWithdraw={() => props.requests?.onWithdraw(item.id)}
+                          sent={props.submit?.sent ?? false}
+                          onSend={props.submit && canSubmit ? props.submit.onSubmit : undefined}
                         />
                       ) : undefined
                     }

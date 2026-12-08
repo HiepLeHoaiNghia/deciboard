@@ -57,4 +57,30 @@ describe('the final button (#53)', () => {
     fireEvent.click(button);
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
+
+  it('B4: one change request is enough to send: the other items need no answer, and the card has its own "Send to the agent now"', () => {
+    const onSubmit = vi.fn();
+    show({ onSubmit });
+    const card = document.querySelector('[data-item="I-1"]') as HTMLElement;
+    document.querySelectorAll('details.rb-section').forEach((d) => ((d as HTMLDetailsElement).open = true));
+    expect(within(card).queryByRole('button', { name: /Send to the agent now/ })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: /Request change/ }));
+    expect((screen.getByRole('button', { name: /Send 1 change request/ }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(within(card).getByRole('button', { name: /Send to the agent now/ }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('B5: once the requests are sent nothing can be changed or confirmed: the button waits, the card is locked and has no Send', () => {
+    show({ onSubmit: vi.fn(), revisionSent: true, submitted: true, initialFeedback: [{ item: 'I-1', kind: 'revision', reasons: [], note: '', timestamp: '' }] });
+    document.querySelectorAll('details.rb-section').forEach((d) => ((d as HTMLDetailsElement).open = true));
+    const button = screen.getByRole('button', { name: /waiting for the agent to revise/ }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: /Confirm all/ })).toBeNull();
+    expect(screen.getByText(/Nothing can be changed or confirmed until it shows the revised round/)).toBeTruthy();
+    const card = document.querySelector('[data-item="I-1"]') as HTMLElement;
+    expect(screen.queryByRole('button', { name: /Send to the agent now/ })).toBeNull();
+    expect(card.querySelector('.rb-vd')?.hasAttribute('inert')).toBe(true);
+    const other = document.querySelector('[data-item="I-2"]') as HTMLElement;
+    expect(other.querySelector('fieldset')?.hasAttribute('disabled')).toBe(true);
+  });
 });

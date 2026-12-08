@@ -24,7 +24,13 @@ A change request is a **draft** until you press the one button under the progres
 - no change request: **Confirm all: the agent will build** (the answers file says `answered`);
 - one or more: **Send N change requests: the agent will NOT build** (the answers file says `revision-requested`).
 
-The button is available when every item has an answer or a change request, nothing conflicts or lacks a required note, and no item waits to be looked at again. A summary line under it counts what stands (`2 decided · 1 with note · 2 change requests (1 without reason)`). Changing an answer, a note or a request after pressing the button takes the Submit back: press it again.
+**Confirm all** is available when every item has an answer, nothing conflicts or lacks a required note, and no item waits to be looked at again. **Sending change requests needs none of that**: one request is enough, and the other items may still be unanswered (the agent revises, shows the round again, and the rest is decided then). A summary line under the button counts what stands (`2 decided · 1 with note · 2 change requests (1 without reason)`). Changing an answer, a note or a request after pressing the button takes the Submit back: press it again.
+
+### Send now, and the lock while the agent revises
+
+A card with a change request has its own button, **Send to the agent now**: it does the same as the button under the progress bar, at once, from the card where you wrote the request.
+
+Once the requests are sent the board is **locked** until the agent presents the round again: the button says *Sent: waiting for the agent to revise*, no option, verdict or request can be changed, and there is no Confirm all. The host keeps the same rule for any board that is still open: while the file says `revision-requested` and was submitted, a save changes nothing (the requests cannot be withdrawn and the round cannot be confirmed under the agent). Presenting the round again (the agent's `deciboard ask`) writes the file as not submitted, which opens the board again. If the agent never comes back, start over with `--fresh`.
 
 **Copy for agent** (inside a change request) puts a ready prompt on the clipboard for an agent that is not waiting: the round and its title, the answers file, the item and its question, what the person answered, the reasons and the note, and the instruction *"Revise ONLY item X. Keep every other item and every item id unchanged. Write the revised round to <round file>, then present it again with `deciboard ask <round file>`. Reply in the language of the round."* If the browser refuses the clipboard, the text is shown, selected, with a message to copy it by hand.
 

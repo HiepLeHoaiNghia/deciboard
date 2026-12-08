@@ -44,13 +44,13 @@ export function sanitizeAnswers(round: Round, answers: unknown): Answers {
 }
 
 /**
- * Whether the person may press the final button: every item has an answer or a change request, nothing conflicts or lacks a required note,
- * and no item waits to be looked at again. Change requests count as done for the item they name; they are a draft until the button is pressed.
+ * Whether the person may press the final button. With a change request standing, yes at once: the request is what goes to the agent, so the
+ * other items need no answer yet (the agent revises, shows the round again, and the rest is decided then). Without one: every item has an
+ * answer, nothing conflicts or lacks a required note, and no item waits to be looked at again.
  */
 export function readyToSubmit(round: Round, answers: Answers, extras: { feedback?: Feedback[]; changed?: Changed[] } = {}): boolean {
-  const asked = new Set((extras.feedback ?? []).map((entry) => entry.item));
-  const open = round.items.some((item) => !answers[item.id] && !asked.has(item.id));
-  return !open && problemsOf(round, answers).length === 0 && (extras.changed?.length ?? 0) === 0;
+  if ((extras.feedback?.length ?? 0) > 0) return true;
+  return !round.items.some((item) => !answers[item.id]) && problemsOf(round, answers).length === 0 && (extras.changed?.length ?? 0) === 0;
 }
 
 export function answersFileOf(
@@ -132,3 +132,9 @@ export function answersOfFile(round: Round, file: unknown): Answers {
 
 /** The person's Submit stands in a file the host wrote: it says `answered` only after Submit (a file from before Submit existed counts as submitted). */
 export const submittedOfFile = (file: unknown): boolean => isRecord(file) && file['status'] === 'answered';
+
+/**
+ * The change requests went to the agent and it has not presented the round again: the file says `revision-requested` and `submitted`. The board
+ * is then locked (no choice, no Confirm all) until the agent presents it again, which writes a new file state.
+ */
+export const sentOfFile = (file: unknown): boolean => isRecord(file) && file['status'] === 'revision-requested' && file['submitted'] !== false;

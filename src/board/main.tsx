@@ -7,7 +7,7 @@ import type { Changed, TrailEntry } from '../core/trail';
 
 import { ShareControl, shareClient } from './share';
 
-import { answersOfFile, changedOfFile, feedbackOfFile, revisedOfFile, submittedOfFile, trailOfFile } from './answers-file';
+import { answersOfFile, changedOfFile, feedbackOfFile, revisedOfFile, sentOfFile, submittedOfFile, trailOfFile } from './answers-file';
 import { eventSourceChanges } from './frame-reload';
 import { messagesFor } from './i18n';
 import { ReviewBoard } from './review-board';
@@ -18,7 +18,7 @@ import './board.css';
 import './host.css';
 
 type Config = { round: string; frame: string; answersFile: string; roundPath?: string; answersPath?: string; mode: 'inject' | 'frame'; watch: boolean; share?: { available: boolean; reason: string } };
-type Start = { answers: Answers; feedback: Feedback[]; revised: string[]; history: TrailEntry[]; changed: Changed[]; submitted: boolean };
+type Start = { answers: Answers; feedback: Feedback[]; revised: string[]; history: TrailEntry[]; changed: Changed[]; submitted: boolean; sent: boolean };
 
 function App({ config, round, initial }: { config: Config; round: Round; initial: Start }) {
   const shareApi = useMemo(() => (config.share ? shareClient() : undefined), [config.share]);
@@ -26,6 +26,8 @@ function App({ config, round, initial }: { config: Config; round: Round; initial
   const [audit, setAudit] = useState({ history: initial.history, changed: initial.changed });
   // The person pressed Submit and the host kept it; any change of an answer takes it back (the host does the same).
   const [submitted, setSubmitted] = useState(initial.submitted);
+  // The change requests were sent: the agent revises, and the board stays locked until it presents the round again.
+  const [sent, setSent] = useState(initial.sent);
   const wantsSubmit = useRef(false);
   // The latest of everything the host keeps in the answers file: a save always sends all of it.
   const latest = useRef<Start>(initial);
@@ -46,6 +48,7 @@ function App({ config, round, initial }: { config: Config; round: Round; initial
           latest.current = { ...latest.current, ...next };
           setAudit(next);
           setSubmitted(submittedOfFile(file));
+          setSent(sentOfFile(file));
         }
       ),
     [client, config.answersFile, round]
@@ -62,6 +65,7 @@ function App({ config, round, initial }: { config: Config; round: Round; initial
       initialRevised={initial.revised}
       submitted={submitted}
       onProbe={(report) => void client.probe(report)}
+      revisionSent={sent}
       onSubmit={() => {
         wantsSubmit.current = true;
         saver.save(latest.current.answers);
@@ -103,7 +107,7 @@ async function start() {
       get('/__rb/round'),
       answersClient().read()
     ])) as [Config, Round, unknown];
-    const initial = { answers: answersOfFile(round, file), feedback: feedbackOfFile(round, file), revised: revisedOfFile(round, file), history: trailOfFile(round, file), changed: changedOfFile(round, file), submitted: submittedOfFile(file) };
+    const initial = { answers: answersOfFile(round, file), feedback: feedbackOfFile(round, file), revised: revisedOfFile(round, file), history: trailOfFile(round, file), changed: changedOfFile(round, file), submitted: submittedOfFile(file), sent: sentOfFile(file) };
     createRoot(root).render(<App config={config} round={round} initial={initial} />);
   } catch (error) {
     root.className = 'rb-fallback';

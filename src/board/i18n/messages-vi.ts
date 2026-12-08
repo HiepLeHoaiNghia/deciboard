@@ -153,6 +153,10 @@ export const vi: Messages = {
   submitSummary: (decided, notes, changes, noReason) =>
     `${decided} đã chốt · ${notes} có ghi chú · ${changes} yêu cầu đổi${noReason > 0 ? ` (${noReason} chưa nêu lý do)` : ''}`,
   submitSentChange: 'Đã gửi. Agent chỉ sửa các mục bạn đã đánh dấu rồi trình bày lại. Chưa build gì cả.',
+  sendNow: 'Gửi cho agent ngay',
+  sendNowHint: 'Agent sẽ sửa các mục bạn yêu cầu đổi rồi trình bày lại vòng này. Các mục còn lại chưa cần trả lời. Chưa build gì cả.',
+  submitWaiting: 'Đã gửi: đang chờ agent sửa',
+  sentLocked: 'Đã gửi cho agent. Chưa đổi hay xác nhận được gì cho tới khi agent trình bày lại bản đã sửa.',
   shareButton: '🔗 Chia sẻ',
   shareTitle: 'Chia sẻ vòng này',
   shareWaiting: (count) => `${count} đang chờ`,
