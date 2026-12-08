@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import type { Messages } from './messages-en';
 
 /** The words an agent must be able to read stay as they are in the text copied for it: the paths, the item ids and the command. */
@@ -65,15 +66,20 @@ export const vi: Messages = {
   partDiagram: 'sơ đồ',
   keepAnswer: 'Giữ đáp án của tôi',
 
-  needsRevision: (reasons, note) => `Cần sửa: ${reasons}${note ? ` · ${note}` : ''}`,
-  noReason: 'chưa nêu lý do',
-  withdraw: 'Rút yêu cầu',
+  verdictLabel: (id) => `Nhận định của bạn về ${id}`,
+  verdictDecided: '✓ Đã chốt',
+  verdictNote: '✎ Chốt + ghi chú',
+  verdictChange: '↻ Yêu cầu đổi',
+  noteMustApply: 'Ghi chú cho lúc build (agent phải áp dụng)',
+  changeBlocks: 'Agent sẽ không build mục này cho tới khi nó được sửa',
+  reasonOptional: 'Vì sao? (tùy chọn)',
+  badgeDecided: '✓ Đã chốt',
+  badgeNote: '✓ Đã chốt · ghi chú',
+  badgeChange: (reasons) => `↻ Cần đổi · ${reasons} lý do`,
+  badgeChangeNone: '↻ Cần đổi · chưa nêu lý do',
   revised: 'Đã sửa',
-  askForChange: 'Yêu cầu sửa',
   whyChange: 'Vì sao cần sửa',
-  noteForAgent: 'Ghi chú cho agent (tùy chọn)',
   copyForAgent: 'Sao chép cho agent',
-  requestRevision: 'Yêu cầu sửa lại',
   copiedForAgent: 'Đã sao chép. Dán cho agent của bạn.',
   clipboardRefused: 'Bộ nhớ tạm từ chối: văn bản được chọn ở dưới, hãy sao chép bằng tay.',
   textForAgent: 'Văn bản cho agent',
@@ -138,6 +144,11 @@ export const vi: Messages = {
   submit: 'Gửi quyết định',
   submitHint: 'Chưa gì được gửi cho agent cho tới khi bạn bấm Gửi. Trước đó bạn có thể đổi bất kỳ lựa chọn nào.',
   submitDone: 'Đã gửi. Agent đã nhận quyết định của bạn. Nếu bạn đổi một lựa chọn thì phải gửi lại.',
+  submitConfirm: 'Xác nhận tất cả: agent sẽ build',
+  submitSend: (count) => `Gửi ${count} yêu cầu đổi: agent sẽ KHÔNG build`,
+  submitSummary: (decided, notes, changes, noReason) =>
+    `${decided} đã chốt · ${notes} có ghi chú · ${changes} yêu cầu đổi${noReason > 0 ? ` (${noReason} chưa nêu lý do)` : ''}`,
+  submitSentChange: 'Đã gửi. Agent chỉ sửa các mục bạn đã đánh dấu rồi trình bày lại. Chưa build gì cả.',
   unansweredOnly: 'Chỉ mục chưa trả lời',
   statusUnanswered: 'chưa trả lời',
   statusAnswered: 'đã trả lời',

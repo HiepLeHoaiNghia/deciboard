@@ -171,7 +171,7 @@ try {
   check((await promos()) === 0 && (await title()) !== 'Weekly reports', `choosing the other option takes the promo line and the new text away (${await promos()} promo, "${await title()}")`);
   await page.locator('[data-item="UI-1"]').getByRole('radio', { name: /^Weekly heading/ }).click();
   await page.waitForTimeout(400);
-  await page.getByRole('button', { name: 'Submit decisions' }).click();
+  await page.getByRole('button', { name: /Confirm all|Submit decisions/ }).click(); // living-docs-exempt — e2e script
   for (let i = 0; i < 60 && exited === null; i++) await sleep(100);
   check(exited === 0, `ask exits 0 after Submit (exit ${exited})`);
   const result = out ? JSON.parse(out) : {};

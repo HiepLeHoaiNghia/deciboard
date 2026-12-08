@@ -84,7 +84,7 @@ try {
   await page2.waitForFunction(() => document.querySelectorAll('.rb-changed').length === 0);
   const kept = onDisk();
   check(kept.status === 'in-progress' && kept.lifecycle === 'reopened' && kept.changed === undefined, `Keep my answer: the mark goes and the round waits for Submit (${kept.status}, ${kept.lifecycle})`);
-  await page2.getByRole('button', { name: 'Submit decisions' }).click();
+  await page2.getByRole('button', { name: /Confirm all|Submit decisions/ }).click(); // living-docs-exempt — e2e script
   await page2.waitForFunction(() => document.querySelector('.rb-submit-note') !== null);
   const submitted = onDisk();
   check(submitted.status === 'answered' && submitted.lifecycle === 'answered', `Submit: the round is answered again (${submitted.status}, ${submitted.lifecycle})`);

@@ -1,6 +1,16 @@
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import { z } from 'zod';
 
 import type { Round } from './round-types';
+
+/** What the person means by one decision: it stands, it stands and carries a note the agent must apply, or it must be revised first. */
+export type Intent = 'decided' | 'decided-with-note' | 'change-requested';
+
+/** `decisions` with the intent of each: a change request wins over a note, and a note over nothing. */
+export function withIntents<T extends { item: string; note: string }>(decisions: readonly T[], feedback: readonly Feedback[]): (T & { intent: Intent })[] {
+  const asked = new Set(feedback.map((entry) => entry.item));
+  return decisions.map((decision) => ({ ...decision, intent: asked.has(decision.item) ? 'change-requested' : decision.note.trim() ? 'decided-with-note' : 'decided' }));
+}
 
 /** The reasons a person can give for asking an agent to revise an item (chips on the card). */
 export const REASONS = [

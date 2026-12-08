@@ -1,3 +1,4 @@
+// living-docs-exempt — spec only; docs/revision-requests.md is updated in the same change.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -150,19 +151,19 @@ describe('answering', () => {
   });
 
   const reasonBox = (id: string, name: string) => within(item(id)).getByRole('checkbox', { name });
-  it('B1: Request revision on a card records the request, keeps the answer, and the rail and the card say Needs revision', () => {
+  it('B1: Request change on a card records the request as a draft, keeps the answer, and the rail and the card say change', () => {
     const onFeedback = vi.fn();
     show({ onFeedback });
     choose('O-1', /Wait for me/);
+    fireEvent.click(within(item('O-1')).getByRole('button', { name: /Request change/ }));
     fireEvent.click(reasonBox('O-1', 'Unclear wording'));
-    fireEvent.click(within(item('O-1')).getByRole('button', { name: 'Request revision' }));
     const [feedback, revised] = onFeedback.mock.lastCall as [Feedback[], string[]];
     expect(feedback).toHaveLength(1);
     expect(feedback[0]).toMatchObject({ item: 'O-1', kind: 'revision', reasons: ['Unclear wording'] });
     expect(revised).toEqual([]);
     expect((within(item('O-1')).getByRole('radio', { name: /Wait for me/ }) as HTMLInputElement).checked).toBe(true);
     expect(document.querySelector('[data-id="O-1"]')?.getAttribute('data-status')).toBe('revision');
-    expect(item('O-1').textContent).toContain('Needs revision');
+    expect(item('O-1').textContent).toContain('↻ Change · 1 reason');
     expect(screen.getByText('1 of 17 answered')).toBeTruthy();
   });
 
@@ -175,12 +176,12 @@ describe('answering', () => {
     expect((onFeedback.mock.lastCall as [Feedback[], string[]])[1]).toEqual([]);
   });
 
-  it('B3: a request can be withdrawn, and then the item is an ordinary one again', () => {
+  it('B3: a request can be withdrawn by going back to Decided, and then the item is an ordinary one again', () => {
     const onFeedback = vi.fn();
     show({ onFeedback });
-    fireEvent.click(within(item('O-1')).getByRole('button', { name: 'Request revision' }));
+    fireEvent.click(within(item('O-1')).getByRole('button', { name: /Request change/ }));
     expect(document.querySelector('[data-id="O-1"]')?.getAttribute('data-status')).toBe('revision');
-    fireEvent.click(within(item('O-1')).getByRole('button', { name: 'Withdraw request' }));
+    fireEvent.click(within(item('O-1')).getByRole('button', { name: /Decided$/ }));
     expect((onFeedback.mock.lastCall as [Feedback[], string[]])[0]).toEqual([]);
     expect(document.querySelector('[data-id="O-1"]')?.getAttribute('data-status')).toBe('unanswered');
   });
@@ -212,7 +213,9 @@ describe('answering', () => {
   it('asks for a note when the chosen option needs one, and says so on the field', () => {
     show();
     const c1 = item('C-1');
-    expect(within(c1).getByLabelText(/Note \(optional\)/)).toBeTruthy();
+    expect(within(c1).queryByRole('textbox')).toBeNull();
+    fireEvent.click(within(c1).getByRole('button', { name: /Decided \+ note/ }));
+    expect(within(c1).getByLabelText(/must apply it/)).toBeTruthy();
     choose('C-1', /with a change/);
     const field = within(c1).getByLabelText(/Note \(required for this answer\)/);
     expect(field.getAttribute('aria-required')).toBe('true');

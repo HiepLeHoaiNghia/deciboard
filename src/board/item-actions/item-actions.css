@@ -1,13 +1,3 @@
-.rb-ia {
-  margin: 4px 0 6px;
-}
-
-.rb-ia-flag {
-  margin: 0 0 4px;
-  color: var(--rb-warn);
-  font-weight: 700;
-}
-
 .rb-ia-badge {
   display: inline-block;
   margin: 0 0 4px;
@@ -16,13 +6,6 @@
   border-radius: var(--rb-radius);
   font-size: 0.85em;
   font-weight: 700;
-}
-
-.rb-ia-menu > summary {
-  color: var(--rb-muted);
-  cursor: pointer;
-  font-size: 0.85em;
-  font-weight: 600;
 }
 
 .rb-ia-reasons {
@@ -76,4 +59,81 @@
   min-height: 7em;
   font-family: var(--rb-mono);
   font-size: 0.85em;
+}
+
+/* Verdict bar: what the person means by one decision (see item-actions.tsx). */
+.rb-vd {
+  margin: 8px 0;
+}
+
+.rb-vd-bar {
+  display: flex;
+  margin-bottom: 6px;
+}
+
+.rb-vd-seg {
+  flex: 1;
+  border-radius: 0;
+}
+
+.rb-vd-seg:first-child {
+  border-radius: var(--rb-radius) 0 0 var(--rb-radius);
+}
+
+.rb-vd-seg:last-child {
+  border-radius: 0 var(--rb-radius) var(--rb-radius) 0;
+}
+
+.rb-vd-seg[aria-pressed='true'] {
+  border-color: var(--rb-accent);
+  background: var(--rb-accent);
+  color: var(--rb-accent-text);
+  font-weight: 700;
+}
+
+.rb-vd-box {
+  display: block;
+  padding: 8px 10px;
+  border-left: 4px solid var(--rb-accent);
+  border-radius: 0 var(--rb-radius) var(--rb-radius) 0;
+  background: var(--rb-surface);
+}
+
+.rb-vd-box[data-kind='change'] {
+  border-left-color: var(--rb-warn);
+}
+
+.rb-vd-box textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface);
+  color: var(--rb-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.rb-vd-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--rb-border);
+  border-radius: 999px;
+  font-size: 0.8em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rb-vd-badge[data-kind='decided'],
+.rb-vd-badge[data-kind='note'] {
+  border-color: var(--rb-accent);
+}
+
+.rb-vd-badge[data-kind='change'],
+.rb-vd-badge[data-kind='change-none'] {
+  border-color: var(--rb-warn);
+  color: var(--rb-warn);
 }

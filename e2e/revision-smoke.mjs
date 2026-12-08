@@ -47,19 +47,18 @@ function run(args) {
 const boardOf = (seen) => until(async () => (seen.out + seen.err).match(/Board:\s+(http:\/\/127\.0\.0\.1:\d+\/__rb\/)/)?.[1] ?? null, 'the board address', 10000);
 const card = (page, id) => page.locator(`div[data-item="${id}"]`);
 
-/** The person: answers two items, then asks for a revision of the first. Returns the page and the moment of the click. */
+/** The person: answers two items, asks for a revision of the first (a draft), then presses the final button. Returns the page and the moment of the click. living-docs-exempt — e2e script */
 async function askForRevision(url) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.querySelectorAll('details.rb-section').forEach((d) => (d.open = true)));
-  await card(page, A).locator('label.rb-choice').first().click();
-  await card(page, B).locator('label.rb-choice').first().click();
-  await card(page, A).locator('summary:has-text("Ask for a change")').click();
+  for (const item of await page.locator('div[data-item]').all()) await item.locator('label.rb-choice').first().click(); // every item is answered or sent back before the final button opens; living-docs-exempt — e2e script
+  await card(page, A).locator('button:has-text("Request change")').click();
   await card(page, A).locator('label:has-text("Unclear wording")').click();
   await card(page, A).locator('.rb-ia-note textarea').fill('say which database');
   await page.waitForTimeout(900);
   const clicked = Date.now();
-  await card(page, A).locator('button:has-text("Request revision")').click();
+  await page.getByRole('button', { name: /Send 1 change request/ }).click();
   return { page, clicked };
 }
 
@@ -95,7 +94,7 @@ try {
     check(file.feedback.every((entry) => entry.item === A), `${name}: feedback is for ${A} only`);
     check(answerOf(file, A) === answerOf(before, A) && answerOf(file, A) !== 'undefined', `${name}: the answer to ${A} is kept, byte for byte`);
     check(answerOf(file, B) === answerOf(before, B) && answerOf(file, B) !== 'undefined', `${name}: so is every other answer (${B})`);
-    check((await card(page, A).textContent()).includes('Needs revision: Unclear wording'), `${name}: the card says Needs revision with the reason`);
+    check((await card(page, A).textContent()).includes('↻ Change · 1 reason'), `${name}: the card says Change with the reason count`);
     check((await page.locator(`.rb-ri[data-id="${A}"]`).getAttribute('data-status')) === 'revision', `${name}: and the item rail marks it`);
     await page.close();
   }
@@ -118,7 +117,7 @@ try {
   await revisedPage.evaluate(() => document.querySelectorAll('details.rb-section').forEach((d) => (d.open = true)));
   check(revised.code === null, 'after the item was revised, ask waits as usual');
   const text = await card(revisedPage, A).textContent();
-  check(text.includes('Revised') && !text.includes('Needs revision'), 'the card shows the Revised badge and no longer says Needs revision');
+  check(text.includes('Revised') && !text.includes('↻ Change'), 'the card shows the Revised badge and no longer says Change');
   check((await card(revisedPage, A).locator('input[type=radio]:checked').count()) === 0, 'its old answer is cleared: the person decides again');
   check((await card(revisedPage, B).locator('input[type=radio]:checked').count()) === 1, 'the answer to an item that did not change is kept');
   await revisedPage.close();

@@ -77,7 +77,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.locator('div[data-item="API-1"] label:has-text("GraphQL")').click();
-  await page.getByRole('button', { name: 'Submit decisions' }).click(); // the person decides, then submits (#53)
+  await page.getByRole('button', { name: /Confirm all|Submit decisions/ }).click(); // the person decides, then submits (#53) living-docs-exempt — e2e script
   await page.waitForTimeout(1200);
 
   const result = await pending;
@@ -106,7 +106,7 @@ try {
   const page2 = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page2.goto(freshUrl, { waitUntil: 'networkidle' });
   await page2.locator('div[data-item="API-1"] label:has-text("REST")').click();
-  await page2.getByRole('button', { name: 'Submit decisions' }).click();
+  await page2.getByRole('button', { name: /Confirm all|Submit decisions/ }).click();
   await page2.waitForTimeout(1200);
   const freshBody = JSON.parse((await fresh).content[0].text);
   check(freshBody.decisions?.[0]?.answer === 'rest' && /answers\.\d{8}T\d{6}Z\.json$/.test(freshBody.keptAs ?? ''), 'J1: fresh returns the new answer (rest) and names the kept file');

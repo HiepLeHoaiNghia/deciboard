@@ -1,4 +1,5 @@
-import { type AnswersFile, answersFileOf, sanitizeAnswers } from '../board/answers-file';
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
+import { type AnswersFile, answersFileOf, readyToSubmit, sanitizeAnswers } from '../board/answers-file';
 import { sanitizeFeedback, sanitizeRevised } from '../core/feedback';
 import type { Answers, Round } from '../core/round-types';
 import { type Changed, trailEntries, type TrailEntry } from '../core/trail';
@@ -73,10 +74,13 @@ export async function fileForSave(
   const history = [...(existing.history ?? []), ...trail];
   const fingerprints = Object.fromEntries(round.items.filter((item) => answers[item.id]).map((item) => [item.id, partHashesOf(item)]));
   const before = answersOfSavedFile(existing);
-  const sameAnswers = round.items.every((item) => before[item.id]?.answer === answers[item.id]?.answer && (before[item.id]?.note ?? '') === (answers[item.id]?.note ?? ''));
+  const asked = (list: readonly { item: string; reasons: string[]; note: string }[]) => JSON.stringify(list.map((entry) => [entry.item, entry.reasons, entry.note]));
+  const sameAnswers =
+    asked(feedback) === asked(existing.feedback ?? []) &&
+    round.items.every((item) => before[item.id]?.answer === answers[item.id]?.answer && (before[item.id]?.note ?? '') === (answers[item.id]?.note ?? ''));
   const extras = { feedback, revised, history, changed, fingerprints };
-  // Complete: every item answered, nothing in conflict, no request or changed mark pending. Only a complete round can be submitted.
-  const complete = answersFileOf(round, answers, updatedAt, { ...extras, submitted: true }).status === 'answered';
+  // Complete: every item answered or asked to be revised, nothing in conflict, no changed mark pending. Only a complete round can be submitted.
+  const complete = readyToSubmit(round, answers, { feedback, changed });
   // Submit counts only when asked for in this save. Changing an answer takes it back (the person looks again and submits again); a save that
   // changes no answer (a note on a request, "Keep my answer") leaves it as it was.
   const submitted = complete && (body.submit === true || (sameAnswers && existing.submitted !== false));

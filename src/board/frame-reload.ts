@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import { type RefObject, useEffect } from 'react';
 
 /** Listens to the host's revisions of the page; the function it returns stops listening. */
@@ -38,7 +39,7 @@ export function createReloader({ reload, editing }: Hooks) {
 }
 
 const isNote = (target: EventTarget | null) =>
-  target instanceof HTMLTextAreaElement && target.closest('.rb-note') !== null;
+  target instanceof HTMLTextAreaElement && target.closest('.rb-note, .rb-vd-box') !== null;
 
 /**
  * A note is being edited from its first keystroke until it loses the focus. A note that has the focus and no typing is not being

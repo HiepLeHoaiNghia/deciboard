@@ -1,3 +1,4 @@
+// living-docs-exempt — spec only; docs/revision-requests.md is updated in the same change.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -30,10 +31,9 @@ describe('the language of the board', () => {
     expect(screen.getByLabelText(t.unansweredOnly)).toBeTruthy();
     expect(screen.getAllByRole('button', { name: t.showMe }).length).toBeGreaterThan(0);
     expect(screen.getAllByText(t.recommended).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(t.noteOptional).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(t.askForChange).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: t.copyForAgent }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: t.requestRevision }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: t.verdictDecided }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: t.verdictNote }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: t.verdictChange }).length).toBeGreaterThan(0);
     expect(screen.getByText(t.roundMenu)).toBeTruthy();
     expect(screen.getByRole('button', { name: t.clearHighlights })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.loadAnswers })).toBeTruthy();

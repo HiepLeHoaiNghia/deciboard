@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import type { Ref } from 'react';
 
 import { problemsOf } from '../../core/answers';
@@ -6,8 +7,9 @@ import type { Round } from '../../core/round-types';
 import type { ReviewStore, Snapshot } from '../../core/store';
 import type { Changed, TrailEntry } from '../../core/trail';
 
+import { readyToSubmit } from '../answers-file';
 import { ExportPanel } from '../export-panel';
-import { ItemActions } from '../item-actions';
+import { ItemVerdict, VerdictBadge } from '../item-actions';
 import { ItemCard } from '../item-card';
 import { useMessages } from '../i18n';
 import { type FontSize, type Preset, PRESETS } from '../layout';
@@ -17,6 +19,7 @@ import { conflictsOf, EXPORT, problemLine, type Section } from '../sections';
 import { Icon, ICONS } from '../shared';
 import type { Requests } from '../use-feedback';
 import { metaLine } from './meta-line';
+import { tallyOf } from './verdict-state';
 
 export type SaveStatus = { state: 'idle' | 'saving' | 'saved' | 'failed'; text: string };
 
@@ -68,8 +71,9 @@ export function Sidebar(props: Props) {
   const problems = problemsOf(round, answers);
   const conflicts = conflictsOf(round, answers);
   const blocked = problemLine(problems, m);
-  // Submit needs a round that is complete: every item decided, nothing in conflict, no request to revise and no changed item still waiting.
-  const canSubmit = progress.answered === progress.total && problems.length === 0 && (props.changed?.length ?? 0) === 0 && (props.requests?.list.length ?? 0) === 0;
+  // The final button needs every item answered or asked to be revised, nothing in conflict and no changed item still waiting. A request to revise is a draft until it is pressed.
+  const canSubmit = readyToSubmit(round, answers, { feedback: props.requests?.list, changed: props.changed });
+  const tally = tallyOf(round, answers, props.requests?.list ?? []);
   const sectionOf = (id: string) => sections.find((section) => section.id === id);
 
   const head = (id: string) => {
@@ -138,12 +142,12 @@ export function Sidebar(props: Props) {
               // The button sits in the progress row so it costs the first card no height; what it does is its tooltip, and the help line below says it in full.
               <button
                 type='button'
-                className='rb-btn rb-submit-btn'
+                className={`rb-btn rb-submit-btn${tally.changes > 0 ? ' rb-btn--solid' : ''}`}
                 title={m.submitHint}
                 disabled={!canSubmit || props.submit.submitted}
                 onClick={props.submit.onSubmit}
               >
-                {m.submit}
+                {tally.changes > 0 ? m.submitSend(tally.changes) : props.requests ? m.submitConfirm : m.submit}
               </button>
             ) : null}
           </div>
@@ -152,9 +156,14 @@ export function Sidebar(props: Props) {
               {blocked}
             </p>
           ) : null}
+          {props.requests && tally.changes + tally.decided + tally.notes > 0 ? (
+            <p className='rb-howto rb-vd-summary' role='status'>
+              {m.submitSummary(tally.decided, tally.notes, tally.changes, tally.noReason)}
+            </p>
+          ) : null}
           {props.submit && (props.submit.submitted || props.helpOpen) ? (
             <p className='rb-howto rb-submit-note' role='status' data-submitted={props.submit.submitted ? 'true' : undefined}>
-              {props.submit.submitted ? m.submitDone : m.submitHint}
+              {props.submit.submitted ? (tally.changes > 0 ? m.submitSentChange : m.submitDone) : m.submitHint}
             </p>
           ) : null}
           {saveStatus && saveStatus.state !== 'idle' ? (
@@ -196,15 +205,19 @@ export function Sidebar(props: Props) {
                     onAnswer={(value) => store.answer(item.id, value)}
                     onToggleHighlight={() => store.toggleHighlight(item.id)}
                     onNote={(text) => store.note(item.id, text)}
-                    actions={
+                    badge={
+                      props.requests ? <VerdictBadge answer={answers[item.id]} feedback={props.requests.list.find((entry) => entry.item === item.id)} /> : undefined
+                    }
+                    verdict={
                       props.requests ? (
-                        <ItemActions
+                        <ItemVerdict
                           round={round}
                           item={item}
                           answer={answers[item.id]}
                           feedback={props.requests.list.find((entry) => entry.item === item.id)}
                           revised={props.requests.revised.includes(item.id)}
                           paths={props.requests.paths}
+                          onNote={(text) => store.note(item.id, text)}
                           onRequestRevision={(reasons, note) => props.requests?.onRequest(item.id, reasons, note)}
                           onWithdraw={() => props.requests?.onWithdraw(item.id)}
                         />

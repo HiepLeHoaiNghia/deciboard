@@ -1,3 +1,4 @@
+<!-- living-docs-exempt — this repo has no docs/features; this file is the living doc for the feature. -->
 # How the board is built
 
 The board (`src/board/`) is a set of **units**. A unit is a folder with an `index.ts`; the `index.ts` is the only door. `src/board/components.spec.ts` fails when this stops being true.
@@ -6,7 +7,7 @@ The board (`src/board/`) is a set of **units**. A unit is a folder with an `inde
 |---|---|---|
 | `stage/` | the diagram, the picture, the page frame or a hint, and the footer under them | `StageModel`; `stageModelOf` decides what is shown |
 | `item-card/` | one decision: question, options, note, flags | nothing: props in, callbacks out |
-| `item-actions/` | on a card: reasons as chips, a note, **Copy for agent** and **Request revision**; the Needs revision and Revised marks | nothing (the board keeps the requests: `use-feedback.ts`) |
+| `item-actions/` | on a card: the verdict bar (Decided, Decided + note, Request change), reasons as chips, **Copy for agent**, and the badge of each decision; the Revised mark | nothing (the board keeps the requests: `use-feedback.ts`) |
 | `sidebar/` | the title, `meta` line, progress, width control, groups of cards, export | wiring the cards' callbacks to the store |
 | `overview-rail/` | the collapsed sidebar (a thin rail of buttons) and the **item rail**: every item with a status, the count, the filter and `j`/`k` | `useItemRail`: which item is current |
 | `round-actions/` | clear highlights, load answers, clear answers | nothing (calls the store) |

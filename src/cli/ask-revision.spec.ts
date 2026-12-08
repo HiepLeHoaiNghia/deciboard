@@ -1,3 +1,4 @@
+// living-docs-exempt — spec only; docs/revision-requests.md is updated in the same change.
 // @vitest-environment node
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -59,10 +60,17 @@ describe.each([
   const answer = { 'API-1': { answer: 'rest', note: '', timestamp: at } };
   const jsonOf = (text: string) => JSON.parse(text.slice(text.indexOf('{\n  "status"')));
 
-  it(`W3: ${name} returns the request as soon as the person makes it: status revision-requested, the feedback, the answer kept, exit code 6`, async () => {
+  it(`W3: ${name} holds a request until the final button, then returns status revision-requested with the feedback, the answer kept (intent change-requested), exit code 6`, async () => {
     const o = env();
-    const pending = run(argvOf(roundPath), o.io);
+    let released = false;
+    const pending = run(argvOf(roundPath), o.io).then((result) => {
+      released = true;
+      return result;
+    });
     await post({ answers: answer, feedback: [ask] });
+    await new Promise((done) => setTimeout(done, 1_500));
+    expect(released).toBe(false);
+    await post({ answers: answer, feedback: [ask], submit: true });
     const started = Date.now();
     const result = await pending;
     expect(Date.now() - started).toBeLessThan(2_000);
@@ -71,7 +79,7 @@ describe.each([
     expect(body.status).toBe('revision-requested');
     expect(body.feedback).toHaveLength(1);
     expect(body.feedback[0]).toMatchObject({ item: 'API-1', reasons: ['Unclear wording'], note: 'say which database' });
-    expect(body.decisions.map((d: { answer: string }) => d.answer)).toEqual(['rest']);
+    expect(body.decisions.map((d: { answer: string; intent: string }) => [d.answer, d.intent])).toEqual([['rest', 'change-requested']]);
   });
 
   it(`W5: after the item was revised, ${name} waits as usual, the file says revised, and the answer ends the wait with exit code 0`, async () => {

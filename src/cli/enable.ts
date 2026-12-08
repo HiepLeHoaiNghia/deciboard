@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -10,7 +11,7 @@ export const START_MARKER = '<!-- [deciboard-managed-rule: start] -->';
 export const END_MARKER = '<!-- [deciboard-managed-rule: end] -->';
 
 export const REVISION_RULE_TEXT =
-  'If the result says `status: "revision-requested"` (`ask` also ends with exit code 6), the person has not answered: they asked for the items named in `feedback` to be revised. Revise only the items named there, in the round file (keep every other item and every item id), then present it again. Do not implement anything that depends on those decisions yet.';
+  'Every decision in the result has an `intent`. `decided`: build on it. `decided-with-note`: build on it AND apply its `note` (the note is binding, not advice). `change-requested`: the person wants it revised first. If the result says `status: "revision-requested"` (`ask` also ends with exit code 6), the person pressed the final button with change requests standing and has not confirmed the round: BUILD NOTHING, not even the items that are `decided`. Revise only the items named in `feedback` (each has `reasons` and a `note`, either may be empty), in the round file (keep every other item and every item id), then present it again. Only `status: "answered"` means build.';
 export const DIAGRAM_RULE_TEXT =
   'For an architecture or database decision give EVERY option its own `diagram` (the picture after choosing it); the item `diagram` is the shared or current picture. The board then offers Compare options, which marks what differs between two options (`+` only in B, `-` only in A, `~` changed). Example: option "winston" adds a Transport node that option "pino" lacks, so Compare shows `+ Transport`. `npx deciboard example architecture` shows it. Keep labels short: an option label up to 70 characters, an edge label up to 30 (`query with full fields`, not a sentence).';
 export const UI_RULE_TEXT =

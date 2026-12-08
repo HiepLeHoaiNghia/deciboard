@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import { type ReactNode, useState } from 'react';
 
 import type { Answer, Item as ItemData, Round } from '../../core/round-types';
@@ -37,6 +38,10 @@ type Props = {
   changed?: Part[];
   /** The person keeps the answer given before the item changed. */
   onKeep?: () => void;
+  /** What the person means by this decision (a note, a request to revise), drawn by the unit that owns it. When given it takes the place of the note box. */
+  verdict?: ReactNode;
+  /** The state of the decision in words, next to the question (decided, note, change requested). */
+  badge?: ReactNode;
 };
 
 const PART_WORD = { question: 'partQuestion', options: 'partOptions', diagram: 'partDiagram' } as const;
@@ -44,7 +49,7 @@ const PART_WORD = { question: 'partQuestion', options: 'partOptions', diagram: '
 const utc = (at: string) => `${at.slice(0, 16).replace('T', ' ')} UTC`;
 
 /** One item: the question, Show me with where it applies, the options (the recommended one tagged) and "no preference", the example, the notes. */
-export function ItemCard({ round, item, answer, highlighted, shown, current, conflictsWith, missed, notFound, onShow, onAnswer, onToggleHighlight, onNote, actions, trail = [], changed = [], onKeep }: Props) {
+export function ItemCard({ round, item, answer, highlighted, shown, current, conflictsWith, missed, notFound, onShow, onAnswer, onToggleHighlight, onNote, actions, trail = [], changed = [], onKeep, verdict, badge }: Props) {
   const m = useMessages();
   const name = `rb-${round.id}-${item.id}`;
   const needsNote = item.options.some((option) => option.needsNote && option.value === answer?.answer);
@@ -69,6 +74,7 @@ export function ItemCard({ round, item, answer, highlighted, shown, current, con
       <div className='rb-q'>
         <b className='rb-id'>{item.id}</b>
         <span id={`${name}-q`}>{item.question}</span>
+        {badge}
       </div>
       {summary.text ? (
         <div className='rb-sumrow'>
@@ -159,17 +165,19 @@ export function ItemCard({ round, item, answer, highlighted, shown, current, con
           <span>{m.highlightWhere(item.highlight.label)}</span>
         </label>
       ) : null}
-      <label className='rb-note'>
-        <span>{needsNote ? m.noteRequired : m.noteOptional}</span>
-        <textarea
-          rows={2}
-          value={answer?.note ?? ''}
-          placeholder={m.notePlaceholder}
-          aria-required={needsNote}
-          aria-invalid={noteMissing}
-          onChange={(event) => onNote(event.currentTarget.value)}
-        />
-      </label>
+      {verdict ?? (
+        <label className='rb-note'>
+          <span>{needsNote ? m.noteRequired : m.noteOptional}</span>
+          <textarea
+            rows={2}
+            value={answer?.note ?? ''}
+            placeholder={m.notePlaceholder}
+            aria-required={needsNote}
+            aria-invalid={noteMissing}
+            onChange={(event) => onNote(event.currentTarget.value)}
+          />
+        </label>
+      )}
     </div>
   );
 }

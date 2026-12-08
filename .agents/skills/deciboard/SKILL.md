@@ -82,7 +82,7 @@ Architecture and database decisions keep their diagram. `ask` warns `[no-target]
 - 3 timed out: the decisions made so far are in the JSON.
 - 4 the round is already answered, or a request to revise nothing has acted on. Ask the person in one short sentence: keep the old answers (`--reuse`) or ask again (`--fresh`, which keeps the old file under a new name). Never assume.
 - 5 another `ask` is already waiting on this round.
-- 6 the person asked for an item to be revised (`status: "revision-requested"`): change only that item, keep every other item and item id, and present the round again.
+- 6 the person sent change requests (`status: "revision-requested"`): build NOTHING yet, even for items marked `decided`. Change only the items in `feedback` (reasons and note may be empty), keep every other item and item id, and present the round again. Each decision has an `intent`: `decided` (build on it), `decided-with-note` (build on it and apply its `note`, which is binding), `change-requested`.
 
 ```sh
 npx deciboard ask round.json --reuse

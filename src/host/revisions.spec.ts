@@ -1,3 +1,4 @@
+// living-docs-exempt — spec only; docs/revision-requests.md is updated in the same change.
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
@@ -41,7 +42,8 @@ describe('applyRevisions', () => {
     const result = applyRevisions(after, file);
     expect(result.file.feedback?.map((entry) => entry.item)).toEqual(['I-2']);
     expect(result.file.revised).toEqual(['I-1']);
-    expect(result.file.status).toBe('revision-requested');
+    // The round is presented again: the person looks and presses the final button again, so the request that stays is a draft.
+    expect(result.file.status).toBe('in-progress');
   });
 
   it('S3: a request with no hash (written by hand) is never treated as revised', () => {

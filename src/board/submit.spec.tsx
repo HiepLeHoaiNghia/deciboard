@@ -1,3 +1,4 @@
+// living-docs-exempt — spec only; docs/revision-requests.md is updated in the same change.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,11 +22,11 @@ beforeEach(() => {
   Object.defineProperty(window, 'innerWidth', { value: 1440, configurable: true });
 });
 
-describe('the Submit button (#53)', () => {
+describe('the final button (#53)', () => {
   it('B1: it is disabled until every item is decided, and pressing it calls onSubmit once', () => {
     const onSubmit = vi.fn();
     show({ onSubmit });
-    const button = screen.getByRole('button', { name: 'Submit decisions' }) as HTMLButtonElement;
+    const button = screen.getByRole('button', { name: /Confirm all/ }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     choose('I-1', 'A');
     expect(button.disabled).toBe(true);
@@ -37,10 +38,23 @@ describe('the Submit button (#53)', () => {
 
   it('B2: after the host kept the Submit the button is off and the board says so; with no onSubmit there is no button', () => {
     const { unmount } = show({ onSubmit: vi.fn(), submitted: true, initialAnswers: { 'I-1': { answer: 'a', note: '', timestamp: '' }, 'I-2': { answer: 'b', note: '', timestamp: '' } } });
-    expect((screen.getByRole('button', { name: 'Submit decisions' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: /Confirm all/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Submitted\. The agent has your decisions/)).toBeTruthy();
     unmount();
     show();
-    expect(screen.queryByRole('button', { name: 'Submit decisions' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Confirm all/ })).toBeNull();
+  });
+
+  it('B3: a request to revise stands for an item with no answer; the button then says it sends change requests and the agent will NOT build', () => {
+    const onSubmit = vi.fn();
+    show({ onSubmit });
+    choose('I-1', 'A');
+    const card = document.querySelector('[data-item="I-2"]') as HTMLElement;
+    fireEvent.click(within(card).getByRole('button', { name: /Request change/ }));
+    const button = screen.getByRole('button', { name: /Send 1 change request: the agent will NOT build/ }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    expect(screen.getByText(/1 decided · 0 with note · 1 change request \(1 without reason\)/)).toBeTruthy();
+    fireEvent.click(button);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

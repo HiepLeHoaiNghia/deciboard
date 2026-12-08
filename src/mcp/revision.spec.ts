@@ -1,3 +1,4 @@
+// living-docs-exempt — spec only; docs/revision-requests.md is updated in the same change.
 // @vitest-environment node
 import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -52,7 +53,7 @@ describe('the MCP tool and a revision request', () => {
     await fetch(`http://127.0.0.1:${port}/__rb/answers`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', origin: `http://127.0.0.1:${port}` },
-      body: JSON.stringify({ answers: { 'API-1': { answer: 'rest', note: '', timestamp: at } }, feedback: [ask] })
+      body: JSON.stringify({ answers: { 'API-1': { answer: 'rest', note: '', timestamp: at } }, feedback: [ask], submit: true })
     });
     const started = Date.now();
     const result = await pending;

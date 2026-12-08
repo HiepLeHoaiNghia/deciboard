@@ -80,12 +80,12 @@ Give each option its own diagram (`flow` or `er`) and click **Compare options** 
 
 ### 3. Conflict Guards, Revision Requests & Audit Trail
 
-When two choices contradict each other, Deciboard blocks **Submit decisions** until the conflict is resolved. When none of the options fit, click **Ask for a change** to send structured revision feedback straight back to the waiting agent:
+When two choices contradict each other, Deciboard blocks the final button until the conflict is resolved. When a decision needs a note or a change, use the verdict bar on its card; change requests are held as drafts and go back to the agent only when you press the final button:
 
-![Conflict guard blocking Submit alongside the Ask for a change revision drawer in Deciboard](https://raw.githubusercontent.com/HiepLeHoaiNghia/deciboard/main/docs/assets/demo-conflict-revision.png)
+![Conflict guard blocking Submit alongside the per-decision verdict bar in Deciboard](https://raw.githubusercontent.com/HiepLeHoaiNghia/deciboard/main/docs/assets/demo-conflict-revision.png)
 
 - **Conflict detection** highlights both conflicting items in red and keeps Submit disabled until fixed.
-- **Request revision** returns `status: "revision-requested"` (exit code `6`) with reason chips and your note so the agent revises only the flagged item(s) and re-presents the board.
+- **Per-decision verdict**: every card has `✓ Decided`, `✎ Decided + note` (a note the agent must apply) and `↻ Request change` (reasons optional). A change request is a draft until you press the final button, which then reads `Send N change requests: the agent will NOT build`; with none it reads `Confirm all: the agent will build`. The result tags each decision with an `intent`; `status: "revision-requested"` (exit code `6`) means build nothing and revise only the flagged items.
 - **Draft auto-save & audit trail** records every change in `<round>.answers.json`, viewable across projects via `deciboard hub`, `deciboard history`, `deciboard export` (Markdown / HTML), and `deciboard share`.
 
 ---

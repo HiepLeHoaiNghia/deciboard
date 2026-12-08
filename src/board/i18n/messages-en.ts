@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 /**
  * What the board says, in English. A message that needs a value is a function of it. Text that comes from the round (titles, questions,
  * options), from the page under review or from the host (the reason a save failed) is not here: it is shown as it came.
@@ -61,15 +62,20 @@ export const en = {
   keepAnswer: 'Keep my answer',
 
   // Asking for a change
-  needsRevision: (reasons: string, note: string) => `Needs revision: ${reasons}${note ? ` · ${note}` : ''}`,
-  noReason: 'no reason given',
-  withdraw: 'Withdraw request',
+  verdictLabel: (id: string) => `Your verdict on ${id}`,
+  verdictDecided: '✓ Decided',
+  verdictNote: '✎ Decided + note',
+  verdictChange: '↻ Request change',
+  noteMustApply: 'Note for the build (the agent must apply it)',
+  changeBlocks: 'The agent will not build this item until it is revised',
+  reasonOptional: 'Why? (optional)',
+  badgeDecided: '✓ Decided',
+  badgeNote: '✓ Decided · note',
+  badgeChange: (reasons: number) => `↻ Change · ${reasons} ${reasons === 1 ? 'reason' : 'reasons'}`,
+  badgeChangeNone: '↻ Change · no reason',
   revised: 'Revised',
-  askForChange: 'Ask for a change',
   whyChange: 'Why it needs a change',
-  noteForAgent: 'Note for the agent (optional)',
   copyForAgent: 'Copy for agent',
-  requestRevision: 'Request revision',
   copiedForAgent: 'Copied. Paste it to your agent.',
   clipboardRefused: 'The clipboard was refused: the text is selected below, copy it by hand.',
   textForAgent: 'Text for the agent',
@@ -140,6 +146,11 @@ export const en = {
   submit: 'Submit decisions',
   submitHint: 'Nothing goes to the agent until you press Submit. Until then you can change any choice.',
   submitDone: 'Submitted. The agent has your decisions. If you change a choice you submit again.',
+  submitConfirm: 'Confirm all: the agent will build',
+  submitSend: (count: number) => `Send ${count} change ${count === 1 ? 'request' : 'requests'}: the agent will NOT build`,
+  submitSummary: (decided: number, notes: number, changes: number, noReason: number) =>
+    `${decided} decided · ${notes} with note · ${changes} change ${changes === 1 ? 'request' : 'requests'}${noReason > 0 ? ` (${noReason} without reason)` : ''}`,
+  submitSentChange: 'Sent. The agent revises only the items you marked, then shows the round again. Nothing is built yet.',
   unansweredOnly: 'Unanswered only',
   statusUnanswered: 'not answered',
   statusAnswered: 'answered',

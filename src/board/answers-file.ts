@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import { z } from 'zod';
 
 import { labelOf, problemsOf } from '../core/answers';
@@ -42,6 +43,16 @@ export function sanitizeAnswers(round: Round, answers: unknown): Answers {
   return loadAnswers(round, { getItem: () => JSON.stringify(answers) }, '');
 }
 
+/**
+ * Whether the person may press the final button: every item has an answer or a change request, nothing conflicts or lacks a required note,
+ * and no item waits to be looked at again. Change requests count as done for the item they name; they are a draft until the button is pressed.
+ */
+export function readyToSubmit(round: Round, answers: Answers, extras: { feedback?: Feedback[]; changed?: Changed[] } = {}): boolean {
+  const asked = new Set((extras.feedback ?? []).map((entry) => entry.item));
+  const open = round.items.some((item) => !answers[item.id] && !asked.has(item.id));
+  return !open && problemsOf(round, answers).length === 0 && (extras.changed?.length ?? 0) === 0;
+}
+
 export function answersFileOf(
   round: Round,
   answers: Answers,
@@ -52,12 +63,14 @@ export function answersFileOf(
   const unanswered = round.items.filter((item) => !answers[item.id]).map((item) => item.id);
   const problems = problemsOf(round, answers).map((problem) => problem.message);
   const submitted = extras.submitted ?? true;
-  const status: AnswersFile['status'] =
-    (extras.feedback?.length ?? 0) > 0
+  const hasRequests = (extras.feedback?.length ?? 0) > 0;
+  const status: AnswersFile['status'] = hasRequests
+    ? submitted
       ? 'revision-requested'
-      : unanswered.length === 0 && problems.length === 0 && (extras.changed?.length ?? 0) === 0 && submitted
-        ? 'answered'
-        : 'in-progress';
+      : 'in-progress'
+    : unanswered.length === 0 && problems.length === 0 && (extras.changed?.length ?? 0) === 0 && submitted
+      ? 'answered'
+      : 'in-progress';
   return {
     round: round.id,
     status,

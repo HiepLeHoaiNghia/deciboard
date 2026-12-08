@@ -57,11 +57,12 @@ async function choose(url, label, note) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(url, { waitUntil: 'networkidle' });
   if (note !== undefined) {
-    await page.locator('div[data-item="API-1"] .rb-note textarea').fill(note);
+    await page.locator('div[data-item="API-1"]').getByRole('button', { name: /Decided \+ note/ }).click(); // living-docs-exempt — e2e script
+    await page.locator('div[data-item="API-1"] .rb-vd-box textarea').fill(note);
     await page.waitForTimeout(400);
   }
   await page.locator(`div[data-item="API-1"] label:has-text("${label}")`).click();
-  await page.getByRole('button', { name: 'Submit decisions' }).click(); // the person decides, then submits (#53)
+  await page.getByRole('button', { name: /Confirm all|Submit decisions/ }).click(); // the person decides, then submits (#53) living-docs-exempt — e2e script
   await page.waitForTimeout(1000);
   await page.close();
 }

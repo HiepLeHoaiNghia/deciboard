@@ -1,3 +1,4 @@
+// living-docs-exempt — spec only; docs/revision-requests.md is updated in the same change.
 import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -86,6 +87,7 @@ describe('the frame reloads when the host says the page changed', () => {
     const { location } = counted();
     const first = round.items[0];
     fireEvent.click(within(item(first.id)).getAllByRole('radio')[0]);
+    fireEvent.click(within(item(first.id)).getByRole('button', { name: /Decided \+ note/ }));
     const note = within(item(first.id)).getByPlaceholderText('Anything the agent should know') as HTMLTextAreaElement;
     fireEvent.change(note, { target: { value: 'keep this' } });
     const writes = saved.length;
@@ -115,6 +117,7 @@ describe('the frame reloads when the host says the page changed', () => {
 
 describe('a note being typed is not interrupted', () => {
   const type = (value: string) => {
+    fireEvent.click(within(item(round.items[0].id)).getByRole('button', { name: /Decided \+ note/ }));
     const field = within(item(round.items[0].id)).getByPlaceholderText('Anything the agent should know');
     field.focus();
     fireEvent.input(field, { target: { value } });
@@ -139,6 +142,7 @@ describe('a note being typed is not interrupted', () => {
     show(host.changes);
     const { location } = counted();
     host.say(0);
+    fireEvent.click(within(item(round.items[0].id)).getByRole('button', { name: /Decided \+ note/ }));
     within(item(round.items[0].id)).getByPlaceholderText('Anything the agent should know').focus();
     host.say(1);
     expect(location.reload).toHaveBeenCalledTimes(1);

@@ -75,7 +75,7 @@ try {
   await page.locator('details.rb-section').evaluateAll((sections) => sections.forEach((section) => (section.open = true)));
   // The person chooses the option that works, and never looks at the one with the wrong selector.
   await page.locator('[data-item="UI-1"]').getByRole('radio', { name: /^Log in/ }).click();
-  await page.getByRole('button', { name: 'Submit decisions' }).click();
+  await page.getByRole('button', { name: /Confirm all|Submit decisions/ }).click(); // living-docs-exempt — e2e script
   for (let i = 0; i < 60 && exited === null; i++) await sleep(100);
   check(exited === 0, `ask exits 0 after Submit (exit ${exited})`);
   const result = out ? JSON.parse(out) : {};

@@ -38,7 +38,7 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
   await page.goto(boardUrl, { waitUntil: 'networkidle' });
   await page.locator('details.rb-section').evaluateAll((sections) => sections.forEach((section) => (section.open = true)));
-  const submit = page.getByRole('button', { name: 'Submit decisions' });
+  const submit = page.getByRole('button', { name: /Confirm all|Submit decisions/ }); // living-docs-exempt — e2e script
   check(await submit.isDisabled(), 'Submit is disabled while an item has no choice');
   await page.getByRole('radio').first().click();
   await sleep(1800);

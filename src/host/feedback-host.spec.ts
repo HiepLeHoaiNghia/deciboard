@@ -1,3 +1,4 @@
+// living-docs-exempt — spec only; docs/revision-requests.md is updated in the same change.
 // @vitest-environment node
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -43,16 +44,30 @@ describe('the host and revision requests', () => {
   const ask = { item: 'API-1', kind: 'revision', reasons: ['Unclear wording'], note: 'say which database', timestamp: at };
   const answer = { 'API-1': { answer: 'rest', note: '', timestamp: at } };
 
-  it('S1: a request is written to the file with the hash of the item as it is now, the status says so, and the answer is kept', async () => {
+  it('S1: a request stays a draft with the hash of the item as it is now; the final button makes it revision-requested, and the answer is kept', async () => {
     const round = await loadRound(roundPath);
     const host = await open();
     expect((await post(host, { answers: answer, feedback: [ask] })).status).toBe(200);
+    expect(diskFile().status).toBe('in-progress');
+    expect((await post(host, { answers: answer, feedback: [ask], submit: true })).status).toBe(200);
     const file = diskFile();
     expect(file.status).toBe('revision-requested');
     expect(file.feedback).toEqual([{ ...ask, itemHash: itemHashOf(round.items[0]) }]);
     expect(file.answers.map((entry: { item: string; answer: string }) => [entry.item, entry.answer])).toEqual([['API-1', 'rest']]);
     const served = (await (await fetch(`${host.url}answers`)).json()) as { status: string };
     expect(served.status).toBe('revision-requested');
+  });
+
+  it('S1b: a request can stand for an item with no answer; adding or taking back a request takes the Submit back', async () => {
+    const host = await open();
+    await post(host, { answers: {}, feedback: [ask], submit: true });
+    expect(diskFile().status).toBe('revision-requested');
+    await post(host, { answers: {}, feedback: [] });
+    expect(diskFile().status).toBe('in-progress');
+    await post(host, { answers: answer, feedback: [], submit: true });
+    expect(diskFile().status).toBe('answered');
+    await post(host, { answers: answer, feedback: [ask] });
+    expect(diskFile().status).toBe('in-progress');
   });
 
   it('S2: a request for an item the round does not have, and a reason that is not one of the six, are dropped', async () => {

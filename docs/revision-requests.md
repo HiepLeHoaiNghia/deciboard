@@ -1,16 +1,30 @@
-# Asking an agent to revise one decision
+<!-- living-docs-exempt — this repo has no docs/features; this file is the living doc for the feature. -->
+# Telling an agent what you mean by each decision
 
-When one decision is unclear (the wording, the diagram, the options), the person can tell the agent **"improve only this item"** without leaving the board. Every card has an **Ask for a change** block (closed at first):
+Every card has a **verdict bar** with three states. The state is shown on the card as a badge (and a mark in the item rail), so you see at a glance which decisions are final, which carry a note and which wait for a revision:
 
-- **Reasons** (chips, any number): Unclear wording, Diagram not understandable, Options do not fit, Missing an option, Needs an example, Other. A free note is optional.
-- **Copy for agent** puts a ready prompt on the clipboard for any agent: the round and its title, the answers file, the item and its question, what the person answered, the reasons and the note, and the instruction *"Revise ONLY item X. Keep every other item and every item id unchanged. Write the revised round to <round file>, then present it again with `deciboard ask <round file>`. Reply in the language of the round."* If the browser refuses the clipboard, the text is shown, selected, with a message to copy it by hand.
-- **Request revision** records the request in the answers file and **releases an agent that is waiting**.
+| Verdict | Badge | What the agent does |
+|---|---|---|
+| `✓ Decided` | `✓ Decided` | Builds on it. |
+| `✎ Decided + note` | `✓ Decided · note` | Builds on it **and applies the note** (the note is binding, not advice). An option that needs a note opens this box by itself. |
+| `↻ Request change` | `↻ Change · 2 reasons` or `↻ Change · no reason` | Revises only this item, builds nothing, presents the round again. |
 
-The answer already given to the item is kept. The item shows **Needs revision** with the reasons (and in the item rail as `✎ needs revision`); **Withdraw request** takes it back.
+A change request can give **reasons** (chips, any number: Unclear wording, Diagram not understandable, Options do not fit, Missing an option, Needs an example, Other) and a free note, or give neither. The answer already given to the item is kept; an item with no answer can also be sent back. Going back to `✓ Decided` takes the request away.
+
+## When is it final?
+
+A change request is a **draft** until you press the one button under the progress bar. Its label says what will happen:
+
+- no change request: **Confirm all: the agent will build** (the answers file says `answered`);
+- one or more: **Send N change requests: the agent will NOT build** (the answers file says `revision-requested`).
+
+The button is available when every item has an answer or a change request, nothing conflicts or lacks a required note, and no item waits to be looked at again. A summary line under it counts what stands (`2 decided · 1 with note · 2 change requests (1 without reason)`). Changing an answer, a note or a request after pressing the button takes the Submit back: press it again.
+
+**Copy for agent** (inside a change request) puts a ready prompt on the clipboard for an agent that is not waiting: the round and its title, the answers file, the item and its question, what the person answered, the reasons and the note, and the instruction *"Revise ONLY item X. Keep every other item and every item id unchanged. Write the revised round to <round file>, then present it again with `deciboard ask <round file>`. Reply in the language of the round."* If the browser refuses the clipboard, the text is shown, selected, with a message to copy it by hand.
 
 ## What an agent sees
 
-The answers file gets a status `revision-requested` (besides `answered` and `in-progress`) and a `feedback` list:
+The answers file gets a status `revision-requested` (besides `answered` and `in-progress`) once the final button was pressed with a request standing, and a `feedback` list. Before that, the requests are in the file as a draft and the status stays `in-progress`:
 
 ```json
 {
@@ -32,4 +46,4 @@ The agent revises only the items named in `feedback` and presents the round agai
 - An item that **changed** (its hash no longer fits): its request is cleared, the card shows a **Revised** badge, and its old answer is cleared too (it answered the old question); the other answers stay. The badge goes when the person answers the item again. The file lists these items in `revised`.
 - A request whose item is **unchanged**: the command refuses (`ask` and `open --wait` exit 4, the MCP tool returns an error naming the item). Presenting it unchanged would only return the same request. `--fresh` keeps the old file and starts over.
 
-`deciboard enable` writes a short paragraph about this into the agent rules. (The agent-compliance baselines in `docs/agent-eval.md` were measured before that paragraph existed and were not re-measured.)
+`deciboard enable` writes a short paragraph about this into the agent rules. Every decision in the result carries an `intent`: `decided`, `decided-with-note` or `change-requested`. (The agent-compliance baselines in `docs/agent-eval.md` were measured before that paragraph existed and were not re-measured.)
