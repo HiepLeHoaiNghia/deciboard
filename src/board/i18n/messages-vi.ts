@@ -114,14 +114,11 @@ export const vi: Messages = {
   downloadHtml: 'Tải HTML',
   copiedMarkdown: 'Đã sao chép bản ghi Markdown.',
 
-  roundMenu: 'Vòng duyệt',
   roundActionsLabel: 'Thao tác với vòng duyệt',
   clearHighlights: 'Xóa tô sáng',
   loadAnswers: 'Nạp đáp án từ tệp',
   clearAnswers: 'Xóa đáp án',
   reallyClear: 'Xóa hết mọi đáp án thật chứ?',
-  roundExplain:
-    'Xóa tô sáng bỏ các viền khỏi trang. Nạp đáp án đọc một tệp đáp án đã lưu của vòng này. Xóa đáp án bắt đầu lại vòng.',
   loadResultLabel: 'Kết quả nạp',
   loadNotJson: (name) => `${name} không phải JSON hợp lệ, nên chưa nạp gì.`,
   loadNoRound: (name, wanted) => `${name} không thuộc vòng nào, không phải vòng ${wanted}: chưa nạp gì.`,

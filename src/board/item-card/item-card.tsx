@@ -24,6 +24,8 @@ type Props = {
   onShow: () => void;
   /** The person chose this option value (or `none`). */
   onAnswer: (value: string) => void;
+  /** The person pressed the option that is already chosen: the decision is taken back. */
+  onClear?: () => void;
   /** The person ticked or unticked the highlight. */
   onToggleHighlight: () => void;
   /** The person typed; `text` is the whole note. */
@@ -51,7 +53,7 @@ const PART_WORD = { question: 'partQuestion', options: 'partOptions', diagram: '
 const utc = (at: string) => `${at.slice(0, 16).replace('T', ' ')} UTC`;
 
 /** One item: the question, Show me with where it applies, the options (the recommended one tagged) and "no preference", the example, the notes. */
-export function ItemCard({ round, item, answer, highlighted, shown, current, conflictsWith, missed, notFound, onShow, onAnswer, onToggleHighlight, onNote, actions, trail = [], changed = [], onKeep, verdict, badge, locked = false }: Props) {
+export function ItemCard({ round, item, answer, highlighted, shown, current, conflictsWith, missed, notFound, onShow, onAnswer, onClear, onToggleHighlight, onNote, actions, trail = [], changed = [], onKeep, verdict, badge, locked = false }: Props) {
   const m = useMessages();
   const name = `rb-${round.id}-${item.id}`;
   const needsNote = item.options.some((option) => option.needsNote && option.value === answer?.answer);
@@ -148,6 +150,8 @@ export function ItemCard({ round, item, answer, highlighted, shown, current, con
               value={option.value}
               checked={answer?.answer === option.value}
               onChange={() => onAnswer(option.value)}
+              // A radio cannot be unchecked by the browser: pressing the chosen option again takes the decision back.
+              onClick={() => (answer?.answer === option.value ? onClear?.() : undefined)}
             />
             <span>
               {option.label}

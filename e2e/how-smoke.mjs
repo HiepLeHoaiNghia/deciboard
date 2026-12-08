@@ -46,8 +46,12 @@ try {
     const title = await page.locator('.rb-intro h1').boundingBox();
     const progress = await page.locator('.rb-progress').boundingBox();
     check(title && title.y + title.height < height && progress && progress.y + progress.height < height, `${width}x${height}: the title and the progress are in view`);
-    check(!(await page.locator('details.rb-actions').evaluate((el) => el.open)), `${width}x${height}: the Round menu is closed`);
-    check(!(await page.getByRole('button', { name: 'Clear answers' }).isVisible()), `${width}x${height}: its buttons are out of sight until it is opened`);
+    const bar = page.getByRole('toolbar', { name: 'Round actions' });
+    const barBox = await bar.boundingBox();
+    check(barBox !== null && barBox.x >= 0 && barBox.y >= 0 && barBox.x + barBox.width <= width && barBox.y + barBox.height <= height, `${width}x${height}: the round actions float in sight, inside the window`);
+    const sidebarBox = await page.locator('.rb-sidebar').boundingBox();
+    check(width < 900 || (barBox !== null && sidebarBox !== null && barBox.x + barBox.width <= sidebarBox.x), `${width}x${height}: on a wide window the menu is beside the sidebar, not over it`);
+    check(await page.getByRole('button', { name: 'Clear answers' }).isVisible(), `${width}x${height}: Clear answers is one press away, no menu to open first`);
 
     // J2: open the help, focus stays on the button, the state survives a reload; fold it again.
     const help = page.getByRole('button', { name: 'Show help' });

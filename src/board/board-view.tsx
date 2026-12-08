@@ -10,6 +10,7 @@ import { useFrameReload } from './frame-reload';
 import { useMessages } from './i18n';
 import { defaultStorage, moveWidth, PageToggle, Splitter, useBoardLayout, useStageToggle } from './layout';
 import { ItemRail, OverviewRail, useItemRail } from './overview-rail';
+import { RoundActions } from './round-actions';
 import { sectionsOf } from './sections';
 import { Sidebar } from './sidebar';
 import { Stage, stageModelOf } from './stage';
@@ -87,6 +88,14 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
     >
       {page.narrow ? <PageToggle open={page.open} onToggle={page.toggle} /> : null}
       <Stage model={stage} />
+      <RoundActions
+        round={round}
+        store={store}
+        font={ui.font}
+        onFont={ui.setFont}
+        hasAnswers={progress.answered > 0}
+        hasHighlights={snapshot.highlights.length > 0 || snapshot.show !== null}
+      />
       {ui.layout.open ? (
         <ItemRail
           items={rail.items}
@@ -129,8 +138,6 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
         scrollRef={ui.scrollRef}
         helpOpen={ui.layout.help}
         onHelp={ui.setHelp}
-        font={ui.font}
-        onFont={ui.setFont}
       />
       {ui.layout.open ? null : (
         <OverviewRail

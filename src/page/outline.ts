@@ -3,6 +3,7 @@ import { boxStyle, labelStyle, pulseCss } from '../core/outline-style';
 import { findAll, LAYER } from '../core/overlay-measure';
 import { computePainted, type Painted } from '../core/overlay-paint';
 import type { Mark, PreviewState, ShowMark } from '../core/protocol';
+import { createFollower } from './outline-follow';
 
 /** The room Show me keeps between the matches and the edge of the window, and where the markers sit. */
 const EDGE = 24;
@@ -130,6 +131,9 @@ export function createOutliner(): Outliner {
   let layer: HTMLElement | null = null;
   let timer = 0;
   let accent = accentOrDefault(undefined);
+  /** What the last full paint drew, by the key of the outline: the box, its label and where the label sits against the box. */
+  type Part = { box: HTMLElement; label?: HTMLElement; dx: number; dy: number };
+  let current = new Map<string, Part>();
 
   const state = (): PreviewState => {
     const shown = wanted.get('show');
@@ -158,16 +162,43 @@ export function createOutliner(): Outliner {
     style.textContent = PULSE;
     const drawn = wanted.size === 0 ? [] : computePainted(state());
     const shown = wanted.get('show');
-    layer.replaceChildren(
-      style,
-      ...drawn.flatMap((item) => (item.label ? [boxOf(item), labelOf(item.label, item.accent)] : [boxOf(item)])),
-      ...(shown && drawn.length > 0 ? markersOf(shown.target, accent) : [])
-    );
+    const parts = new Map<string, Part>();
+    const nodes = drawn.flatMap((item) => {
+      const box = boxOf(item);
+      const label = item.label ? labelOf(item.label, item.accent) : undefined;
+      parts.set(item.key, { box, label, dx: item.label ? item.label.x - item.box.l : 0, dy: item.label ? item.label.y - item.box.t : 0 });
+      return label ? [box, label] : [box];
+    });
+    current = parts;
+    layer.replaceChildren(style, ...nodes, ...(shown && drawn.length > 0 ? markersOf(shown.target, accent) : []));
   };
   const later = () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(paint, REPAINT_DELAY);
   };
+
+  /** Moves the boxes and labels already drawn to where their elements are now: cheap enough for every frame. A different set of boxes needs a full paint. */
+  const follow = () => {
+    const now = computePainted(state(), { labels: false });
+    if (now.length !== current.size || now.some((item) => !current.has(item.key))) {
+      paint();
+      return;
+    }
+    for (const { key, box } of now) {
+      const part = current.get(key)!;
+      Object.assign(part.box.style, { left: `${box.l}px`, top: `${box.t}px`, width: `${box.r - box.l}px`, height: `${box.b - box.t}px` });
+      if (part.label) Object.assign(part.label.style, { left: `${box.l + part.dx}px`, top: `${box.t + part.dy}px` });
+    }
+  };
+
+  // The outline is moved the frame its element moves (`follow`); the labels are placed again (`paint`) once it has been still for a moment.
+  const follower = createFollower(
+    () => [...wanted.values()].map(({ target }) => target),
+    () => {
+      follow();
+      later();
+    }
+  );
 
   const observer = new MutationObserver(later);
   const watch = () =>
@@ -188,20 +219,24 @@ export function createOutliner(): Outliner {
         reveal(target);
       }
       paint();
+      follower.start();
       return findAll(target).length;
     },
     clear: () => {
       wanted.clear();
+      follower.stop();
       paint();
     },
     destroy: () => {
       window.clearTimeout(timer);
+      follower.stop();
       observer.disconnect();
       window.removeEventListener('scroll', later, true);
       window.removeEventListener('resize', later);
       layer?.remove();
       layer = null;
       wanted.clear();
+      current = new Map();
     }
   };
 }

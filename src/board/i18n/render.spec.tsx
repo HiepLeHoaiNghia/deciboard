@@ -34,7 +34,7 @@ describe('the language of the board', () => {
     expect(screen.getAllByRole('button', { name: t.verdictDecided }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: t.verdictNote }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: t.verdictChange }).length).toBeGreaterThan(0);
-    expect(screen.getByText(t.roundMenu)).toBeTruthy();
+    expect(screen.getByRole('toolbar', { name: t.roundActionsLabel })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.clearHighlights })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.loadAnswers })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.copyFile('review.json') })).toBeTruthy();

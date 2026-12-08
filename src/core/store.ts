@@ -1,4 +1,4 @@
-import { answerItem, noteItem } from './answers';
+import { answerItem, clearItem, noteItem } from './answers';
 import { effectsOf, marksOf } from './effects';
 import { accentOf } from './highlight-color';
 import type { PreviewState } from './protocol';
@@ -32,6 +32,8 @@ export type ReviewStore = {
   subscribe: (listener: () => void) => () => void;
   selectRound: (id: string) => void;
   answer: (id: string, value: string) => void;
+  /** Takes the answer of the item back, as if it was never chosen. */
+  clearAnswer: (id: string) => void;
   note: (id: string, text: string) => void;
   toggleHighlight: (id: string) => void;
   /** Marks the item as the one Show me points at and returns the story to open (undefined for an unknown item). */
@@ -101,6 +103,7 @@ export function createReviewStore(deps: Deps): ReviewStore {
     },
     answer: (id: string, value: string) =>
       change({ answers: answerItem(current.answers, id, value, deps.now()) }, true),
+    clearAnswer: (id: string) => change({ answers: clearItem(current.answers, id) }, true),
     note: (id: string, text: string) => change({ answers: noteItem(current.answers, id, text, deps.now()) }, true),
     toggleHighlight: (id: string) =>
       change({

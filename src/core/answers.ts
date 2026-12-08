@@ -12,6 +12,9 @@ export const noteItem = (answers: Answers, id: string, note: string, now: string
   [id]: { answer: answers[id]?.answer ?? NONE, note, timestamp: now }
 });
 
+/** Takes the answer of an item back (the choice and its note). Returns a new object. */
+export const clearItem = (answers: Answers, id: string): Answers => Object.fromEntries(Object.entries(answers).filter(([key]) => key !== id));
+
 /** The label of the option an answer chose, or the round's no-preference wording. */
 export function labelOf(round: Round, id: string, value: string): string {
   return (

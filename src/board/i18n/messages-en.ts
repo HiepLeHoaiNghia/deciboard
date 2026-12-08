@@ -114,14 +114,11 @@ export const en = {
   copiedMarkdown: 'Copied the Markdown record.',
 
   // The Round menu
-  roundMenu: 'Round',
   roundActionsLabel: 'Round actions',
   clearHighlights: 'Clear highlights',
   loadAnswers: 'Load answers from a file',
   clearAnswers: 'Clear answers',
   reallyClear: 'Really clear every answer?',
-  roundExplain:
-    'Clear highlights removes the outlines from the page. Load answers reads a saved answers file of this round. Clear answers starts the round again.',
   loadResultLabel: 'Load result',
   loadNotJson: (name: string) => `${name} is not valid JSON, so nothing was loaded.`,
   loadNoRound: (name: string, wanted: string) => `${name} is for no round, not for round ${wanted}: nothing was loaded.`,

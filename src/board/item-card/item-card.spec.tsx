@@ -51,6 +51,16 @@ describe('the item card', () => {
     expect(screen.getByText(/Conflicts with I-2/)).toBeTruthy();
     expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('n');
   });
+
+  it('I2b: pressing the option that is already chosen takes the decision back (once); pressing another option does not', () => {
+    const onClear = vi.fn();
+    const calls = show({ answer: { answer: 'rest', note: '', timestamp: 't' }, onClear });
+    fireEvent.click(screen.getByRole('radio', { name: /GraphQL/ }));
+    expect(onClear).not.toHaveBeenCalled();
+    expect(calls.onAnswer).toHaveBeenCalledExactlyOnceWith('gql');
+    fireEvent.click(screen.getByRole('radio', { name: /REST/ }));
+    expect(onClear).toHaveBeenCalledOnce();
+  });
 });
 
 const card = (extra: Partial<Parameters<typeof item>[1]>) => {

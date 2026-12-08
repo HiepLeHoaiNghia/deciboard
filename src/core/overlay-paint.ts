@@ -41,9 +41,10 @@ const targetsOf = (state: PreviewState): Target[] => [
 /**
  * Where to draw the outlines and labels for the current page. A label goes beside its box (never on it) in a spot that covers no text and
  * no other label; if the long text finds no free spot the short one is tried. A modal dialog clears everything (an outline would
- * lie over it). Only the first match of a Show me gets a label; every match of a highlight does.
+ * lie over it). Only the first match of a Show me gets a label; every match of a highlight does. With `labels: false` only the boxes are
+ * worked out (no text is measured, no label placed): the cheap pass that follows a page while it moves.
  */
-export function computePainted(state: PreviewState): Painted[] {
+export function computePainted(state: PreviewState, { labels = true }: { labels?: boolean } = {}): Painted[] {
   // Only a modal that is open counts: a drawer that is closed (hidden, or aria-hidden) is in the markup of many pages.
   if (
     Array.from(document.querySelectorAll(MODAL)).some(
@@ -62,7 +63,7 @@ export function computePainted(state: PreviewState): Painted[] {
       })
       .map((hit, drawn) => ({ ...hit, labelled: !hit.target.pulse || drawn === 0 }))
   );
-  const text = found.length > 0 ? textRects(view) : [];
+  const text = labels && found.length > 0 ? textRects(view) : [];
   const taken: Rect[] = [];
   return found.map(({ target, box, labelled }, index) => {
     const painted: Painted = {
@@ -72,7 +73,7 @@ export function computePainted(state: PreviewState): Painted[] {
       accent: accentFor(target.kind, state.accent ?? DEFAULT_ACCENT),
       box
     };
-    if (!labelled) {
+    if (!labelled || !labels) {
       return painted;
     }
     // The label goes beside the part of the box that is in the window, not beside an edge that is out of sight.

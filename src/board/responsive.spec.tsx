@@ -29,9 +29,10 @@ function narrowWindow(narrow: boolean) {
 }
 
 describe('the text size control', () => {
-  it('F3: the Round menu offers small, medium and large, shows the one in use, and reports the one pressed', () => {
+  it('F3: the menu has a Text size button that opens small, medium and large, shows the one in use, and reports the one pressed', () => {
     const onFont = vi.fn();
-    render(<RoundActions round={roundOf([item('I-1')])} store={fakeStore(roundOf([item('I-1')]))} explain={false} font='medium' onFont={onFont} />);
+    render(<RoundActions round={roundOf([item('I-1')])} store={fakeStore(roundOf([item('I-1')]))} font='medium' onFont={onFont} />);
+    fireEvent.click(screen.getByRole('button', { name: en.textSize }));
     const group = screen.getByRole('group', { name: en.textSize });
     expect(within(group).getAllByRole('button').map((button) => button.textContent)).toEqual([en.fontSmall, en.fontMedium, en.fontLarge]);
     expect(within(group).getByRole('button', { name: en.fontMedium }).getAttribute('aria-pressed')).toBe('true');
@@ -41,14 +42,15 @@ describe('the text size control', () => {
   });
 
   it('F3: without the props there is no such control (the unit alone stays as it was)', () => {
-    render(<RoundActions round={roundOf([item('I-1')])} store={fakeStore(roundOf([item('I-1')]))} explain={false} />);
-    expect(screen.queryByRole('group', { name: en.textSize })).toBeNull();
+    render(<RoundActions round={roundOf([item('I-1')])} store={fakeStore(roundOf([item('I-1')]))} />);
+    expect(screen.queryByRole('button', { name: en.textSize })).toBeNull();
   });
 
   it('F1: the board text is 15 px by default, is changed by the control and is remembered by the browser', () => {
     const storage = memory();
     const first = render(<ReviewBoard round={round} target='/page.html' layoutStorage={storage} />);
     expect(root().style.getPropertyValue('--rb-fs')).toBe(`${FONT_SIZES.medium}px`);
+    fireEvent.click(screen.getByRole('button', { name: en.textSize }));
     fireEvent.click(screen.getByRole('button', { name: en.fontLarge }));
     expect(root().style.getPropertyValue('--rb-fs')).toBe(`${FONT_SIZES.large}px`);
     expect(storage.data[FONT_KEY]).toBe('large');
@@ -59,7 +61,7 @@ describe('the text size control', () => {
 
   it('F3: the control speaks the language of the round', () => {
     render(<ReviewBoard round={{ ...round, language: 'vi' }} target='/page.html' layoutStorage={memory()} />);
-    expect(screen.getByRole('group', { name: vietnamese.textSize })).toBeTruthy();
+    expect(screen.getByRole('button', { name: vietnamese.textSize })).toBeTruthy();
   });
 });
 

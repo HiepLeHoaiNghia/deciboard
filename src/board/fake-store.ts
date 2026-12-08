@@ -12,6 +12,7 @@ export function fakeStore(round: Round, answers: Answers = {}): ReviewStore {
     subscribe: () => () => undefined,
     selectRound: vi.fn(),
     answer: vi.fn(),
+    clearAnswer: vi.fn(),
     note: vi.fn(),
     toggleHighlight: vi.fn(),
     show: vi.fn(),

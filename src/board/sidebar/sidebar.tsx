@@ -12,9 +12,8 @@ import { ExportPanel } from '../export-panel';
 import { ItemVerdict, VerdictBadge } from '../item-actions';
 import { ItemCard } from '../item-card';
 import { useMessages } from '../i18n';
-import { type FontSize, type Preset, PRESETS } from '../layout';
+import { type Preset, PRESETS } from '../layout';
 import type { PageReport } from '../report';
-import { RoundActions } from '../round-actions';
 import { conflictsOf, EXPORT, problemLine, type Section } from '../sections';
 import { Icon, ICONS } from '../shared';
 import type { Requests } from '../use-feedback';
@@ -43,9 +42,6 @@ type Props = {
   /** The how-to line is open (shown in full) rather than folded to one line. */
   helpOpen: boolean;
   onHelp: (open: boolean) => void;
-  /** The text size in use, and what to call when the person picks another; the control is in the Round menu. */
-  font?: FontSize;
-  onFont?: (font: FontSize) => void;
   /** The item the item rail points at; its card is marked. */
   current?: string | null;
   /** The person's requests to revise an item, and what the card needs to make one; without it the cards have no such actions. */
@@ -169,7 +165,6 @@ export function Sidebar(props: Props) {
             </p>
           ) : null}
         </div>
-        <RoundActions round={round} store={store} explain={props.helpOpen} font={props.font} onFont={props.onFont} />
         {round.groups.map((group) => (
           <details
             key={group.id}
@@ -200,6 +195,7 @@ export function Sidebar(props: Props) {
                     notFound={Boolean(item.target && report.found[item.target] === 0)}
                     onShow={() => store.show(item.id)}
                     onAnswer={(value) => store.answer(item.id, value)}
+                    onClear={() => store.clearAnswer(item.id)}
                     onToggleHighlight={() => store.toggleHighlight(item.id)}
                     onNote={(text) => store.note(item.id, text)}
                     locked={props.submit?.sent || props.requests?.list.some((entry) => entry.item === item.id)}

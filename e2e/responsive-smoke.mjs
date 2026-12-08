@@ -59,7 +59,7 @@ try {
     const stage = await page.locator('.rb-stage').boundingBox();
     check(stage !== null && stage.width >= 820 * 0.9, `820: the opened page is ${Math.round(stage?.width ?? 0)} px of 820 (at least 90%)`);
     check(stage !== null && sidebar !== null && stage.y < sidebar.y + 1, '820: the page is above the sidebar');
-    await page.locator('details.rb-actions summary').click();
+    await page.getByRole('toolbar', { name: 'Round actions' }).getByRole('button', { name: 'Text size' }).click();
     for (const size of ['Small', 'Medium', 'Large']) {
       await page.getByRole('group', { name: 'Text size' }).getByRole('button', { name: size }).click();
       gap = await sideways(page);

@@ -412,13 +412,12 @@ describe('the round actions', () => {
     expect(screen.getByText('0 of 17 answered')).toBeTruthy();
   });
 
-  it('keeps the group of actions in a Round menu and shows its one-line how-to only with the help open', () => {
+  it('keeps the actions in a small floating menu that is in sight with no help open and no menu to open', () => {
     show();
-    const actions = screen.getByRole('group', { name: 'Round actions' });
+    const actions = screen.getByRole('toolbar', { name: 'Round actions' });
     expect(within(actions).getByRole('button', { name: 'Clear highlights' })).toBeTruthy();
-    expect(actions.textContent).not.toMatch(/Clear answers starts the round again/);
-    fireEvent.click(screen.getByRole('button', { name: 'Show help' }));
-    expect(screen.getByRole('group', { name: 'Round actions' }).textContent).toMatch(/Clear answers starts the round again/);
+    expect(within(actions).getByRole('button', { name: 'Clear answers' })).toBeTruthy();
+    expect(screen.queryByText('Round', { selector: 'summary' })).toBeNull();
   });
 
   it('R-persist: the how-to stays open after the board is closed and opened again with the same storage', () => {
