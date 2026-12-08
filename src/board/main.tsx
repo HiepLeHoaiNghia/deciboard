@@ -29,6 +29,7 @@ function App({ config, round, initial }: { config: Config; round: Round; initial
   // The change requests were sent: the agent revises, and the board stays locked until it presents the round again.
   const [sent, setSent] = useState(initial.sent);
   const wantsSubmit = useRef(false);
+  const wantsUnsend = useRef(false);
   // The latest of everything the host keeps in the answers file: a save always sends all of it.
   const latest = useRef<Start>(initial);
   const client = useMemo(() => answersClient(), []);
@@ -37,8 +38,10 @@ function App({ config, round, initial }: { config: Config; round: Round; initial
       createSaver(
         (answers) => {
           const submit = wantsSubmit.current;
+          const unsend = wantsUnsend.current;
           wantsSubmit.current = false;
-          return client.send(answers, { feedback: latest.current.feedback, revised: latest.current.revised, changed: latest.current.changed, ...(submit ? { submit: true } : {}) });
+          wantsUnsend.current = false;
+          return client.send(answers, { feedback: latest.current.feedback, revised: latest.current.revised, changed: latest.current.changed, ...(submit ? { submit: true } : {}), ...(unsend ? { unsend: true } : {}) });
         },
         setStatus,
         config.answersFile,
@@ -68,6 +71,10 @@ function App({ config, round, initial }: { config: Config; round: Round; initial
       revisionSent={sent}
       onSubmit={() => {
         wantsSubmit.current = true;
+        saver.save(latest.current.answers);
+      }}
+      onUnsend={() => {
+        wantsUnsend.current = true;
         saver.save(latest.current.answers);
       }}
       paths={config.roundPath && config.answersPath ? { round: config.roundPath, answers: config.answersPath } : undefined}

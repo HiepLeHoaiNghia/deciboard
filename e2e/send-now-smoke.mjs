@@ -60,6 +60,35 @@ try {
   check((await first.getByRole('button', { name: /Send to the agent now/ }).count()) === 0, 'the card no longer offers to send');
   const withdraw = first.getByRole('button', { name: /Withdraw the request/ });
   check((await withdraw.count()) === 0 || (await first.locator('[inert]').count()) > 0, 'the request cannot be withdrawn: the card is inert');
+
+  // The same, on a board that stays open (`open`): the agent is slow or gone, so the person takes the send back.
+  const round2 = join(work, 'r2.round.json');
+  copyFileSync(source, round2);
+  const host = spawn(process.execPath, [cli, 'open', round2], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, DECIBOARD_HOME: join(work, 'home2') } });
+  let hostOut = '';
+  host.stdout.on('data', (d) => (hostOut += d));
+  host.stderr.on('data', (d) => (hostOut += d));
+  try {
+    const url2 = await until(async () => hostOut.match(/Board:\s+(http:\/\/127\.0\.0\.1:\d+\/__rb\/)/)?.[1] ?? null, 'the second board address', 10000);
+    const page2 = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    await page2.goto(url2, { waitUntil: 'networkidle' });
+    await page2.evaluate(() => document.querySelectorAll('details.rb-section').forEach((d) => (d.open = true)));
+    const card2 = page2.locator('div[data-item]').first();
+    await card2.getByRole('button', { name: /Request change/ }).click();
+    await card2.getByRole('button', { name: /Send to the agent now/ }).click();
+    await page2.getByRole('button', { name: /waiting for the agent to revise/ }).waitFor();
+    const answers2 = round2.replace(/\.json$/, '.answers.json');
+    check(JSON.parse(readFileSync(answers2, 'utf8')).status === 'revision-requested', 'open: the request was sent and the board is locked');
+    await page2.getByRole('button', { name: 'Undo send' }).click();
+    await page2.getByRole('button', { name: /waiting for the agent to revise/ }).waitFor({ state: 'detached' });
+    const reopened = JSON.parse(readFileSync(answers2, 'utf8'));
+    check(reopened.status === 'in-progress' && reopened.feedback?.length === 1, 'Undo send: the round is open again and the request stays as a draft');
+    check(await page2.locator('.rb-submit-btn').isEnabled(), 'the button can send again');
+    await card2.getByRole('button', { name: /Withdraw the request/ }).click();
+    check((await card2.getByRole('button', { name: /Send to the agent now/ }).count()) === 0, 'the request can now be withdrawn');
+  } finally {
+    host.kill();
+  }
 } catch (error) {
   check(false, `unexpected error: ${error instanceof Error ? error.message : String(error)}`);
 } finally {

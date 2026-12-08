@@ -157,6 +157,8 @@ export const vi: Messages = {
   sendNowHint: 'Agent sẽ sửa các mục bạn yêu cầu đổi rồi trình bày lại vòng này. Các mục còn lại chưa cần trả lời. Chưa build gì cả.',
   submitWaiting: 'Đã gửi: đang chờ agent sửa',
   sentLocked: 'Đã gửi cho agent. Chưa đổi hay xác nhận được gì cho tới khi agent trình bày lại bản đã sửa.',
+  undoSend: 'Hoàn tác gửi',
+  undoSendHint: 'Lấy lại yêu cầu: board mở lại và các yêu cầu thành bản nháp. Agent có thể đã nhận rồi.',
   shareButton: '🔗 Chia sẻ',
   shareTitle: 'Chia sẻ vòng này',
   shareWaiting: (count) => `${count} đang chờ`,

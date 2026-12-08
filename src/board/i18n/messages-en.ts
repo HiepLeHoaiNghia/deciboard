@@ -159,6 +159,8 @@ export const en = {
   sendNowHint: 'The agent revises the items you asked to change and shows the round again. The other items need no answer yet. Nothing is built.',
   submitWaiting: 'Sent: waiting for the agent to revise',
   sentLocked: 'Sent to the agent. Nothing can be changed or confirmed until it shows the revised round.',
+  undoSend: 'Undo send',
+  undoSendHint: 'Take the requests back: the board opens again and the requests stay as drafts. The agent may already have them.',
   shareButton: '🔗 Share',
   shareTitle: 'Share this round',
   shareWaiting: (count: number) => `${count} waiting`,

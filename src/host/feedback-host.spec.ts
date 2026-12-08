@@ -87,6 +87,24 @@ describe('the host and revision requests', () => {
     expect(file.answers).toEqual([]);
   });
 
+  it('S1e: "Undo send" opens a sent round again with its requests as drafts; it does nothing to a round that was not sent', async () => {
+    const host = await open();
+    await post(host, { answers: answer, feedback: [], submit: true });
+    await post(host, { answers: answer, feedback: [], unsend: true });
+    expect(diskFile().status).toBe('answered');
+    await post(host, { answers: {}, feedback: [ask], submit: true });
+    expect(diskFile().status).toBe('revision-requested');
+    expect((await post(host, { answers: {}, feedback: [ask], unsend: true })).status).toBe(200);
+    const file = diskFile();
+    expect(file.status).toBe('in-progress');
+    expect(file.submitted).toBe(false);
+    expect(file.feedback).toHaveLength(1);
+    await post(host, { answers: answer, feedback: [] });
+    expect(diskFile().feedback ?? []).toHaveLength(0);
+    await post(host, { answers: answer, feedback: [], submit: true });
+    expect(diskFile().status).toBe('answered');
+  });
+
   it('S2: a request for an item the round does not have, and a reason that is not one of the six, are dropped', async () => {
     const host = await open();
     await post(host, { answers: answer, feedback: [{ ...ask, reasons: ['Unclear wording', 'Because'] }, { ...ask, item: 'GHOST' }] });

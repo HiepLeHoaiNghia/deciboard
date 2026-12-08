@@ -53,13 +53,16 @@ export async function settleRevisions(round: Round, answersPath: string, at: str
 export async function fileForSave(
   round: Round,
   answersPath: string,
-  body: { answers: unknown; feedback?: unknown; revised?: unknown; changed?: unknown; submit?: boolean },
+  body: { answers: unknown; feedback?: unknown; revised?: unknown; changed?: unknown; submit?: boolean; unsend?: boolean },
   updatedAt: string
 ): Promise<AnswersFile> {
   const existing = await readAnswersFile(answersPath, round);
   // The requests were sent and the agent has not presented the round again (that rewrites the file as not submitted). Until then the file stands
   // as it is: nothing can be taken back or confirmed while the agent revises the round, even by a board that was open before and does not know.
-  if (existing.status === 'revision-requested' && existing.submitted !== false) return existing;
+  // The one way out is the person's "Undo send": the requests stay as drafts and the round is open again (it counts only for a sent round).
+  const sentBefore = existing.status === 'revision-requested' && existing.submitted !== false;
+  const unsend = sentBefore && body.unsend === true;
+  if (sentBefore && !unsend) return existing;
   const sent = body.feedback === undefined ? (existing.feedback ?? []) : sanitizeFeedback(round, body.feedback);
   const items = new Map(round.items.map((item) => [item.id, item]));
   const feedback = sent.map((entry) => (entry.itemHash === undefined ? { ...entry, itemHash: itemHashOf(items.get(entry.item)!) } : entry));
@@ -86,7 +89,7 @@ export async function fileForSave(
   const complete = readyToSubmit(round, answers, { feedback, changed });
   // Submit counts only when asked for in this save. Changing an answer takes it back (the person looks again and submits again); a save that
   // changes no answer (a note on a request, "Keep my answer") leaves it as it was.
-  const submitted = complete && (body.submit === true || (sameAnswers && existing.submitted !== false));
+  const submitted = !unsend && complete && (body.submit === true || (sameAnswers && existing.submitted !== false));
   return withLife(answersFileOf(round, answers, updatedAt, { ...extras, submitted }), existing.lifecycle);
 }
 

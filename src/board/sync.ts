@@ -11,7 +11,7 @@ const ANSWERS = '/__rb/answers';
 /** The two calls the board makes to the host's answers file. */
 export function answersClient(fetcher: typeof fetch = (...args) => fetch(...args)) {
   return {
-    async send(answers: Answers, extra?: { feedback?: Feedback[]; revised?: string[]; changed?: Changed[]; submit?: boolean }): Promise<unknown> {
+    async send(answers: Answers, extra?: { feedback?: Feedback[]; revised?: string[]; changed?: Changed[]; submit?: boolean; unsend?: boolean }): Promise<unknown> {
       const reply = await fetcher(ANSWERS, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },

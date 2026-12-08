@@ -1,7 +1,7 @@
 // living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import { useMessages } from '../i18n';
 
-export type SubmitState = { submitted: boolean; sent: boolean; onSubmit: () => void };
+export type SubmitState = { submitted: boolean; sent: boolean; onSubmit: () => void; onUnsend?: () => void };
 
 /**
  * The one button of the progress row. With change requests standing it sends them (the agent will not build); without, it confirms all.
@@ -19,6 +19,16 @@ export function SubmitButton({ submit, changes, ready, hasRequests }: { submit: 
       onClick={submit.onSubmit}
     >
       {label}
+    </button>
+  );
+}
+
+/** After the requests were sent: takes the send back, so the requests can be changed or withdrawn (the agent may already have them). */
+export function UndoSend({ onUnsend }: { onUnsend: () => void }) {
+  const m = useMessages();
+  return (
+    <button type='button' className='rb-btn' title={m.undoSendHint} onClick={onUnsend}>
+      {m.undoSend}
     </button>
   );
 }

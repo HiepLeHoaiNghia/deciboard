@@ -19,7 +19,7 @@ import { conflictsOf, EXPORT, problemLine, type Section } from '../sections';
 import { Icon, ICONS } from '../shared';
 import type { Requests } from '../use-feedback';
 import { metaLine } from './meta-line';
-import { type SubmitState, SubmitButton } from './submit-button';
+import { type SubmitState, SubmitButton, UndoSend } from './submit-button';
 import { tallyOf } from './verdict-state';
 
 export type SaveStatus = { state: 'idle' | 'saving' | 'saved' | 'failed'; text: string };
@@ -162,6 +162,7 @@ export function Sidebar(props: Props) {
               {props.submit.sent ? m.sentLocked : props.submit.submitted ? (tally.changes > 0 ? m.submitSentChange : m.submitDone) : m.submitHint}
             </p>
           ) : null}
+          {props.submit?.sent && props.submit.onUnsend ? <UndoSend onUnsend={props.submit.onUnsend} /> : null}
           {saveStatus && saveStatus.state !== 'idle' ? (
             <p className='rb-saved' data-state={saveStatus.state} role='status' aria-label={m.answersFileLabel}>
               {saveStatus.text}

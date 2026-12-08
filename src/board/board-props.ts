@@ -43,6 +43,8 @@ export type ReviewBoardProps = {
   submitted?: boolean;
   /** The change requests went to the agent and it has not presented the round again: the board is locked (no choice, no Confirm all) until it does. */
   revisionSent?: boolean;
+  /** The person pressed "Undo send" on a board locked after sending its change requests: the round opens again, the requests kept as drafts. */
+  onUnsend?: () => void;
   /** The person pressed Submit. Without it the board has no Submit button (an embedding project decides for itself when a round is done). */
   onSubmit?: () => void;
   /** Called each time the page under review says how many elements each selector of the round finds: the selectors that found none (the host tells the agent). Needs a `target`. */

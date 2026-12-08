@@ -83,4 +83,14 @@ describe('the final button (#53)', () => {
     const other = document.querySelector('[data-item="I-2"]') as HTMLElement;
     expect(other.querySelector('fieldset')?.hasAttribute('disabled')).toBe(true);
   });
+
+  it('B6: a board locked after sending offers "Undo send", once, and it calls onUnsend; an open board has none', () => {
+    const onUnsend = vi.fn();
+    const { unmount } = show({ onSubmit: vi.fn(), onUnsend, revisionSent: true, submitted: true, initialFeedback: [{ item: 'I-1', kind: 'revision', reasons: [], note: '', timestamp: '' }] });
+    fireEvent.click(screen.getByRole('button', { name: 'Undo send' }));
+    expect(onUnsend).toHaveBeenCalledTimes(1);
+    unmount();
+    show({ onSubmit: vi.fn(), onUnsend });
+    expect(screen.queryByRole('button', { name: 'Undo send' })).toBeNull();
+  });
 });

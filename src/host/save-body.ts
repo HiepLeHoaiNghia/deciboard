@@ -10,5 +10,7 @@ export const bodySchema = z.object({
   revised: z.unknown().optional(),
   changed: z.unknown().optional(),
   /** The person pressed Submit with this save. Honoured only when the round is complete; a save without it never submits. */
-  submit: z.boolean().optional()
+  submit: z.boolean().optional(),
+  /** The person pressed "Undo send": honoured only for a round whose change requests were sent; it opens the round again, the requests kept as drafts. */
+  unsend: z.boolean().optional()
 });
