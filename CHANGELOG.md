@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.3.1...v0.3.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **readme:** quick start says what a clean Windows, Ubuntu and macOS machine really does ([230b8e5](https://github.com/HiepLeHoaiNghia/deciboard/commit/230b8e5717d67e8de25e575c5c6dff0ef82a76ca))
+
 ## [0.3.1](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.3.0...v0.3.1) (2026-12-08)
 
 
