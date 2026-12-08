@@ -73,6 +73,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "node e2e/run-all-e2e.mjs",
+    "test:smokes": "node e2e/run-smokes.mjs",
     "test:how": "node e2e/how-smoke.mjs",
     "test:summary": "node e2e/summary-smoke.mjs",
     "test:rail": "node e2e/rail-smoke.mjs",

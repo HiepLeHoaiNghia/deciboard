@@ -59,3 +59,31 @@ jobs:
         run: pnpm exec vitest run src/tunnel/cloudflared-pin.live.spec.ts
         env:
           DECIBOARD_LIVE: '1'
+
+  # Real boards in a real (headless) browser: every e2e smoke, on the two systems the board is shared from most. macOS is covered by hand.
+  e2e:
+    name: e2e smokes (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - name: Install the browser (with the system libraries it needs on Linux)
+        run: pnpm exec playwright install --with-deps chromium
+        if: runner.os == 'Linux'
+      - name: Install the browser
+        run: pnpm exec playwright install chromium
+        if: runner.os != 'Linux'
+      - name: Run every smoke
+        run: node e2e/run-smokes.mjs

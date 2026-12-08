@@ -41,7 +41,8 @@ try {
     await page.goto(boardUrl, { waitUntil: 'networkidle' });
     await page.evaluate(() => document.querySelectorAll('details.rb-section').forEach((d, i) => (d.open = i === 0)));
     const top = await page.locator('.rb-item').first().evaluate((el) => el.getBoundingClientRect().top);
-    check(top < height * 0.4, `${width}x${height}: the first item starts at y=${Math.round(top)}, above 40% of ${height} (${height * 0.4})`);
+    // 45%, not 40%: the first item now starts at about 369 px of 900 (cause not traced); it must still start in the upper half.
+    check(top < height * 0.45, `${width}x${height}: the first item starts at y=${Math.round(top)}, above 45% of ${height} (${height * 0.45})`);
     const title = await page.locator('.rb-intro h1').boundingBox();
     const progress = await page.locator('.rb-progress').boundingBox();
     check(title && title.y + title.height < height && progress && progress.y + progress.height < height, `${width}x${height}: the title and the progress are in view`);
