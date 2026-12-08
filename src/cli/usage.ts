@@ -2,12 +2,15 @@
 export const DEFAULT_PORT = 4747;
 
 export const USAGE = `Usage:
-  deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--open] [--watch] [--wait]
+  deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-url <origin> | --share [--share-cmd <command with {port}> [--share-match <regex>]]] [--public-frame-url <origin>] [--open] [--watch] [--wait]
       Serve the board (standalone, or beside --target); answers are written to <round>.answers.json.
       --port N      port on 127.0.0.1 (default ${DEFAULT_PORT}; 0 picks a free one)
       --no-inject   frame <url> itself (for a page that already includes the page script)
       --public-url O        public origin of a tunnel or reverse proxy pointing to this board (e.g. https://board.trycloudflare.com); with --target and without --public-frame-url, runs opt-in single-origin mode on the board port
       --public-frame-url O  second public origin pointing to the local proxy port (requires --public-url and --target), keeping two-origin isolation between board and frame
+      --share       start a tunnel for this board and print a view-only link (7 days): cloudflared quick tunnel, no account, no domain; the address changes every run. Not with --public-url. The tunnel ends with the board.
+      --share-cmd C start the tunnel with your own command instead (C must contain {port}, keep running, and print its https address): bore, frp, sish, ssh -R, ngrok, your own relay. A shell command typed by you; nothing starts it for an agent.
+      --share-match R  with --share-cmd: a regular expression for the address in what C prints (default: the first https address)
       --header H    with --target: send the header "Name: value" to the page on every request (repeatable), for a page behind a login
       --cookie C    with --target: send the cookie "a=b" to the page on every request (repeatable, server-side only); a secret on the command line shows in the process list
       --inject-cookie C  with --target: set the cookie "a=b" in the browser via Set-Cookie on proxied HTML responses and forward it upstream (repeatable; semicolon-separated pairs allowed), for client-side SPAs reading document.cookie; use a short-lived dev session only and prefer --cookie for HttpOnly SSR sessions
@@ -18,12 +21,13 @@ export const USAGE = `Usage:
       --reuse       with --wait, the round is already answered: print those decisions and exit 0, without a board
       --fresh       with --wait, the round is already answered: keep the old file as <round>.answers.<UTC>.json and ask again
                     (a round that is already answered is otherwise refused with exit 4)
-  deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]
+  deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin> | --share [--share-cmd <command with {port}> [--share-match <regex>]]] [--public-frame-url <origin>] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]
       Put the decisions on a board and block until the person answers and presses Submit: the one command an agent runs instead of asking in chat.
       stdout is one JSON document (status, url, roundId, title, decisions, answered, total); progress goes to stderr, whose first line is "Board: <url>".
       A free port is always used, so there is no --port.
       --no-open     do not open the browser (the address is still printed)
       --public-url O, --public-frame-url O   as for open: share a local board through one tunnel (single-origin) or two tunnels (two-origin isolation)
+      --share, --share-cmd C, --share-match R   as for open: start the tunnel yourself and print a link, with nothing set up first
       --header H, --cookie C, --inject-cookie C   as for open: headers, server-side cookies, and browser-injected SPA cookies for a --target page behind a login (they need the proxy: not with --no-inject)
       --timeout T   give up after T (30s, 5m, 2h; default 8h; 0 never): exit 3 with the decisions made so far
       --reuse       the round is already answered: print those decisions and exit 0, without a board
