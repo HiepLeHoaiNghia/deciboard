@@ -17,7 +17,7 @@ import { mergeUpstreamHeaders, proxyRequest } from './proxy';
 import { attachProxyUpgrades, type ProxyServer, startProxyServer } from './proxy-server';
 import { resolvePublicOrigins, tunnelWarnings } from './public-origins';
 import { stripShareCookie } from './share-gate';
-import { createShareHost } from './share-host';
+import { createShareHost, type ShareHint } from './share-host';
 import type { ShareRecord, ShareStore } from '../share/share-store';
 import { settleRevisions } from './revisions';
 import { loadRound } from './round-file';
@@ -52,7 +52,7 @@ export type HostOptions = {
   publicUrl?: string;
   /** Optional second public origin (`--public-frame-url`) for the proxied frame, preserving two-origin isolation across two tunnels. */
   publicFrameUrl?: string;
-  shares?: ShareStore; // the links people open this board with from outside; without it nobody gets in by link and the board offers none
+  shares?: ShareStore; shareHint?: ShareHint; // the links people open this board with from outside (without it, none); the tunnel already set up, named in the reminder
 };
 
 export type Host = {
@@ -101,7 +101,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
   const singleOrigin = Boolean(target && inject && publicOrigin && !publicFrameOrigin);
 
   const answersPath = answersPathOf(options.roundPath);
-  const share = createShareHost({ shares: options.shares, round, answersPath, publicOrigin, publicFrameOrigin, localAllowed: () => localAllowed, root: ROOT });
+  const share = createShareHost({ shares: options.shares, round, answersPath, publicOrigin, publicFrameOrigin, localAllowed: () => localAllowed, root: ROOT, hint: options.shareHint });
   await settleRevisions(round, answersPath, now());
   const scriptReady = options.assets.pageScript !== null;
   const notes = [

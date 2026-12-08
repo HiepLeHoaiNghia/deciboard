@@ -1,4 +1,4 @@
-// @vitest-environment node
+// living-docs-exempt — spec only; docs/sharing.md is updated in P7.
 // living-docs-exempt — spec only; docs/sharing.md is updated in P7.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingHttpHeaders, request, type Server } from 'node:http';
@@ -94,7 +94,7 @@ describe('the gate in front of the public address', () => {
     const config = JSON.parse((await call(host, '/__rb/config', { as: 'public', headers: { cookie: cookieOf(entered) } })).text);
     expect(config).toMatchObject({ round: roundId(), roundPath: '' });
     expect(config.share).toBeUndefined();
-    expect(JSON.parse((await call(host, '/__rb/config')).text).share).toEqual({ available: true, reason: '' });
+    expect(JSON.parse((await call(host, '/__rb/config')).text).share).toEqual({ available: true, reason: '', code: 'ok', hint: null });
   });
 
   it('G3: a wrong link says only that it is closed, and Stop sharing closes an open visit at once', async () => {
@@ -190,18 +190,27 @@ describe('managing the links', () => {
 });
 
 describe('when links are not available', () => {
-  it('U1: without --public-url the board is as it was, says why, and makes no link', async () => {
+  it('U1: without --public-url the board is as it was, says why (a code, with no tunnel named when none was set up), and makes no link', async () => {
     const host = await open({ publicUrl: undefined });
     expect((await call(host, '/__rb/config')).status).toBe(200);
     const config = JSON.parse((await call(host, '/__rb/config')).text);
-    expect(config.share.available).toBe(false);
+    expect(config.share).toMatchObject({ available: false, code: 'no-public-url', hint: null });
     expect(config.share.reason).toMatch(/--public-url/);
     expect((await call(host, '/__rb/shares', { method: 'POST', body: {}, headers: { origin: `http://127.0.0.1:${host.port}` } })).status).toBe(409);
+    expect(JSON.parse((await call(host, '/__rb/shares')).text)).toMatchObject({ available: false, code: 'no-public-url' });
+    expect((await call(host, '/__rb/config', { as: 'public' })).status).toBe(403);
+    expect((await call(host, '/__rb/answers')).status).toBe(200);
+  });
+
+  it('U1b: a tunnel that was set up is named in the reminder, with the address and the port to start the board with', async () => {
+    const host = await open({ publicUrl: undefined, shareHint: { hostname: 'decide.example.com', port: 4747 } });
+    expect(JSON.parse((await call(host, '/__rb/config')).text).share).toMatchObject({ code: 'no-public-url', hint: { hostname: 'decide.example.com', port: 4747 } });
   });
 
   it('U2: with two tunnels there are no links and the gate is not applied, as before', async () => {
     const host = await open({ target: `${targetUrl}/`, publicFrameUrl: 'https://frame.example.com' });
     const config = JSON.parse((await call(host, '/__rb/config')).text);
+    expect(config.share.code).toBe('two-tunnels');
     expect(config.share.reason).toMatch(/one tunnel/);
     expect((await call(host, '/__rb/config', { as: 'public' })).status).toBe(200);
   });

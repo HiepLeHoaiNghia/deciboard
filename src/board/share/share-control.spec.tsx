@@ -6,7 +6,7 @@ import type { MadeLink, ShareApi, ShareList } from './share-client';
 import { ShareControl } from './index';
 
 const LINK: MadeLink = { id: 'a1', token: 't', url: 'https://decide.example.com/s/secret' };
-const base: ShareList = { available: true, reason: null, publicUrl: 'https://decide.example.com', shares: [], requests: [] };
+const base: ShareList = { available: true, reason: null, code: 'ok', hint: null, publicUrl: 'https://decide.example.com', shares: [], requests: [] };
 const memory = () => {
   const data: Record<string, string> = {};
   return { getItem: (key: string) => data[key] ?? null, setItem: (key: string, value: string) => void (data[key] = value) };
@@ -108,12 +108,34 @@ describe('the Share control', () => {
     expect(api.create).not.toHaveBeenCalled();
   });
 
-  it('S5: when links cannot be made the panel says why and offers no form', async () => {
-    const { api } = host({ available: false, reason: 'Start the board with --public-url <your tunnel address> to create share links.' });
+  it('S5: with no public address the panel says what is missing and two ways to get one, and offers no form; nothing else on the board is touched', async () => {
+    const { api } = host({ available: false, code: 'no-public-url', reason: 'x' });
     show(api);
     await press(/Share/);
-    expect(await screen.findByText(/--public-url/)).toBeTruthy();
+    expect(await screen.findByText(/needs a public address/)).toBeTruthy();
+    expect(screen.getByText(/cloudflared tunnel --url http:\/\/127\.0\.0\.1:\d+/)).toBeTruthy();
+    expect(screen.getByText(/deciboard tunnel setup --hostname/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Create link' })).toBeNull();
+  });
+
+  it('S5b: a tunnel that is already set up is named, with the command to start the board for it, instead of the two ways', async () => {
+    const { api } = host({ available: false, code: 'no-public-url', hint: { hostname: 'decide.example.com', port: 4747 } });
+    show(api);
+    await press(/Share/);
+    expect(await screen.findByText(/Your tunnel is set up for https:\/\/decide\.example\.com/)).toBeTruthy();
+    expect(screen.getByText(/--public-url https:\/\/decide\.example\.com --port 4747/)).toBeTruthy();
+    expect(screen.queryByText(/deciboard tunnel setup --hostname/)).toBeNull();
+  });
+
+  it('S5c: two tunnels, and a board that has no link store, each say their own thing', async () => {
+    const two = host({ available: false, code: 'two-tunnels' });
+    const first = render(<ShareControl api={two.api} storage={memory()} everyMs={60_000} />);
+    await press(/Share/);
+    expect(await screen.findByText(/one tunnel/)).toBeTruthy();
+    first.unmount();
+    show(host({ available: false, code: 'no-store' }).api);
+    await press(/Share/);
+    expect(await screen.findByText(/not available in this board/)).toBeTruthy();
   });
 
   it('S6: a host that refuses is said in the panel, not thrown', async () => {

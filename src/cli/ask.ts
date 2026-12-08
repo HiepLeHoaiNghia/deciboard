@@ -1,3 +1,5 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
+import { savedTunnel } from '../tunnel/tunnel-setup';
 import { tmpdir } from 'node:os';
 
 import { guardAnswered, pendingRevisionText } from '../host/answered-guard';
@@ -93,7 +95,8 @@ export async function ask(args: AskArgs, io: Io): Promise<Result> {
         assets: io.assets,
         registry: io.registry,
         history: io.history,
-        shares: io.shares
+        shares: io.shares,
+        shareHint: io.tunnel ? savedTunnel(io.tunnel.machine) : undefined
       });
       try {
         const hubUrl = io.registry?.hubUrl();

@@ -14,6 +14,9 @@ const settingsSchema = z.object({
 });
 const requestSchema = settingsSchema.extend({ note: z.string().max(300).optional() });
 
+/** The tunnel the person set up with `deciboard tunnel setup`: what the board should be started with to use it. */
+export type ShareHint = { hostname: string; port: number };
+
 export type ShareRoutesDeps = {
   store: ShareStore;
   requests: ShareRequests;
@@ -22,6 +25,8 @@ export type ShareRoutesDeps = {
   publicOrigin?: string;
   /** Why links cannot be made here, when they cannot. */
   unavailable?: string;
+  /** The same, as a code the board turns into words of its own, with the tunnel the person already set up, if any. */
+  why?: { code: 'no-store' | 'no-public-url' | 'two-tunnels'; hint: ShareHint | null };
 };
 
 const view = (record: ShareRecord) => ({
@@ -74,6 +79,8 @@ export function createShareRoutes(deps: ShareRoutesDeps) {
         return send(200, {
           available: !deps.unavailable,
           reason: deps.unavailable ?? null,
+          code: deps.why?.code ?? 'ok',
+          hint: deps.why?.hint ?? null,
           publicUrl: publicOrigin ?? null,
           shares: store.list(roundId).filter((record) => shareState(record) === 'active').map(view),
           requests: requests.pending().map(viewRequest)

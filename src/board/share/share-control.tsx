@@ -156,7 +156,7 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
       {open ? (
         <section className='rb-share-panel' aria-label={m.shareTitle}>
           <b>{m.shareTitle}</b>
-          {list && !list.available ? <p className='rb-muted'>{list.reason}</p> : null}
+          {list && !list.available ? <Why list={list} /> : null}
           {(list?.requests ?? []).map((ask) => (
             <div key={ask.id} className='rb-share-ask' role='group' aria-label={m.shareRequestTitle}>
               <b>{m.shareRequestTitle}</b>
@@ -205,5 +205,26 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
         </section>
       ) : null}
     </>
+  );
+}
+
+/** Why the board cannot make links, and what to do about it: the reminder a person gets when they press Share before any tunnel is set up. */
+function Why({ list }: { list: ShareList }) {
+  const m = useMessages();
+  if (list.code === 'two-tunnels') return <p className='rb-muted'>{m.shareTwoTunnels}</p>;
+  if (list.code !== 'no-public-url') return <p className='rb-muted'>{m.shareNoStore}</p>;
+  const port = window.location.port || '4747';
+  return (
+    <div className='rb-share-why'>
+      <p>{m.shareNeedsAddress}</p>
+      {list.hint ? (
+        <p>{m.shareSavedTunnel(list.hint.hostname, list.hint.port)}</p>
+      ) : (
+        <ul>
+          <li>{m.shareTryNow(port)}</li>
+          <li>{m.shareKeepAddress}</li>
+        </ul>
+      )}
+    </div>
   );
 }

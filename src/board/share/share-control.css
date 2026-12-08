@@ -1,3 +1,4 @@
+/* living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7. */
 .rb-share-count {
   margin-left: 6px;
   padding: 0 6px;
@@ -81,4 +82,9 @@
   padding: 8px 10px;
   border-left: 4px solid var(--rb-warn);
   background: var(--rb-bg);
+}
+
+.rb-share-why ul {
+  margin: 6px 0;
+  padding-left: 18px;
 }

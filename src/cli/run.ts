@@ -1,4 +1,5 @@
 // living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
+import { savedTunnel } from '../tunnel/tunnel-setup';
 import { roundJsonSchema } from '../core/round-json-schema';
 import { probeFields } from '../host/probe';
 import { noTargetWarning } from '../host/quality-gate';
@@ -133,7 +134,8 @@ export async function run(argv: string[], io: Io): Promise<Result> {
       assets: io.assets,
       registry: io.registry,
       history: io.history,
-      shares: io.shares
+      shares: io.shares,
+      shareHint: io.tunnel ? savedTunnel(io.tunnel.machine) : undefined
     });
     const hubUrl = io.registry?.hubUrl();
     io.out(

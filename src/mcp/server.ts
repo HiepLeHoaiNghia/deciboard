@@ -20,7 +20,7 @@ import type { ShareStore } from '../share/share-store';
 import { registerShareTools } from './share-tools';
 import { registerTunnelTools } from './tunnel-tools';
 import type { TunnelProcess } from '../tunnel/tunnel-run';
-import type { TunnelMachine } from '../tunnel/tunnel-setup';
+import { savedTunnel, type TunnelMachine } from '../tunnel/tunnel-setup';
 const openInBrowser = (url: string): void => void openUrl(url);
 // living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 
@@ -105,7 +105,8 @@ export function createDeciboardMcpServer(commandDir: string = process.cwd(), reg
           assets: defaultAssets(commandDir),
           registry,
           history,
-          shares
+          shares,
+          shareHint: tunnel ? savedTunnel(tunnel.machine) : undefined
         });
 
         // (the call blocks until then), also when no browser can be opened (remote machine, autoOpen: false).

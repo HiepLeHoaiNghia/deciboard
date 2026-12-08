@@ -5,7 +5,17 @@ export type ShareSettings = { access?: ShareAccess; expiry?: ShareExpiry };
 
 export type ShareLink = { id: string; access: ShareAccess; expiry: ShareExpiry; createdAt: number; opened: number; lastOpenedAt: number | null; state: 'active' | 'revoked' | 'expired' };
 export type ShareAsk = { id: string; access: ShareAccess; expiry: ShareExpiry; note: string; at: number; state: 'pending' | 'allowed' | 'denied'; url: string | null };
-export type ShareList = { available: boolean; reason: string | null; publicUrl: string | null; shares: ShareLink[]; requests: ShareAsk[] };
+export type ShareList = {
+  available: boolean;
+  reason: string | null;
+  /** Why links cannot be made, as a code the board puts in words. `ok` when they can. */
+  code: 'ok' | 'no-store' | 'no-public-url' | 'two-tunnels';
+  /** The tunnel the person already set up (`deciboard tunnel setup`), to name in the reminder. */
+  hint: { hostname: string; port: number } | null;
+  publicUrl: string | null;
+  shares: ShareLink[];
+  requests: ShareAsk[];
+};
 export type MadeLink = { id: string; token: string; url: string };
 
 /** What the Share control asks of the board's host (the person's own address: `/__rb/shares`). */

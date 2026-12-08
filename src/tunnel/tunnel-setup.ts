@@ -73,6 +73,12 @@ export function cleanHostname(raw: string): string | undefined {
   return HOSTNAME.test(host) ? host : undefined;
 }
 
+/** The tunnel the person already set up (an address, the port, and the settings file in place), for a reminder; nothing when there is none. */
+export function savedTunnel(m: TunnelMachine): { hostname: string; port: number } | undefined {
+  const saved = readSettings(m);
+  return saved.hostname && m.exists(paths(m).config) ? { hostname: saved.hostname, port: saved.port ?? DEFAULT_PORT } : undefined;
+}
+
 export const configText = (id: string, credentials: string, hostname: string, port: number): string =>
   [CONFIG_MARK, `tunnel: ${id}`, `credentials-file: ${credentials}`, 'ingress:', `  - hostname: ${hostname}`, `    service: http://127.0.0.1:${port}`, '  - service: http_status:404', ''].join('\n');
 

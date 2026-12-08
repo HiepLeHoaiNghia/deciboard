@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { type FakeStart, fakeProcess, fakeTunnel, TUNNEL_ID } from './fake-machine';
 import { startTunnel, stopTunnel, tunnelState } from './tunnel-run';
-import { CONFIG_MARK, cleanHostname, paths, setupTunnel } from './tunnel-setup';
+import { CONFIG_MARK, cleanHostname, paths, savedTunnel, setupTunnel } from './tunnel-setup';
 
 const ID = TUNNEL_ID;
 const fake = (start: FakeStart = {}) => {
@@ -120,5 +120,16 @@ describe('running the tunnel', () => {
     expect(stopTunnel(m, p).say).toContain('Stopped');
     expect(alive.size).toBe(0);
     expect(stopTunnel(m, p).say).toBe('The tunnel does not run.');
+  });
+});
+
+describe('the tunnel that was set up, for a reminder on the board', () => {
+  it('V1: nothing before setup (or with the settings file gone); the address and port after', async () => {
+    const { m, files } = fake({ cert: true });
+    expect(savedTunnel(m)).toBeUndefined();
+    await setupTunnel(m, { hostname: 'decide.example.com', port: 4800 });
+    expect(savedTunnel(m)).toEqual({ hostname: 'decide.example.com', port: 4800 });
+    files.delete(paths(m).config);
+    expect(savedTunnel(m)).toBeUndefined();
   });
 });

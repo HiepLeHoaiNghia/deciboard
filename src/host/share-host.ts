@@ -8,8 +8,9 @@ import { readAnswersFile } from './answers-io';
 import { isForeign, json, reply } from './http-util';
 import { isOwner, sessionCookie, sessionOf } from './share-gate';
 import { createShareRequests } from './share-requests';
-import { createShareRoutes } from './share-routes';
+import { createShareRoutes, type ShareHint } from './share-routes';
 
+export type { ShareHint };
 const CLOSED = 'This link is closed or missing. Ask the person who shared it for a new one.';
 
 export type Admission = { visitor?: ShareRecord } | 'sent';
@@ -23,6 +24,8 @@ type Deps = {
   /** The addresses that are this machine (known once the port is). */
   localAllowed: () => readonly string[];
   root: string;
+  /** The tunnel the person set up, to name in the reminder. */
+  hint?: ShareHint;
 };
 
 /**
@@ -31,16 +34,17 @@ type Deps = {
  */
 export function createShareHost(deps: Deps) {
   const { shares, round, answersPath, publicOrigin, publicFrameOrigin, root } = deps;
-  const unavailable = !shares
-    ? 'Share links are not available here.'
+  const why: { code: 'no-store' | 'no-public-url' | 'two-tunnels'; hint: ShareHint | null } | undefined = !shares
+    ? { code: 'no-store', hint: null }
     : !publicOrigin
-      ? 'Start the board with --public-url <your tunnel address> to create share links.'
+      ? { code: 'no-public-url', hint: deps.hint ?? null }
       : publicFrameOrigin
-        ? 'Share links need one tunnel: drop --public-frame-url.'
+        ? { code: 'two-tunnels', hint: null }
         : undefined;
+  const unavailable = why && { 'no-store': 'Share links are not available here.', 'no-public-url': 'Start the board with --public-url <your tunnel address> to create share links.', 'two-tunnels': 'Share links need one tunnel: drop --public-frame-url.' }[why.code];
   /** The gate in front of the public address: only a visitor with a good link gets in. */
   const active = shares !== undefined && unavailable === undefined;
-  const routes = shares ? createShareRoutes({ store: shares, requests: createShareRequests(), roundId: round.id, publicOrigin, unavailable }) : undefined;
+  const routes = shares ? createShareRoutes({ store: shares, requests: createShareRequests(), roundId: round.id, publicOrigin, unavailable, why }) : undefined;
 
   /** `/s/<token>`: a good link becomes a cookie and the board; any other says only that it is closed. */
   const redeem = (res: ServerResponse, token: string): 'sent' => {
@@ -59,7 +63,7 @@ export function createShareHost(deps: Deps) {
 
   return {
     /** What the board says about links in its config; nothing when it has no store. */
-    config: shares ? { available: unavailable === undefined, reason: unavailable ?? '' } : undefined,
+    config: shares ? { available: unavailable === undefined, reason: unavailable ?? '', code: why?.code ?? 'ok', hint: why?.hint ?? null } : undefined,
     routes,
     /** Lets the person at this machine through; a visitor needs a good link, or is answered here. */
     admit(req: IncomingMessage, res: ServerResponse, path: string): Admission {

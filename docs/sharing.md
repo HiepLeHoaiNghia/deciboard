@@ -1,4 +1,5 @@
 <!-- living-docs-exempt — this repo has no docs/features; this file is the living doc for the feature. -->
+<!-- living-docs-exempt — this repo has no docs/features; this file is the living doc for the feature. -->
 # Sharing a decision
 
 For sharing a finished decision with someone who does not run Deciboard, `deciboard share` offers **two read-only snapshot options** below (for opt-in live-board sharing behind your own tunnel or reverse proxy, see the section at the end).
@@ -56,6 +57,7 @@ With `--public-url <origin>` and no `--public-frame-url`, the public address is 
 - The person at this machine is whoever reaches the board with a local `Host` and no forwarding header (`X-Forwarded-For`, `CF-Connecting-IP`, `Via`, ...). Only they make, change or stop links; a visitor, and a page of another site, get 403. This stays true if a tunnel is set to send `Host: 127.0.0.1`.
 - A visitor never sees where the round file is, and the cookie of the link is not passed to the page under review.
 - With two tunnels (`--public-frame-url`) there are no links: the board says so, and the public address behaves as before (see [SECURITY.md](../SECURITY.md)).
+- **Nothing is set up yet?** Nothing else changes. Without `--public-url` the board, `ask`, `open`, the MCP present tool, the answers file and export all work exactly as before, and the board still answers only to `127.0.0.1` and `localhost`. The 🔗 Share button is still there, and only when you press it does the panel say what is missing: a public address (a tunnel to this machine), with two ways to get one (the quick `cloudflared tunnel --url http://127.0.0.1:<port>` for a try, or `deciboard tunnel setup` to keep one address). If you already ran `tunnel setup`, the panel names that tunnel and the exact command to start the board for it. Nothing nags before you press Share, and the MCP tools `deciboard_share_create` and the `deciboard_tunnel_*` tools only act when an agent calls them.
 
 **For an agent (MCP).** `deciboard_share_create` *asks*: the board shows "An agent wants to share this round" with **Allow** and **Deny**, and the call returns the link only after Allow (or says `denied`, or `waiting` after `waitSeconds`). It needs a running board that was started with `--public-url`: `deciboard open round.json --public-url https://… --target …`, or the call beside a pending `deciboard_present_round`. `deciboard_share_list` lists open links (no tokens); `deciboard_share_revoke` closes one. An agent with a shell can also call the local routes itself, as it can already post answers: the Allow step guards the tool, not a hostile local process.
 
