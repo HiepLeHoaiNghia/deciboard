@@ -12,6 +12,12 @@ import { chromium } from '@playwright/test';
 
 import { check, results } from './e2e-kit.mjs';
 
+
+/** The lines that say which loopback ports a process listens on (lsof does not exist on Windows; its netstat gives the same). */
+const listeningLines = (pid) =>
+  process.platform === 'win32'
+    ? execSync('netstat -ano -p tcp', { encoding: 'utf8' }).split('\n').filter((line) => /LISTENING/.test(line) && new RegExp(`\\s${pid}\\s*$`).test(line.trim() + ' ')).join('\n')
+    : execSync(`lsof -nP -iTCP -sTCP:LISTEN -a -p ${pid}`, { encoding: 'utf8' });
 const here = dirname(fileURLToPath(import.meta.url));
 const mcp = resolve(here, '../dist/mcp.mjs');
 const work = mkdtempSync(join(tmpdir(), 'deciboard-mcp-'));
@@ -64,11 +70,7 @@ try {
   for (let i = 0; i < 40 && !url; i++) {
     await new Promise((done) => setTimeout(done, 300));
     try {
-      // lsof does not exist on Windows: its netstat lists the same thing (the lines of the sockets that this server process listens on).
-      const out =
-        process.platform === 'win32'
-          ? execSync('netstat -ano -p tcp', { encoding: 'utf8' }).split('\n').filter((line) => /LISTENING/.test(line) && new RegExp(`\\s${transport.pid}\\s*$`).test(line)).join('\n')
-          : execSync(`lsof -nP -iTCP -sTCP:LISTEN -a -p ${transport.pid}`, { encoding: 'utf8' });
+      const out = listeningLines(transport.pid);
       const match = out.match(/127\.0\.0\.1:(\d+)/);
       url = match ? `http://127.0.0.1:${match[1]}/__rb/` : null;
     } catch {
@@ -99,7 +101,7 @@ try {
   for (let i = 0; i < 40 && !freshUrl; i++) {
     await new Promise((done) => setTimeout(done, 300));
     try {
-      const out = execSync(`lsof -nP -iTCP -sTCP:LISTEN -a -p ${transport.pid}`, { encoding: 'utf8' });
+      const out = listeningLines(transport.pid);
       const match = out.match(/127\.0\.0\.1:(\d+)/);
       freshUrl = match ? `http://127.0.0.1:${match[1]}/__rb/` : null;
     } catch {

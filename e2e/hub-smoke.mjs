@@ -131,7 +131,12 @@ try {
   check(false, `unhandled: ${error.message}`);
 } finally {
   for (const child of running) child.kill('SIGKILL');
-  rmSync(work, { recursive: true, force: true });
+  // Windows keeps a folder locked for a moment after its processes end: try again, and let go of a folder that stays locked (the system clears the temp folder).
+  try {
+    rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  } catch {
+    // not worth a failing run
+  }
 }
 
 const failed = results.filter((result) => !result.ok).length;
