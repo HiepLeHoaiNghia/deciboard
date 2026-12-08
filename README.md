@@ -6,6 +6,10 @@
 
 # deciboard
 
+[![Deciboard MCP server](https://glama.ai/mcp/servers/HiepLeHoaiNghia/deciboard/badges/score.svg)](https://glama.ai/mcp/servers/HiepLeHoaiNghia/deciboard)
+[![npm version](https://img.shields.io/npm/v/deciboard.svg)](https://www.npmjs.com/package/deciboard)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 > **Visual Decision Board for AI Coding Agents.**
 > Stop answering endless multiple-choice polls in your terminal — preview live UI changes, compare architecture & schema diagrams side by side, and send your answers back to the agent in one click.
 
@@ -283,6 +287,19 @@ pnpm run eval:agents -- --rescore <results folder>
 ```
 
 </details>
+
+---
+
+## MCP Directory & Glama Listing
+
+Deciboard is published in the [Official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.HiepLeHoaiNghia%2Fdeciboard/versions/latest) (`io.github.HiepLeHoaiNghia/deciboard`) and listed on [Glama](https://glama.ai/mcp/servers/HiepLeHoaiNghia/deciboard), where you can:
+
+- browse the server's MCP tools and check its quality score
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
+
+<a href="https://glama.ai/mcp/servers/HiepLeHoaiNghia/deciboard">
+  <img width="380" height="200" src="https://glama.ai/mcp/servers/HiepLeHoaiNghia/deciboard/badge" alt="Deciboard MCP server" />
+</a>
 
 ---
 
