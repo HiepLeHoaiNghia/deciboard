@@ -1,7 +1,7 @@
 {
   "name": "deciboard",
   "mcpName": "io.github.HiepLeHoaiNghia/deciboard",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Visual Decision Board & MCP Server for Claude Code, Cursor & Codex — preview live UI diffs and compare architecture diagrams",
   "license": "MIT",
   "author": "Hiep Le Hoai Nghia",

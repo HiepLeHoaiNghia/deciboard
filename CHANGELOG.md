@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.3.2...v0.3.3) (2026-12-08)
+
+
+### Documentation
+
+* **readme:** add Try in browser CTA bar and zh-CN/ja/vi translations ([#26](https://github.com/HiepLeHoaiNghia/deciboard/issues/26)) ([3e2db84](https://github.com/HiepLeHoaiNghia/deciboard/commit/3e2db8425bc1a19973973be3c8779bb38918e377))
+
 ## [0.3.2](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.3.1...v0.3.2) (2026-12-08)
 
 
