@@ -35,7 +35,11 @@ jobs:
           ls ~/.deciboard 2>/dev/null || echo "~/.deciboard: does not exist"
       - name: npm install -g deciboard
         run: |
-          npm install -g "deciboard@$VERSION"
+          # A version published minutes ago can answer 404 on the tarball from some edges of npm's CDN for a while: try again.
+          for i in $(seq 1 20); do
+            npm install -g "deciboard@$VERSION" && break
+            echo "attempt $i failed; waiting 30 s"; sleep 30
+          done
           deciboard --version
       - name: 'deciboard doctor (cloudflared is missing, and it must say what --share will do)'
         run: deciboard doctor || true
