@@ -42,6 +42,8 @@ type Props = {
   verdict?: ReactNode;
   /** The state of the decision in words, next to the question (decided, note, change requested). */
   badge?: ReactNode;
+  /** The options cannot be changed (a change is requested for this item: its answer is kept, but it is not the person's decision now). */
+  locked?: boolean;
 };
 
 const PART_WORD = { question: 'partQuestion', options: 'partOptions', diagram: 'partDiagram' } as const;
@@ -49,7 +51,7 @@ const PART_WORD = { question: 'partQuestion', options: 'partOptions', diagram: '
 const utc = (at: string) => `${at.slice(0, 16).replace('T', ' ')} UTC`;
 
 /** One item: the question, Show me with where it applies, the options (the recommended one tagged) and "no preference", the example, the notes. */
-export function ItemCard({ round, item, answer, highlighted, shown, current, conflictsWith, missed, notFound, onShow, onAnswer, onToggleHighlight, onNote, actions, trail = [], changed = [], onKeep, verdict, badge }: Props) {
+export function ItemCard({ round, item, answer, highlighted, shown, current, conflictsWith, missed, notFound, onShow, onAnswer, onToggleHighlight, onNote, actions, trail = [], changed = [], onKeep, verdict, badge, locked = false }: Props) {
   const m = useMessages();
   const name = `rb-${round.id}-${item.id}`;
   const needsNote = item.options.some((option) => option.needsNote && option.value === answer?.answer);
@@ -64,6 +66,7 @@ export function ItemCard({ round, item, answer, highlighted, shown, current, con
     <div
       className='rb-item'
       data-item={item.id}
+      data-locked={locked ? 'true' : undefined}
       data-shown={shown ? 'true' : undefined}
       data-current={current ? 'true' : undefined}
       tabIndex={-1}
@@ -135,7 +138,7 @@ export function ItemCard({ round, item, answer, highlighted, shown, current, con
           {m.conflictsWith(conflictsWith.join(', '))}
         </p>
       ) : null}
-      <fieldset className='rb-choices'>
+      <fieldset className='rb-choices' disabled={locked}>
         <legend className='rb-sr'>{m.yourAnswer(item.id)}</legend>
         {choices.map((option) => (
           <label key={option.value} className='rb-choice'>

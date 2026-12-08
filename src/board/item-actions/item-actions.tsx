@@ -48,7 +48,9 @@ export function ItemVerdict({ round, item, answer, feedback, revised, paths, onN
   const needsNote = item.options.some((option) => option.needsNote && option.value === answer?.answer);
   const note = answer?.note ?? '';
   const noteMissing = needsNote && !note.trim();
-  const verdict: Verdict = feedback ? 'change' : wantsNote || note.trim() || needsNote ? 'note' : 'decided';
+  const answered = answer !== undefined;
+  /** `null` until something is decided: choosing an option is what makes a decision, so neither "Decided" button is lit before it. */
+  const verdict: Verdict | null = feedback ? 'change' : !answered ? null : wantsNote || note.trim() || needsNote ? 'note' : 'decided';
 
   const choose = (next: Verdict) => {
     if (next === verdict) return;
@@ -76,12 +78,25 @@ export function ItemVerdict({ round, item, answer, feedback, revised, paths, onN
     <div className='rb-vd' data-verdict={verdict}>
       {revised && !feedback ? <p className='rb-ia-badge'>{m.revised}</p> : null}
       <div className='rb-vd-bar' role='group' aria-label={m.verdictLabel(item.id)}>
-        {VERDICTS.map(({ value, label }) => (
-          <button key={value} type='button' className='rb-btn rb-vd-seg' data-verdict={value} aria-pressed={verdict === value} onClick={() => choose(value)}>
-            {m[label]}
-          </button>
-        ))}
+        {VERDICTS.map(({ value, label }) => {
+          const blocked = value !== 'change' && !answered;
+          return (
+            <button
+              key={value}
+              type='button'
+              className='rb-btn rb-vd-seg'
+              data-verdict={value}
+              aria-pressed={verdict === value}
+              disabled={blocked}
+              title={blocked ? m.verdictNeedsChoice : undefined}
+              onClick={() => choose(value)}
+            >
+              {m[label]}
+            </button>
+          );
+        })}
       </div>
+      {!answered && !feedback ? <p className='rb-muted rb-vd-hint'>{m.verdictNeedsChoice}</p> : null}
       {verdict === 'note' ? (
         <label className='rb-vd-box' data-kind='note'>
           <b>{needsNote ? m.noteRequired : m.noteMustApply}</b>
@@ -98,6 +113,7 @@ export function ItemVerdict({ round, item, answer, feedback, revised, paths, onN
       {verdict === 'change' && feedback ? (
         <div className='rb-vd-box' data-kind='change'>
           <b>{m.changeBlocks}</b>
+          <p className='rb-muted'>{m.lockedByChange}</p>
           <fieldset className='rb-ia-reasons'>
             <legend className='rb-sr'>{m.whyChange}</legend>
             {REASONS.map((reason) => (
@@ -112,6 +128,9 @@ export function ItemVerdict({ round, item, answer, feedback, revised, paths, onN
             <textarea rows={2} value={feedback.note} onChange={(event) => onRequestRevision(feedback.reasons, event.currentTarget.value)} />
           </label>
           <div className='rb-row'>
+            <button type='button' className='rb-btn' onClick={onWithdraw}>
+              {m.withdrawChange}
+            </button>
             <button type='button' className='rb-btn' onClick={() => void copy()}>
               {m.copyForAgent}
             </button>

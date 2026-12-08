@@ -1,4 +1,4 @@
-// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 // living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 /**
  * What the board says, in English. A message that needs a value is a function of it. Text that comes from the round (titles, questions,
@@ -70,6 +70,9 @@ export const en = {
   noteMustApply: 'Note for the build (the agent must apply it)',
   changeBlocks: 'The agent will not build this item until it is revised',
   reasonOptional: 'Why? (optional)',
+  verdictNeedsChoice: 'Choose one of the options first: only then is there a decision to confirm or to add a note to.',
+  lockedByChange: 'The options are locked while a change is requested. Withdraw the request to choose again.',
+  withdrawChange: 'Withdraw the request',
   badgeDecided: '✓ Decided',
   badgeNote: '✓ Decided · note',
   badgeChange: (reasons: number) => `↻ Change · ${reasons} ${reasons === 1 ? 'reason' : 'reasons'}`,

@@ -176,14 +176,38 @@ describe('answering', () => {
     expect((onFeedback.mock.lastCall as [Feedback[], string[]])[1]).toEqual([]);
   });
 
-  it('B3: a request can be withdrawn by going back to Decided, and then the item is an ordinary one again', () => {
+  it('B3: a request can be withdrawn with its button, and then the item is an ordinary one again, and its options are open', () => {
     const onFeedback = vi.fn();
     show({ onFeedback });
     fireEvent.click(within(item('O-1')).getByRole('button', { name: /Request change/ }));
     expect(document.querySelector('[data-id="O-1"]')?.getAttribute('data-status')).toBe('revision');
-    fireEvent.click(within(item('O-1')).getByRole('button', { name: /Decided$/ }));
+    fireEvent.click(within(item('O-1')).getByRole('button', { name: 'Withdraw the request' }));
     expect((onFeedback.mock.lastCall as [Feedback[], string[]])[0]).toEqual([]);
     expect(document.querySelector('[data-id="O-1"]')?.getAttribute('data-status')).toBe('unanswered');
+  });
+
+  it('B4: the two Decided buttons wait for a choice; a change request locks the options, and withdrawing opens them again', () => {
+    show();
+    const card = () => item('O-1');
+    const button = (name: RegExp) => within(card()).getByRole('button', { name }) as HTMLButtonElement;
+    expect(button(/Decided$/).disabled).toBe(true);
+    expect(button(/Decided \+ note/).disabled).toBe(true);
+    expect(button(/Request change/).disabled).toBe(false);
+    expect(within(card()).getByText(/Choose one of the options first/, { selector: 'p' })).toBeTruthy();
+    expect([button(/Decided$/), button(/Decided \+ note/), button(/Request change/)].every((entry) => entry.getAttribute('aria-pressed') === 'false')).toBe(true);
+    choose('O-1', /Wait for me/);
+    expect(button(/Decided$/).disabled).toBe(false);
+    expect(button(/Decided$/).getAttribute('aria-pressed')).toBe('true');
+    expect(button(/Decided \+ note/).disabled).toBe(false);
+    fireEvent.click(button(/Request change/));
+    expect(card().getAttribute('data-locked')).toBe('true');
+    const radios = within(card()).getAllByRole('radio') as HTMLInputElement[];
+    expect(radios.every((radio) => radio.matches(':disabled'))).toBe(true);
+    expect(radios.find((radio) => radio.checked)).toBeTruthy();
+    expect(within(card()).getByText(/options are locked/)).toBeTruthy();
+    fireEvent.click(button(/Decided$/));
+    expect(card().getAttribute('data-locked')).toBeNull();
+    expect((within(card()).getAllByRole('radio') as HTMLInputElement[]).every((radio) => !radio.matches(':disabled'))).toBe(true);
   });
 
   it('flips an answer in place: one radio checked, the progress unchanged', () => {
@@ -214,6 +238,7 @@ describe('answering', () => {
     show();
     const c1 = item('C-1');
     expect(within(c1).queryByRole('textbox')).toBeNull();
+    choose('C-1', /^Approve(?! with)/);
     fireEvent.click(within(c1).getByRole('button', { name: /Decided \+ note/ }));
     expect(within(c1).getByLabelText(/must apply it/)).toBeTruthy();
     choose('C-1', /with a change/);

@@ -70,7 +70,8 @@ try {
   check((await current(page)) === ids[2], `k moves back to ${ids[2]}`);
 
   // Typing j in a note goes nowhere.
-  await page.locator(`div[data-item="${ids[2]}"]`).getByRole('button', { name: /Decided \+ note/ }).click(); // living-docs-exempt — e2e script
+  await page.locator(`div[data-item="${ids[2]}"] label.rb-choice`).first().click(); // living-docs-exempt — e2e script
+  await page.locator(`div[data-item="${ids[2]}"]`).getByRole('button', { name: /Decided \+ note/ }).click();
   const note = page.locator(`div[data-item="${ids[2]}"] .rb-vd-box textarea`);
   await note.click();
   await page.keyboard.type('jjk');

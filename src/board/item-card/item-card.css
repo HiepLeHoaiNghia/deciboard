@@ -56,6 +56,14 @@
   border: 0;
 }
 
+.rb-choices:disabled {
+  opacity: 0.55;
+}
+
+.rb-choices:disabled .rb-choice {
+  cursor: not-allowed;
+}
+
 .rb-choice {
   display: flex;
   gap: 8px;

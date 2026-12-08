@@ -71,6 +71,29 @@ describe('the verdict on one decision', () => {
     expect(await screen.findByText(/Copied/)).toBeTruthy();
   });
 
+  it('V9: with no choice made, neither Decided button can be pressed and none is lit; Request change can, and it can be taken back with its own button', () => {
+    const calls = show({ answer: undefined });
+    const decided = verdict(/Decided$/) as HTMLButtonElement;
+    const note = verdict(/Decided \+ note/) as HTMLButtonElement;
+    expect([decided.disabled, note.disabled, (verdict(/Request change/) as HTMLButtonElement).disabled]).toEqual([true, true, false]);
+    expect(decided.title).toMatch(/Choose one of the options first/);
+    expect([decided, note, verdict(/Request change/)].map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false']);
+    fireEvent.click(decided);
+    fireEvent.click(note);
+    expect(calls.onWithdraw).not.toHaveBeenCalled();
+    expect(calls.onNote).not.toHaveBeenCalled();
+    fireEvent.click(verdict(/Request change/));
+    expect(calls.onRequestRevision).toHaveBeenCalledExactlyOnceWith([], '');
+  });
+
+  it('V10: a change request says the options are locked, and Withdraw the request takes it back even with no answer', () => {
+    const calls = show({ answer: undefined, feedback: request });
+    expect(screen.getByText(/options are locked/)).toBeTruthy();
+    expect((verdict(/Decided$/) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw the request' }));
+    expect(calls.onWithdraw).toHaveBeenCalledOnce();
+  });
+
   it('V7: when the clipboard is refused the text is shown, selected, with a message saying to copy it by hand', async () => {
     show({ feedback: request, writeText: vi.fn().mockRejectedValue(new Error('denied')) });
     fireEvent.click(screen.getByRole('button', { name: 'Copy for agent' }));

@@ -1,4 +1,4 @@
-// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 // living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import type { Messages } from './messages-en';
 
@@ -74,6 +74,9 @@ export const vi: Messages = {
   noteMustApply: 'Ghi chú cho lúc build (agent phải áp dụng)',
   changeBlocks: 'Agent sẽ không build mục này cho tới khi nó được sửa',
   reasonOptional: 'Vì sao? (tùy chọn)',
+  verdictNeedsChoice: 'Hãy chọn một phương án trước: có lựa chọn thì mới có quyết định để chốt hoặc ghi chú.',
+  lockedByChange: 'Các phương án bị khóa khi đang yêu cầu đổi. Rút yêu cầu để chọn lại.',
+  withdrawChange: 'Rút yêu cầu',
   badgeDecided: '✓ Đã chốt',
   badgeNote: '✓ Đã chốt · ghi chú',
   badgeChange: (reasons) => `↻ Cần đổi · ${reasons} lý do`,

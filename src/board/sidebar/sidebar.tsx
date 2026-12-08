@@ -1,4 +1,4 @@
-// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
+// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import type { ReactNode, Ref } from 'react';
 
 import { problemsOf } from '../../core/answers';
@@ -208,6 +208,7 @@ export function Sidebar(props: Props) {
                     onAnswer={(value) => store.answer(item.id, value)}
                     onToggleHighlight={() => store.toggleHighlight(item.id)}
                     onNote={(text) => store.note(item.id, text)}
+                    locked={props.requests?.list.some((entry) => entry.item === item.id)}
                     badge={
                       props.requests ? <VerdictBadge answer={answers[item.id]} feedback={props.requests.list.find((entry) => entry.item === item.id)} /> : undefined
                     }
