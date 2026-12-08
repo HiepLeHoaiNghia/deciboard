@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.1](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.3.0...v0.3.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **tunnel:** never take api.trycloudflare.com for the quick tunnel address ([3d8f9a6](https://github.com/HiepLeHoaiNghia/deciboard/commit/3d8f9a6cf1d5a261e1d90fde00a8986e0fe12751))
+* **tunnel:** run the quick tunnel over http2 so it connects where UDP is blocked ([812a0e8](https://github.com/HiepLeHoaiNghia/deciboard/commit/812a0e8e53feef049ab79c31715e2b09e2903ba0))
+
 ## [0.3.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.2.0...v0.3.0) (2026-12-08)
 
 
