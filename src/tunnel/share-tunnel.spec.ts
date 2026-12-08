@@ -36,6 +36,16 @@ describe('the tunnel that gives the board a public address', () => {
     expect(seen).toEqual([['cloudflared', 'tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:4747']]);
   });
 
+  it('T1b: when cloudflared cannot reach Cloudflare it names api.trycloudflare.com in its error: that is not the tunnel, and what it said comes back', async () => {
+    const child = fakeChild();
+    const started = startShareTunnel({}, 4747, { spawn: asSpawn(child) });
+    child.stderr.emit('data', Buffer.from('failed to request quick Tunnel: Post "https://api.trycloudflare.com/tunnel": tls: failed to verify certificate: x509: certificate signed by unknown authority\n'));
+    child.emit('exit', 1);
+    const result = await started;
+    if (!('problem' in result)) throw new Error('the api address was taken for the tunnel');
+    expect(result.problem).toContain('x509');
+  });
+
   it('T2: with a command it runs that command with {port} filled in through the shell of the machine, takes the first https address it prints, and any vendor will do', async () => {
     for (const [platform, shell] of [['linux', ['sh', '-c']], ['darwin', ['sh', '-c']], ['win32', ['cmd', '/c']]] as const) {
       const child = fakeChild();

@@ -23,8 +23,11 @@ export interface ShareTunnel {
 
 type Spawn = (command: string, args: string[]) => ChildProcess;
 const DEFAULT_MATCH = String.raw`https://[^\s"'<>)]+`;
-/** The address cloudflared prints for a quick tunnel (it also prints links to its terms and docs, which must not be taken for it). */
-const QUICK_MATCH = String.raw`https://[a-z0-9-]+\.trycloudflare\.com`;
+/**
+ * The address cloudflared prints for a quick tunnel. It also prints links to its terms and docs, and, when it cannot reach Cloudflare (a machine with
+ * no CA certificates, a proxy), the address of Cloudflare's own API (`api.trycloudflare.com`) inside the error: none of those is the tunnel.
+ */
+const QUICK_MATCH = String.raw`https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com`;
 
 /** A free port of this machine, for a board that was not given one. */
 export const freePort = (): Promise<number> =>
