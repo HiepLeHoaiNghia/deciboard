@@ -18,6 +18,7 @@ import { runExport } from './run-export';
 import { runHistory } from './run-history';
 import { runShare } from './run-share';
 import { runShareLink } from './run-share-link';
+import { runTunnel } from './run-tunnel';
 import { runSkill } from './run-skill';
 import { runValidate } from './validate-run';
 import { VERSION } from './version';
@@ -77,6 +78,9 @@ export async function run(argv: string[], io: Io): Promise<Result> {
   }
   if (args.kind === 'share-link' || args.kind === 'share-list' || args.kind === 'share-revoke') {
     return runShareLink(args, io);
+  }
+  if (args.kind === 'tunnel') {
+    return runTunnel(args, io);
   }
   if (args.kind === 'skill') {
     return runSkill(args, io);

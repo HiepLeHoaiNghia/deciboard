@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 import { openUrl } from '../host/open-url';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { defaultShareStore } from '../share/share-store';
+import { realTunnel } from '../tunnel/real-machine';
 import { defaultHistory } from '../history/history';
 import { defaultRegistry } from '../registry/registry';
 import { defaultAssets } from './assets';
@@ -21,6 +22,7 @@ const result = await run(process.argv.slice(2), {
   registry: defaultRegistry(),
   history: defaultHistory(),
   shares: defaultShareStore(),
+  tunnel: realTunnel(),
   confirm: process.stdin.isTTY ? askYesNo : undefined,
   rulesDir: process.cwd(),
   commandDir: dirname(fileURLToPath(import.meta.url)),

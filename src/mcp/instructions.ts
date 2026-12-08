@@ -12,7 +12,8 @@ export const MCP_INSTRUCTIONS = [
   `Diagrams: ${DIAGRAM_RULE_TEXT}`,
   `UI: ${UI_RULE_TEXT}`,
   `Revisions: ${REVISION_RULE_TEXT}`,
-  'Sharing: to let someone outside this machine (for example a PM) decide on a running board that has a public address, call `deciboard_share_create`. It only ASKS; the person must press Allow on the board, and you get the link only then. Never tell the person a link exists before it returns `allowed`. `deciboard_share_list` and `deciboard_share_revoke` show and close links.'
+  'Sharing: to let someone outside this machine (for example a PM) decide on a running board that has a public address, call `deciboard_share_create`. It only ASKS; the person must press Allow on the board, and you get the link only then. Never tell the person a link exists before it returns `allowed`. `deciboard_share_list` and `deciboard_share_revoke` show and close links.',
+  'Tunnel: a share link lasts between runs only on an address that does not change. `deciboard_tunnel_setup` builds a Cloudflare named tunnel to the board\'s port. It goes as far as it can and stops at what only the person can do (install cloudflared, the browser login, the address). When it returns `ready: false`, tell the person the `next` sentence in your own words, wait for them, then call it again with the same arguments: it continues. Ask for the address; never invent one, and never ask for a Cloudflare password.'
 ].join('\n\n');
 
 /** The one-sentence description of the present tool: when to call it, and what comes back. */

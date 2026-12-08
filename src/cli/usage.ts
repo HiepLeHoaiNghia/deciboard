@@ -67,6 +67,13 @@ export const USAGE = `Usage:
       The links that are open: id, round, access, expiry, how often opened.
   deciboard share revoke <id>
       Stop a link at once, also for someone who is on the board.
+  deciboard tunnel setup [--hostname <address>] [--name <tunnel>] [--port N] [--login] [--json]
+      Set up a Cloudflare named tunnel from this machine's port (default 4747) to an address of your domain, so share links last. It looks at what is
+      already there and does the rest: cloudflared installed, logged in, the tunnel, the DNS record, and its own settings file (~/.cloudflared/deciboard.yml,
+      your config.yml is never touched). It stops at what only you can do (install, the browser login, choosing the address), says what, and exits 7:
+      do it, then run the same command again. --login opens the browser step and waits for it. --json prints the steps for a program.
+  deciboard tunnel status | start | stop | run
+      Is it set up and running; start or stop it in the background (log in ~/.deciboard/tunnel.log); run it in the foreground.
   deciboard skill install [--global] [--force]
       Write the Deciboard skill (SKILL.md) into .claude/skills/deciboard and .agents/skills/deciboard of this folder (--global: your home folder).
       A file that is there and is not this skill is left alone unless you add --force. Cursor and Aider do not read skills: use \`deciboard enable\`.

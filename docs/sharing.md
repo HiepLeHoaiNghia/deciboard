@@ -68,3 +68,28 @@ deciboard share revoke <id>
 ```
 
 `share link` prints only the address on stdout (so `| pbcopy` works) and, on stderr, the id and how to open the board for it. Defaults are the safe ones: view only, 7 days. For a link that stays valid from one day to the next, run the board on a fixed port so a named tunnel has something to point at: `deciboard open round.json --public-url https://decide.example.com --port 4747` (`ask` picks a free port each time). The person types these, so there is no Allow step; an agent asks through MCP. (An agent that runs the CLI itself skips that step, as it can already edit files; do not give it the shell if that matters to you.) The first word after `share` decides: `link`, `list` and `revoke` are these commands, anything else is a round file or history id for the snapshot.
+
+### The Cloudflare tunnel that keeps the address: `deciboard tunnel` (CLI and MCP)
+
+A link lasts between runs only if the address does. `deciboard tunnel setup` builds a Cloudflare **named tunnel** from port 4747 to an address of your domain, and can be run by you or by an agent through MCP. It is made to be **run again**: every step first looks at what is already there, so it goes on where it stopped.
+
+```
+deciboard tunnel setup --hostname decide.example.com [--name deciboard] [--port 4747] [--login] [--json]
+deciboard tunnel start        # in the background (log: ~/.deciboard/tunnel.log); stop with `tunnel stop`, or `tunnel run` for the foreground
+deciboard tunnel status
+```
+
+| Step | Done by the command when | It stops and tells you when |
+|---|---|---|
+| cloudflared installed | it is on the PATH | it is not (it prints `brew install cloudflared`; it never installs software) |
+| Logged in to Cloudflare | `~/.cloudflared/cert.pem` exists | it does not: run `cloudflared tunnel login` and choose the domain in the browser, or add `--login` and the command opens it and waits |
+| An address | you gave `--hostname` (remembered in `~/.deciboard/tunnel.json`) | none was given, or it is not a host name |
+| The tunnel | one called `deciboard` exists, or it is created | it exists but its credentials file is not on this machine |
+| The DNS record | `cloudflared tunnel route dns` worked, or the record is already there (kept: check it points here) | the domain is not in the account you logged in with |
+| Settings file | `~/.cloudflared/deciboard.yml` is written (your own `config.yml` is never touched; a `deciboard.yml` that deciboard did not write is left alone) | |
+
+Exit code **7** means nothing is wrong: you have something to do, then run the same command again. `1` is a failure. `--json` prints the steps (`id`, `state`: done / needs-human / needs-input / failed, `detail`, `command`) and a one-sentence `next`.
+
+**By an agent.** The MCP tools `deciboard_tunnel_setup` (same arguments, plus `login`), `deciboard_tunnel_status` and `deciboard_tunnel_run` (`start` or `stop`) work the same way: the agent goes as far as it can, gets `ready: false` with `next` at the first step that is yours, tells you, waits, and calls again with the same arguments. You give it the address; you do the browser login (`login: true` only after you agreed, because it opens your browser and waits); it never sees a password.
+
+Then: `deciboard tunnel start`, `deciboard open round.json --public-url https://decide.example.com --port 4747`, and `deciboard share link …` or the Share button.

@@ -1,9 +1,11 @@
-// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 import type { Machine } from './setup-providers';
 import type { Host } from '../host/server';
 import type { Gh } from './gh';
 import type { RoundRefused } from '../host/round-file';
 import type { ShareStore } from '../share/share-store';
+import type { TunnelProcess } from '../tunnel/tunnel-run';
+import type { TunnelMachine } from '../tunnel/tunnel-setup';
 import type { AdminDeps } from '../registry/admin';
 import type { History } from '../history/history';
 import type { Registry } from '../registry/registry';
@@ -34,6 +36,8 @@ export type Io = {
   history?: History;
   /** The share links of this machine; only `main.ts` supplies the real one, so a test never writes into the user's `~/.deciboard`. */
   shares?: ShareStore;
+  /** The machine and processes of the Cloudflare tunnel setup; only `main.ts` supplies the real ones, so a test never touches the user's `~/.cloudflared`. */
+  tunnel?: { machine: TunnelMachine; proc: TunnelProcess };
   /** Asks the person a yes or no question; absent when there is no terminal to ask on. Only `main.ts` supplies the real one. */
   confirm?: (question: string) => Promise<boolean>;
   /** The clock, in ms (a seam for tests). */

@@ -1,9 +1,11 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 import { type AdminParsed, parseHub, parsePs, parseStop } from './admin-args';
 import { type ExportParsed, parseExport } from './export-args';
 import { type HistoryParsed, parseHistory } from './history-args';
 import { parseShare, type ShareParsed } from './share-args';
 import { parseSetup, type SetupParsed } from './setup-args';
 import { parseSkill, type SkillParsed } from './skill-args';
+import { parseTunnel, type TunnelParsed } from './tunnel-args';
 import { type Kind, KINDS } from './starters';
 import { parseValidate, type ValidateParsed } from './validate-args';
 import { parseDuration, splitFlag } from './arg-util';
@@ -26,6 +28,7 @@ export type Parsed =
   | Exclude<HistoryParsed, { kind: 'error' }>
   | Exclude<ExportParsed, { kind: 'error' }>
   | Exclude<ShareParsed, { kind: 'error' }>
+  | Exclude<TunnelParsed, { kind: 'error' }>
   | Exclude<SkillParsed, { kind: 'error' }>
   | Exclude<SetupParsed, { kind: 'error' }>
   | { kind: 'help' }
@@ -182,6 +185,7 @@ const COMMAND_PARSERS: Record<string, (args: string[]) => Parsed> = {
   history: parseHistory,
   export: parseExport,
   share: parseShare,
+  tunnel: parseTunnel,
   setup: parseSetup,
   skill: parseSkill
 };
@@ -196,7 +200,7 @@ export function parseArgs(argv: string[]): Parsed {
   }
   const handler = COMMAND_PARSERS[command];
   if (!handler) {
-    return fail(`Unknown command "${command}". The commands are: open, ask, validate, schema, example, hub, ps, stop, history, export, share, skill, enable, disable.`, USAGE);
+    return fail(`Unknown command "${command}". The commands are: open, ask, validate, schema, example, hub, ps, stop, history, export, share, tunnel, skill, enable, disable.`, USAGE);
   }
   return handler(rest);
 }

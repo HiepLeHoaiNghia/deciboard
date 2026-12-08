@@ -18,10 +18,13 @@ import { MCP_INSTRUCTIONS, PRESENT_TOOL_DESCRIPTION } from './instructions';
 
 import type { ShareStore } from '../share/share-store';
 import { registerShareTools } from './share-tools';
+import { registerTunnelTools } from './tunnel-tools';
+import type { TunnelProcess } from '../tunnel/tunnel-run';
+import type { TunnelMachine } from '../tunnel/tunnel-setup';
 const openInBrowser = (url: string): void => void openUrl(url);
-// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 
-export function createDeciboardMcpServer(commandDir: string = process.cwd(), registry?: Registry, history?: History, rulesDir?: string, shares?: ShareStore): McpServer {
+export function createDeciboardMcpServer(commandDir: string = process.cwd(), registry?: Registry, history?: History, rulesDir?: string, shares?: ShareStore, tunnel?: { machine: TunnelMachine; proc: TunnelProcess }): McpServer {
   const server = new McpServer(
     { name: 'deciboard', version: '0.1.0' },
     { capabilities: { logging: {} }, instructions: MCP_INSTRUCTIONS }
@@ -196,6 +199,7 @@ export function createDeciboardMcpServer(commandDir: string = process.cwd(), reg
   );
 
   registerShareTools(server, { registry, shares });
+  registerTunnelTools(server, tunnel);
 
   return server;
 }
