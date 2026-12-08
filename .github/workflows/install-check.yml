@@ -89,7 +89,14 @@ jobs:
           LINK=$(grep -o 'https://[^ ]*/s/[A-Za-z0-9_-]*' out.log | head -1)
           test -n "$LINK" || { echo "no share link was printed"; exit 1; }
           BASE="${LINK%%/s/*}"
-          node probe.mjs "$BASE" "$LINK"
+          node probe.mjs "$BASE" "$LINK" || {
+            echo "--- the address did not answer. Is the tunnel connected (cloudflared's own /ready)?"
+            for port in 20241 20242 20243; do curl -s --max-time 5 "http://127.0.0.1:$port/ready" && echo " (port $port)"; done
+            HOST="${BASE#https://}"
+            echo "--- does DNS know the address?"
+            for ns in "" 1.1.1.1 8.8.8.8; do echo "nslookup $HOST $ns"; nslookup "$HOST" $ns 2>&1 | tail -4; done
+            exit 1
+          }
           echo "--- the copy of cloudflared the first --share downloaded:"
           ls -la ~/.deciboard/bin
           ~/.deciboard/bin/cloudflared* --version | head -1
