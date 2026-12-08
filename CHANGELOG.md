@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.4](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.3.3...v0.3.4) (2026-12-08)
+
+
+### Documentation
+
+* **readme:** what to expect on a clean machine, in the vi, zh-CN and ja quick starts ([3a658e7](https://github.com/HiepLeHoaiNghia/deciboard/commit/3a658e7d9f4a662a67021db1706d5f4f9bfdcd8e))
+
 ## [0.3.3](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.3.2...v0.3.3) (2026-12-08)
 
 
