@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.3.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.2.0...v0.3.0) (2026-12-08)
+
+
+### Features
+
+* **board:** Decided needs a choice, and a change request locks the options ([34d7cf1](https://github.com/HiepLeHoaiNghia/deciboard/commit/34d7cf179cca0c2da6dfe8ee8840cdd46fcc8beb))
+* **board:** highlights follow their element; floating round menu; press a chosen option again to take it back ([2658c1e](https://github.com/HiepLeHoaiNghia/deciboard/commit/2658c1e478a933674d5d3b2dee4b399c51cf7d48))
+* **board:** per-decision verdict (decided / note / change) held until the final button ([fd29543](https://github.com/HiepLeHoaiNghia/deciboard/commit/fd29543e31a13360adaff15f0d8e7c91f8565c18))
+* **board:** send a change request to the agent at once, and lock the board while it revises ([2aa84d1](https://github.com/HiepLeHoaiNghia/deciboard/commit/2aa84d19b839260576c67502dcb10ad1136e5c53))
+* **board:** Undo send reopens a round whose change requests were sent ([d9612df](https://github.com/HiepLeHoaiNghia/deciboard/commit/d9612dffc2c15cad09a7d11ca35151211cf7e77a))
+* **cli:** --share, --share-cmd and --share-match on open and ask ([5ad7999](https://github.com/HiepLeHoaiNghia/deciboard/commit/5ad7999fe0afc058392ea52e30353a28f079ac7d))
+* **cli:** deciboard share link | list | revoke ([70245b3](https://github.com/HiepLeHoaiNghia/deciboard/commit/70245b33fa2c3f1e45e18b7487e122f81ec77faa))
+* **cli:** doctor, a confirmed cloudflared install for --share, and a README quick start ([1ba42c9](https://github.com/HiepLeHoaiNghia/deciboard/commit/1ba42c91117cc50d62fb1c7acb5b5b6b3b4d7a40))
+* **host:** warn about tunnel set-ups that leave the shared frame blank ([34962aa](https://github.com/HiepLeHoaiNghia/deciboard/commit/34962aa721a57260bf09ff3f2a467a4aeb1cf18b))
+* **share:** Share explains what is missing before a tunnel is set up ([cd4bd5e](https://github.com/HiepLeHoaiNghia/deciboard/commit/cd4bd5ef8e5a3e9409bed897ecf0c5d590aecc35))
+* **share:** share links on the host, the Share button and MCP tools ([11c689c](https://github.com/HiepLeHoaiNghia/deciboard/commit/11c689cedbc06519bac1b97cc7571c774f9e1807))
+* **share:** token store for revocable share links ([0e5d522](https://github.com/HiepLeHoaiNghia/deciboard/commit/0e5d522e5e7eefb85a175a67716bd2bd7966a788))
+* **tunnel:** deciboard tunnel setup | status | start | stop | run, and MCP tools ([5d02073](https://github.com/HiepLeHoaiNghia/deciboard/commit/5d02073e85049032e742fabee066ff446cf866ff))
+* **tunnel:** download a pinned cloudflared (asked, sha256 checked) and run CI on ubuntu, macOS and Windows ([5b393d1](https://github.com/HiepLeHoaiNghia/deciboard/commit/5b393d14b5fcd45f0c98120ec6051f14c48c4258))
+
+
+### Bug Fixes
+
+* the MCP launcher recognises Windows npx/node_modules paths; e2e smokes made to run on Windows and Linux ([6d86ce2](https://github.com/HiepLeHoaiNghia/deciboard/commit/6d86ce2d23295d29032d1d7652365167ba3506d9))
+
+
+### Performance
+
+* **proxy:** compress text answers to the browser (brotli/gzip) ([d1596db](https://github.com/HiepLeHoaiNghia/deciboard/commit/d1596db30a6a938ebd492ff14938831cee490302))
+
+
+### Documentation
+
+* **cli:** --share flags in --help ([06d5dd5](https://github.com/HiepLeHoaiNghia/deciboard/commit/06d5dd59c82dc8dfa560194f5452a01b9604d0af))
+* **readme:** add Glama MCP server badge and directory listing section ([#23](https://github.com/HiepLeHoaiNghia/deciboard/issues/23)) ([3435548](https://github.com/HiepLeHoaiNghia/deciboard/commit/3435548f8fd7e4fdc33bdefcb2e47a9f6f54aff0))
+* what can be pressed when on a decision card ([fa649ab](https://github.com/HiepLeHoaiNghia/deciboard/commit/fa649abf950d7a9867daf66dfa68d48aed5bab05))
+
 ## [0.2.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.1.2...v0.2.0) (2026-12-07)
 
 
