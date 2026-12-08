@@ -60,6 +60,16 @@ deciboard open round.json --target http://127.0.0.1:3000 --share
 
 ローカル開発サーバーと並べてボードを開き、一時トンネル経由の **7 日間閲覧専用リンク**（`Share: https://….trycloudflare.com/s/<token>`）を出力します。ボードを停止するとトンネルも終了します。
 
+**クリーンなマシンで起こること**（**Node.js 22 以上**が必要。クリーンな Windows・Ubuntu・macOS で確認済み）：
+
+1. 初回の `--share` は cloudflared を**ダウンロードする前に** `Proceed? [y/N]` と確認します（macOS 約 20 MB、Linux 38〜40 MB、Windows 56 MB）。`y` と答えてください。ファイルは `~/.deciboard/bin` に置かれ、**sha256 を検証**し、`sudo` は不要です。確認できる端末がない（エージェント、スクリプト）か `n` と答えた場合は、何もダウンロードしません。
+2. `Board:`・`Public:`・`Share:` の行が表示されます。リンクなしの公開アドレスは **401**（閉鎖）を返し、リンクがあれば PM が閲覧専用でボードを開けます。
+3. **新しいアドレスは開けるまで 1〜2 分かかることがあります**（新しい `trycloudflare.com` 名の DNS が反映されるまで）。開かない場合は少し待って再試行してください。
+4. トンネルは http2（TCP）で動くため、UDP を遮断するネットワークでも接続できます。
+5. Cloudflare はクイックトンネルを続けて作れる回数を制限します（HTTP 429）。数分待つか、`--share-cmd "<{port} を含む独自のトンネルコマンド>"` を使ってください。
+
+詳細は[英語版 README](../../README.md) と [docs/sharing.md](../sharing.md) を参照してください。
+
 ---
 
 ## 主な機能

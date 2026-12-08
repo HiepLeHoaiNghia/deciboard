@@ -60,6 +60,16 @@ deciboard open round.json --target http://127.0.0.1:3000 --share
 
 最后一条命令会在你本地运行的应用旁打开决策看板，启动临时隧道并输出 `Share: https://….trycloudflare.com/s/<token>`（**7 天只读链接**），可直接发给 PM 评审；关闭看板时隧道自动结束。
 
+**在干净的机器上会发生什么**（需要 **Node.js 22 或更高版本**；已在干净的 Windows、Ubuntu 和 macOS 上验证）：
+
+1. 第一次 `--share` 会在**下载前**询问 `Proceed? [y/N]`，要下载 cloudflared（macOS 约 20 MB，Linux 38–40 MB，Windows 56 MB）。回答 `y`。文件放在 `~/.deciboard/bin`，会**校验 sha256**，不需要 `sudo`。没有终端可询问（Agent、脚本）或你回答 `n`：不会下载任何东西。
+2. 命令会输出 `Board:`、`Public:`、`Share:` 几行。没有链接时公网地址返回 **401**（关闭）；带链接时 PM 可只读查看看板。
+3. **新地址可能需要一两分钟才能打开**（全新 `trycloudflare.com` 域名的 DNS 生效需要时间）：链接暂时打不开就稍等再试。
+4. 隧道通过 http2（TCP）运行，因此在屏蔽 UDP 的网络中也能连通。
+5. Cloudflare 会限制连续创建快速隧道的次数（HTTP 429）：请等几分钟，或改用 `--share-cmd "<你的隧道命令，含 {port}>"`。
+
+完整说明见[英文 README](../../README.md) 与 [docs/sharing.md](../sharing.md)。
+
 ---
 
 ## 核心能力

@@ -58,6 +58,16 @@ deciboard open round.json --target http://127.0.0.1:3000 --share
 
 Lệnh cuối mở bảng cạnh app local của bạn, tạo tunnel tạm và in link `Share: https://….trycloudflare.com/s/<token>` (**chỉ xem, hiệu lực 7 ngày**) để gửi PM. Khi tắt bảng, tunnel tự đóng.
 
+**Điều sẽ xảy ra trên máy sạch** (cần **Node.js 22 trở lên**; đã kiểm trên Windows, Ubuntu và macOS sạch):
+
+1. Lần `--share` đầu tiên hỏi `Proceed? [y/N]` **trước khi tải** cloudflared (khoảng 20 MB trên macOS, 38–40 MB trên Linux, 56 MB trên Windows). Trả lời `y`. Bản tải về nằm trong `~/.deciboard/bin`, được **kiểm sha256**, không cần `sudo`. Không có terminal để hỏi (agent, script) hoặc bạn trả lời `n`: không tải gì.
+2. Lệnh in ra các dòng `Board:`, `Public:`, `Share:`. Không có link thì địa chỉ công khai trả **401** (đóng); có link thì PM xem được bảng, chỉ xem.
+3. **Địa chỉ mới có thể mất một hai phút mới mở được** với người nhận (DNS của tên `trycloudflare.com` mới): nếu link chưa mở, chờ rồi thử lại.
+4. Tunnel chạy qua http2 (TCP), nên dùng được cả ở mạng chặn UDP.
+5. Cloudflare giới hạn số tunnel nhanh mở liên tiếp (HTTP 429): chờ vài phút, hoặc dùng `--share-cmd "<lệnh tunnel của bạn, có {port}>"`.
+
+Chi tiết đầy đủ: [README tiếng Anh](../../README.md) và [docs/sharing.md](../sharing.md).
+
 ---
 
 ## Tính năng chính
