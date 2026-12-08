@@ -46,12 +46,19 @@ deciboard example ui > round.json
 deciboard open round.json --target http://127.0.0.1:3000 --share
 ```
 
-The last command opens the board next to your running app, starts a temporary tunnel and prints a line like `Share: https://….trycloudflare.com/s/<token>`: that **view-only link (7 days)** is what you send to your PM. The tunnel ends when you stop the board.
+The last command opens the board next to your running app, starts a temporary tunnel and prints a line like `Share: https://….trycloudflare.com/s/<token>`: that **view-only link (7 days)** is what you send to your PM. The tunnel ends when you stop the board (also when you close the terminal).
 
-- **No account and no domain, on Linux, macOS and Windows.** The first `--share` needs `cloudflared`. If it is not on your PATH, Deciboard **asks first**, then downloads one pinned release (`2026.12.0`, about 20–55 MB) straight from Cloudflare's GitHub releases into `~/.deciboard/bin`, **checks its sha256** against the value written in the code (a file that differs is thrown away), and uses that copy. No `sudo`, no package manager, nothing outside `~/.deciboard`. No terminal to ask on (an agent, a script), or you answer no: nothing is downloaded. A machine with no pinned download (32-bit, BSD) is told what to do instead.
+**What to expect, from a clean machine** (needs **Node.js 22 or newer**; checked on a clean Windows, Ubuntu and macOS machine, see the *Install check* workflow):
+
+1. The first `--share` asks `Proceed? [y/N]` before it downloads anything (about 20–55 MB, see below). Answer `y`.
+2. It prints the `Board:`, `Public:` and `Share:` lines. Without the link, the public address answers **401** (closed); with the link the PM gets the board, view only.
+3. **A new address can take a minute or two to open** for the person you send it to (DNS of a fresh `trycloudflare.com` name): if the link does not open at once, wait and try again. After it opened once, it keeps working while the board runs.
+
+- **No account and no domain, on Linux, macOS and Windows.** The first `--share` needs `cloudflared`. If it is not on your PATH, Deciboard **asks first**, then downloads one pinned release (`2026.12.0`: about 20 MB on macOS, 38–40 MB on Linux, 56 MB on Windows) straight from Cloudflare's GitHub releases into `~/.deciboard/bin`, **checks its sha256** against the value written in the code (a file that differs is thrown away), and uses that copy. No `sudo`, no package manager, nothing outside `~/.deciboard`. No terminal to ask on (an agent, a script), or you answer no: nothing is downloaded. A machine with no pinned download (32-bit, BSD) is told what to do instead. You can also install it yourself (`brew install cloudflared`, `winget install --id Cloudflare.cloudflared -e`).
+- **Works behind networks that block UDP.** The tunnel runs over http2 (TCP), not cloudflared's default QUIC (UDP), because on a network that drops UDP the address is printed but never connects.
 - **Prefer another tunnel?** `--share-cmd "<your command with {port}>"` (ssh, bore, frp, sish, ngrok, your own relay): no cloudflared involved.
 - **Let your agent do it.** After `deciboard setup`, say *"show this to my PM with Deciboard"*: the agent calls the MCP tools; making a link asks you to press **Allow** on the board first.
-- **Limits, honestly.** The link works only while the board runs on your machine, and a temporary address changes every run. For one address that never changes you need a domain of your own: see [docs/sharing.md](docs/sharing.md).
+- **Limits, honestly.** The link works only while the board runs on your machine, and a temporary address changes every run. Cloudflare limits how many quick tunnels one address can open in a row (HTTP 429: wait a few minutes, or use `--share-cmd`). For one address that never changes you need a domain of your own: see [docs/sharing.md](docs/sharing.md).
 
 ### Option 2: Install from GitHub source
 
