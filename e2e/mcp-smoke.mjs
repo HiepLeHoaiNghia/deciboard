@@ -64,7 +64,11 @@ try {
   for (let i = 0; i < 40 && !url; i++) {
     await new Promise((done) => setTimeout(done, 300));
     try {
-      const out = execSync(`lsof -nP -iTCP -sTCP:LISTEN -a -p ${transport.pid}`, { encoding: 'utf8' });
+      // lsof does not exist on Windows: its netstat lists the same thing (the lines of the sockets that this server process listens on).
+      const out =
+        process.platform === 'win32'
+          ? execSync('netstat -ano -p tcp', { encoding: 'utf8' }).split('\n').filter((line) => /LISTENING/.test(line) && new RegExp(`\\s${transport.pid}\\s*$`).test(line)).join('\n')
+          : execSync(`lsof -nP -iTCP -sTCP:LISTEN -a -p ${transport.pid}`, { encoding: 'utf8' });
       const match = out.match(/127\.0\.0\.1:(\d+)/);
       url = match ? `http://127.0.0.1:${match[1]}/__rb/` : null;
     } catch {

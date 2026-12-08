@@ -10,8 +10,10 @@ export type McpLauncher = { command: string; args: string[] };
  * - from a clone or a global link: `node <folder of this command>/mcp.mjs` (the built server stands alone).
  */
 export function mcpLauncher(commandDir: string | undefined): McpLauncher {
-  if (!commandDir || commandDir.includes('/_npx/')) return { command: 'npx', args: ['-y', '-p', 'deciboard', 'deciboard-mcp'] };
-  if (commandDir.includes('/node_modules/')) return { command: 'npx', args: ['deciboard-mcp'] };
+  // A Windows path has backslashes: `…\_npx\…` and `…\node_modules\…` are the same places as with `/`.
+  const dir = commandDir?.replaceAll('\\', '/');
+  if (!commandDir || dir?.includes('/_npx/')) return { command: 'npx', args: ['-y', '-p', 'deciboard', 'deciboard-mcp'] };
+  if (dir?.includes('/node_modules/')) return { command: 'npx', args: ['deciboard-mcp'] };
   return { command: 'node', args: [join(commandDir, 'mcp.mjs')] };
 }
 

@@ -9,6 +9,12 @@ import { chromium } from '@playwright/test';
 
 import { check, results } from './e2e-kit.mjs';
 
+// The fake `gh` below is a script with a shebang, which Windows cannot run as a program: this smoke is for Linux and macOS.
+if (process.platform === 'win32') {
+  console.log('SKIP  share-smoke needs a shebang script as gh (Linux and macOS only)');
+  process.exit(0);
+}
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const cli = join(root, 'dist/cli.mjs');
 const work = mkdtempSync(join(tmpdir(), 'deciboard-share-e2e-'));

@@ -20,8 +20,10 @@ const codexHome = join(work, 'codex');
 const claudeHome = join(work, 'claude');
 const project = join(work, 'project');
 for (const folder of [home, codexHome, claudeHome, project]) mkdirSync(folder);
-const env = { ...process.env, HOME: home, CODEX_HOME: codexHome, CLAUDE_CONFIG_DIR: claudeHome, DECIBOARD_HEADLESS: '1' };
-const installed = (name) => spawnSync('sh', ['-c', `command -v ${name}`], { encoding: 'utf8' }).status === 0;
+// os.homedir() reads HOME on Linux and macOS but USERPROFILE on Windows: both point at the temporary home.
+const env = { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: codexHome, CLAUDE_CONFIG_DIR: claudeHome, DECIBOARD_HEADLESS: '1' };
+// `command -v` is a shell word; Windows has `where`.
+const installed = (name) => spawnSync(process.platform === 'win32' ? 'where' : 'which', [name], { encoding: 'utf8' }).status === 0;
 
 try {
   const out = execFileSync(process.execPath, [cli, 'enable'], { cwd: project, env, encoding: 'utf8' });
@@ -30,9 +32,11 @@ try {
   }
   check(readFileSync(join(project, 'GEMINI.md'), 'utf8').includes('Mandatory Decision Protocol'), 'GEMINI.md carries the decision protocol (Gemini CLI reads it, not AGENTS.md)');
   const mcpPath = join(root, 'dist/mcp.mjs');
-  check(out.includes(`claude mcp add deciboard -- node ${mcpPath}`), 'it prints the Claude Code command with the path of this build');
-  check(out.includes(`codex mcp add deciboard -- node ${mcpPath}`), 'it prints the Codex command');
-  check(out.includes(`gemini mcp add --scope user deciboard node ${mcpPath}`), 'it prints the Gemini CLI command');
+  // A path with a backslash is written between single quotes, so that a shell takes it as one word.
+  const shown = process.platform === 'win32' ? `'${mcpPath}'` : mcpPath;
+  check(out.includes(`claude mcp add deciboard -- node ${shown}`), 'it prints the Claude Code command with the path of this build');
+  check(out.includes(`codex mcp add deciboard -- node ${shown}`), 'it prints the Codex command');
+  check(out.includes(`gemini mcp add --scope user deciboard node ${shown}`), 'it prints the Gemini CLI command');
   check(out.includes('"mcpServers"') && out.includes('Nothing below was run for you'), 'it prints the JSON entry for Cursor, omp and others, and says it ran nothing');
   check(!existsSync(join(claudeHome, '.claude.json')) && !existsSync(join(codexHome, 'config.toml')), 'enable registered nothing by itself');
 
@@ -75,8 +79,9 @@ try {
   const home2 = join(work, 'home2');
   const claude2 = join(work, 'claude2');
   const codex2 = join(work, 'codex2');
-  for (const folder of [home2, claude2, codex2]) mkdirSync(folder);
-  const env2 = { ...env, HOME: home2, CLAUDE_CONFIG_DIR: claude2, CODEX_HOME: codex2 };
+  // An existing Claude folder makes Claude Code count as "here" (setup never creates it): it is made only when claude is really installed.
+  for (const folder of [home2, codex2, ...(installed('claude') ? [claude2] : [])]) mkdirSync(folder);
+  const env2 = { ...env, HOME: home2, USERPROFILE: home2, CLAUDE_CONFIG_DIR: claude2, CODEX_HOME: codex2 };
   const setup = (...flags) => spawnSync(process.execPath, [cli, 'setup', ...flags], { cwd: project, env: env2, encoding: 'utf8' });
   const before = setup('--check');
   check(before.status === 1 && before.stdout.includes('to do'), `setup --check says what is missing and exits 1 (exit ${before.status})`);

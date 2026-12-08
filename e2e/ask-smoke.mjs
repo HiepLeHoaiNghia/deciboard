@@ -107,7 +107,8 @@ try {
   check(x3.code === 1 && a3.out() === '' && a3.err().includes('nowhere.round.json'), 'E3 a missing file: exit 1, empty stdout, the file is named');
 
   console.log('\nE4 SIGINT and SIGTERM');
-  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+  // Windows has no signals to catch (kill ends the process outright, with no exit code of 130 or 143): checked on Linux and macOS only.
+  for (const [signal, code] of process.platform === 'win32' ? [] : [['SIGINT', 130], ['SIGTERM', 143]]) {
     const r = newRound(`sig-${signal}`);
     const a = ask([r, '--no-open']);
     const url = await boardOf(a);

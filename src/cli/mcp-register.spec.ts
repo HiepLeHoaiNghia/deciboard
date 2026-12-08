@@ -13,6 +13,11 @@ describe('the MCP registration `enable` prints', () => {
     expect(mcpLauncher(undefined)).toEqual({ command: 'npx', args: ['-y', '-p', 'deciboard', 'deciboard-mcp'] });
   });
 
+  it('M1b: a Windows path of the npx cache or of node_modules (backslashes) goes through npx too, never to a file inside them', () => {
+    expect(mcpLauncher(String.raw`C:\Users\me\AppData\Local\npm-cache\_npx\ab12\node_modules\deciboard\dist`)).toEqual({ command: 'npx', args: ['-y', '-p', 'deciboard', 'deciboard-mcp'] });
+    expect(mcpLauncher(String.raw`C:\work\app\node_modules\deciboard\dist`)).toEqual({ command: 'npx', args: ['deciboard-mcp'] });
+  });
+
   it('M2: it names the command of Claude Code, Codex and Gemini CLI and the JSON entry of the others, with a path that has a space quoted', () => {
     const server = join('/Users/me/My Tools/deciboard/dist', 'mcp.mjs');
     const text = mcpRegistrationText(mcpLauncher('/Users/me/My Tools/deciboard/dist'));
