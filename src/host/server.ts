@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -13,7 +14,7 @@ import { hostAllowed, isForeign, json, NO_FRAMING, pathnameOf, reply } from './h
 import { createProbe, type HostProbe } from './probe';
 import { mergeUpstreamHeaders, proxyRequest } from './proxy';
 import { attachProxyUpgrades, type ProxyServer, startProxyServer } from './proxy-server';
-import { resolvePublicOrigins } from './public-origins';
+import { resolvePublicOrigins, tunnelWarnings } from './public-origins';
 import { settleRevisions } from './revisions';
 import { loadRound } from './round-file';
 import { fillMeta } from './round-meta';
@@ -97,7 +98,10 @@ export async function startHost(options: HostOptions): Promise<Host> {
   const answersPath = answersPathOf(options.roundPath);
   await settleRevisions(round, answersPath, now());
   const scriptReady = options.assets.pageScript !== null;
-  const notes = scriptReady ? [] : ['The page script (review-board-page.js) is not built.'];
+  const notes = [
+    ...(scriptReady ? [] : ['The page script (review-board-page.js) is not built.']),
+    ...tunnelWarnings(checkedOrigins.origins, { target: target ?? undefined, inject })
+  ];
   const pageScript = async (): Promise<string | Buffer> => (options.assets.pageScript ? readFile(options.assets.pageScript).catch(() => STUB) : STUB);
   let proxy: ProxyServer | undefined;
   let closeUpgrades: (() => void) | undefined;

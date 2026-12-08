@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 /** Validated public origins for sharing a local Deciboard host behind a tunnel or reverse proxy. */
 export type PublicOrigins = {
   publicOrigin?: string;
@@ -104,4 +105,41 @@ export function resolvePublicOrigins(
       ...(publicFrameOrigin ? { publicFrameOrigin } : {})
     }
   };
+}
+
+const LOOPBACK = /^(localhost|127(\.\d{1,3}){3}|\[::1\])$/i;
+/** Whether an address points at the machine that runs the board, which is no address at all for anyone who opens a shared link. */
+export const isLoopbackHost = (hostname: string): boolean => LOOPBACK.test(hostname) || hostname.endsWith('.localhost');
+
+/**
+ * Warnings for a tunnel set-up that opens but shows the person who gets the link a blank frame, or sends their answers in the clear.
+ * It only reads the flags: it cannot know what a tunnel points at, so it names what each flag needs.
+ */
+export function tunnelWarnings(
+  origins: PublicOrigins,
+  context: { target?: URL; inject: boolean },
+  names: Partial<Names> = {}
+): string[] {
+  const n: Names = { ...CLI_NAMES, ...names };
+  const { publicOrigin, publicFrameOrigin } = origins;
+  if (!publicOrigin) return [];
+  const warnings: string[] = [];
+  for (const [flag, origin] of [[n.publicUrl, publicOrigin], [n.publicFrameUrl, publicFrameOrigin]] as const) {
+    if (!origin) continue;
+    const url = new URL(origin);
+    if (isLoopbackHost(url.hostname)) {
+      warnings.push(`${flag} ${origin} is this machine: nobody else can open it. Use the https address your tunnel printed (for example https://name.trycloudflare.com).`);
+    }
+    if (url.protocol === 'http:' && !isLoopbackHost(url.hostname)) {
+      warnings.push(`${flag} ${origin} is plain http: the answers and any session cookie cross the internet in the clear. Put the tunnel behind https.`);
+    }
+  }
+  const { target, inject } = context;
+  if (target && !inject && isLoopbackHost(target.hostname)) {
+    warnings.push(`${n.noInject} makes the board frame ${target.origin} straight from the browser of whoever opens the link, and for them that address is their own machine: the frame stays blank. Drop ${n.noInject} so the board serves the page itself.`);
+  }
+  if (publicFrameOrigin) {
+    warnings.push(`${n.publicFrameUrl} ${publicFrameOrigin} must reach the "Proxy:" port printed below, not the board port, or the frame stays blank. One tunnel on the board port with only ${n.publicUrl} is simpler.`);
+  }
+  return warnings;
 }
