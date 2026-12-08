@@ -37,7 +37,7 @@ jobs:
         run: |
           npm install -g "deciboard@$VERSION"
           deciboard --version
-      - name: deciboard doctor (cloudflared is missing: it must say what --share will do)
+      - name: 'deciboard doctor (cloudflared is missing, and it must say what --share will do)'
         run: deciboard doctor || true
       - name: A round to share
         run: deciboard example architecture > round.json && head -c 200 round.json
