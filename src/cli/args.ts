@@ -1,6 +1,7 @@
 // living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 import { takeShareFlags } from './share-tunnel-args';
 import type { ShareTunnelSpec } from '../tunnel/share-tunnel';
+import { type DoctorParsed, parseDoctor } from './doctor';
 import { type AdminParsed, parseHub, parsePs, parseStop } from './admin-args';
 import { type ExportParsed, parseExport } from './export-args';
 import { type HistoryParsed, parseHistory } from './history-args';
@@ -33,6 +34,7 @@ export type Parsed =
   | Exclude<TunnelParsed, { kind: 'error' }>
   | Exclude<SkillParsed, { kind: 'error' }>
   | Exclude<SetupParsed, { kind: 'error' }>
+  | Exclude<DoctorParsed, { kind: 'error' }>
   | { kind: 'help' }
   | { kind: 'version' }
   | { kind: 'error'; message: string };
@@ -197,6 +199,7 @@ const COMMAND_PARSERS: Record<string, (args: string[]) => Parsed> = {
   share: parseShare,
   tunnel: parseTunnel,
   setup: parseSetup,
+  doctor: parseDoctor,
   skill: parseSkill
 };
 
@@ -210,7 +213,7 @@ export function parseArgs(argv: string[]): Parsed {
   }
   const handler = COMMAND_PARSERS[command];
   if (!handler) {
-    return fail(`Unknown command "${command}". The commands are: open, ask, validate, schema, example, hub, ps, stop, history, export, share, tunnel, skill, enable, disable.`, USAGE);
+    return fail(`Unknown command "${command}". The commands are: open, ask, validate, schema, example, hub, ps, stop, history, export, share, tunnel, doctor, skill, enable, disable.`, USAGE);
   }
   return handler(rest);
 }

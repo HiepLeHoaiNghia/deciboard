@@ -36,6 +36,23 @@ deciboard setup           # checks every AI agent on this machine, asks once, co
 
 Or run once without a global install: `npx deciboard setup`.
 
+<!-- living-docs-exempt — this repo has no docs/features; this file is the living doc. -->
+### Quick start: from install to a link you can send (3 commands)
+
+```sh
+npm install -g deciboard
+deciboard doctor          # checks Node, the build, your agents, and tells you the one command for anything missing
+deciboard example ui > round.json
+deciboard open round.json --target http://127.0.0.1:3000 --share
+```
+
+The last command opens the board next to your running app, starts a temporary tunnel and prints a line like `Share: https://….trycloudflare.com/s/<token>`: that **view-only link (7 days)** is what you send to your PM. The tunnel ends when you stop the board.
+
+- **No account and no domain.** The first `--share` needs `cloudflared`; if it is missing, Deciboard shows the install command (`brew install cloudflared`, or `winget …` on Windows) and **asks before it runs it**. No terminal to ask on (an agent, a script) or you say no: nothing is installed.
+- **Prefer another tunnel?** `--share-cmd "<your command with {port}>"` (ssh, bore, frp, sish, ngrok, your own relay): no cloudflared involved.
+- **Let your agent do it.** After `deciboard setup`, say *"show this to my PM with Deciboard"*: the agent calls the MCP tools; making a link asks you to press **Allow** on the board first.
+- **Limits, honestly.** The link works only while the board runs on your machine, and a temporary address changes every run. For one address that never changes you need a domain of your own: see [docs/sharing.md](docs/sharing.md).
+
 ### Option 2: Install from GitHub source
 
 ```sh

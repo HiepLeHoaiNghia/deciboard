@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; README and docs/sharing.md are updated in the same change.
 import { existsSync } from 'node:fs';
 import { dirname } from 'node:path';
 
@@ -56,6 +57,11 @@ function report(rows: Row[]): string {
     for (const row of own) lines.push(`    ${WORDS[row.state]} ${row.name.padEnd(16)} ${row.state === 'absent' ? 'not on this machine' : row.where}`.trimEnd());
   }
   return `${lines.join('\n')}\n`;
+}
+
+/** How many of the things `setup` would do are still to do on this machine (rules, skill, MCP of each agent that is here). */
+export async function setupPending(machine: Machine, withMcp = true): Promise<number> {
+  return (await survey(machine, withMcp)).filter((row) => row.state === 'todo').length;
 }
 
 /**

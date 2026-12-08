@@ -1,5 +1,6 @@
 // living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 import { startShared } from './share-start';
+import { runDoctor } from './doctor';
 import { savedTunnel } from '../tunnel/tunnel-setup';
 import { roundJsonSchema } from '../core/round-json-schema';
 import { probeFields } from '../host/probe';
@@ -80,6 +81,9 @@ export async function run(argv: string[], io: Io): Promise<Result> {
   }
   if (args.kind === 'share-link' || args.kind === 'share-list' || args.kind === 'share-revoke') {
     return runShareLink(args, io);
+  }
+  if (args.kind === 'doctor') {
+    return runDoctor(args, io);
   }
   if (args.kind === 'tunnel') {
     return runTunnel(args, io);

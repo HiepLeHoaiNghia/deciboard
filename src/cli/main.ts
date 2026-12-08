@@ -5,6 +5,7 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { defaultShareStore } from '../share/share-store';
+import { realCloudflared } from '../tunnel/real-cloudflared';
 import { realTunnel } from '../tunnel/real-machine';
 import { defaultHistory } from '../history/history';
 import { defaultRegistry } from '../registry/registry';
@@ -23,6 +24,7 @@ const result = await run(process.argv.slice(2), {
   history: defaultHistory(),
   shares: defaultShareStore(),
   tunnel: realTunnel(),
+  cloudflared: realCloudflared(),
   confirm: process.stdin.isTTY ? askYesNo : undefined,
   rulesDir: process.cwd(),
   commandDir: dirname(fileURLToPath(import.meta.url)),

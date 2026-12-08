@@ -78,6 +78,8 @@ export const USAGE = `Usage:
       do it, then run the same command again. --login opens the browser step and waits for it. --json prints the steps for a program.
   deciboard tunnel status | start | stop | run
       Is it set up and running; start or stop it in the background (log in ~/.deciboard/tunnel.log); run it in the foreground.
+  deciboard doctor [--json]
+      Check what you need (Node 22+, the built board, your AI agents set up, cloudflared for --share) and print, for anything missing, the one command that fixes it. Changes nothing; exit 1 when something is missing.
   deciboard skill install [--global] [--force]
       Write the Deciboard skill (SKILL.md) into .claude/skills/deciboard and .agents/skills/deciboard of this folder (--global: your home folder).
       A file that is there and is not this skill is left alone unless you add --force. Cursor and Aider do not read skills: use \`deciboard enable\`.
