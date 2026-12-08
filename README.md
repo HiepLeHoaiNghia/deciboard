@@ -13,9 +13,24 @@
 > **Visual Decision Board for AI Coding Agents.**
 > Stop answering endless multiple-choice polls in your terminal — preview live UI changes, compare architecture & schema diagrams side by side, and send your answers back to the agent in one click.
 
-Works out of the box with **Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, and **omp** (via MCP tool or blocking CLI).
+<p>
+  <a href="https://hieplehoainghia.github.io/deciboard/"><strong>Try in browser (no install)</strong></a> &nbsp;·&nbsp;
+  <a href="#install-under-1-minute">Install</a> &nbsp;·&nbsp;
+  <a href="#1-live-ui--dom-preview--on-your-real-running-app">Live UI Preview</a> &nbsp;·&nbsp;
+  <a href="#2-architecture--database-diagrams--visual-diff-compare-options">Diagram Diff</a> &nbsp;·&nbsp;
+  <a href="https://glama.ai/mcp/servers/HiepLeHoaiNghia/deciboard">Glama MCP</a>
+</p>
 
-👉 **[Try the Live Interactive Demo (no install)](https://hieplehoainghia.github.io/deciboard/)** — test live DOM previews, Flow & ERD diagram diff (`Compare options`), Conflict Guard, and inspect the exact JSON returned to your agent right in your browser.
+<p>
+  <sub>
+    <strong>English</strong> &nbsp;·&nbsp;
+    <a href="docs/readme/README.zh-CN.md">简体中文</a> &nbsp;·&nbsp;
+    <a href="docs/readme/README.ja.md">日本語</a> &nbsp;·&nbsp;
+    <a href="docs/readme/README.vi.md">Tiếng Việt</a>
+  </sub>
+</p>
+
+Works out of the box with **Claude Code**, **Codex**, **Gemini CLI**, **Cursor**, and **omp** (via MCP tool or blocking CLI).
 
 ![Live UI mockup side-by-side with Deciboard: Show me outlines the target, options mutate the live page, and Submit sends decisions back to the agent](https://raw.githubusercontent.com/HiepLeHoaiNghia/deciboard/main/docs/assets/demo-ui-live.gif)
 
