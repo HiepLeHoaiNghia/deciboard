@@ -2,7 +2,7 @@
 // living-docs-exempt — spec only; docs/sharing.md is updated in the same change.
 import { describe, expect, it } from 'vitest';
 
-import { type FakeStart, fakeProcess, fakeTunnel, TUNNEL_ID } from './fake-machine';
+import { type FakeStart, fakeProcess, fakeTunnel, inHome, TUNNEL_ID } from './fake-machine';
 import { startTunnel, stopTunnel, tunnelState } from './tunnel-run';
 import { CONFIG_MARK, cleanHostname, paths, savedTunnel, setupTunnel } from './tunnel-setup';
 
@@ -59,7 +59,7 @@ describe('tunnel setup stops where only a person can go on, and goes on when run
     const config = files.get(paths(m).config)!;
     expect(config.startsWith(CONFIG_MARK)).toBe(true);
     expect(config).toContain(`tunnel: ${ID}`);
-    expect(config).toContain(`credentials-file: /home/p/.cloudflared/${ID}.json`);
+    expect(config).toContain(`credentials-file: ${inHome('.cloudflared', `${ID}.json`)}`);
     expect(config).toContain('hostname: decide.example.com');
     expect(config).toContain('service: http://127.0.0.1:4747');
     expect(config).not.toContain('httpHostHeader');

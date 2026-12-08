@@ -25,7 +25,8 @@ describe('share links', () => {
     const text = readFileSync(join(dir, 'shares.json'), 'utf8');
     expect(text).not.toContain(token);
     expect(text).toContain(record.hash);
-    expect(statSync(join(dir, 'shares.json')).mode & 0o777).toBe(0o600);
+    // Windows has no owner-only mode bits: the check is for the systems that have them.
+    if (process.platform !== 'win32') expect(statSync(join(dir, 'shares.json')).mode & 0o777).toBe(0o600);
     expect(store.check(token, 'r1').ok).toBe(true);
   });
 

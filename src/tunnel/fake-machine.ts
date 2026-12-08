@@ -1,9 +1,15 @@
 // A made-up machine for tests: files in memory and a cloudflared that answers the way the real one does. Not shipped (no import from the commands).
 // living-docs-exempt — test helper; docs/sharing.md is updated in the same change.
+import { join } from 'node:path';
+
 import type { TunnelProcess } from './tunnel-run';
 import type { TunnelMachine } from './tunnel-setup';
 
 export const TUNNEL_ID = '11111111-2222-3333-4444-555555555555';
+
+/** The made-up home, and a path in it written the way the system running the test writes paths (a `/` on Linux and macOS, a `\` on Windows). */
+export const HOME = join('/home', 'p');
+export const inHome = (...parts: string[]): string => join(HOME, ...parts);
 
 export type FakeStart = { installed?: boolean; cert?: boolean; tunnel?: boolean; credentials?: boolean; dns?: 'ok' | 'exists' | 'fail'; loginWorks?: boolean };
 
@@ -13,8 +19,8 @@ export function fakeTunnel(start: FakeStart = {}) {
   const asked: string[] = [];
   const machine: TunnelMachine = {
     platform: 'darwin',
-    home: '/home/p',
-    stateDir: '/home/p/.deciboard',
+    home: HOME,
+    stateDir: inHome('.deciboard'),
     exists: (path) => files.has(path),
     read: (path) => files.get(path),
     write: (path, text) => void files.set(path, text),
@@ -26,7 +32,7 @@ export function fakeTunnel(start: FakeStart = {}) {
       if (a === 'tunnel' && b === 'list') return { code: 0, stdout: JSON.stringify(opts.tunnel ? [{ id: TUNNEL_ID, name: 'deciboard' }] : []), stderr: '' };
       if (a === 'tunnel' && b === 'create') {
         opts.tunnel = true;
-        if (opts.credentials) files.set(`/home/p/.cloudflared/${TUNNEL_ID}.json`, '{}');
+        if (opts.credentials) files.set(inHome('.cloudflared', `${TUNNEL_ID}.json`), '{}');
         return { code: 0, stdout: `Created tunnel deciboard with id ${TUNNEL_ID}\n`, stderr: '' };
       }
       if (a === 'tunnel' && b === 'route') {
@@ -35,12 +41,12 @@ export function fakeTunnel(start: FakeStart = {}) {
       return { code: 1, stdout: '', stderr: 'unexpected' };
     },
     login: async () => {
-      if (opts.loginWorks) files.set('/home/p/.cloudflared/cert.pem', 'cert');
+      if (opts.loginWorks) files.set(inHome('.cloudflared', 'cert.pem'), 'cert');
       return opts.loginWorks;
     }
   };
-  if (opts.cert) files.set('/home/p/.cloudflared/cert.pem', 'cert');
-  if (opts.tunnel && opts.credentials) files.set(`/home/p/.cloudflared/${TUNNEL_ID}.json`, '{}');
+  if (opts.cert) files.set(inHome('.cloudflared', 'cert.pem'), 'cert');
+  if (opts.tunnel && opts.credentials) files.set(inHome('.cloudflared', `${TUNNEL_ID}.json`), '{}');
   return { machine, files, asked, opts };
 }
 

@@ -1,6 +1,7 @@
 // @vitest-environment node
 // living-docs-exempt — spec only; README and docs/sharing.md are updated in the same change.
 import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 import { describe, expect, it, vi } from 'vitest';
@@ -49,7 +50,7 @@ describe('the pinned downloads', () => {
   });
 
   it('F2: the program lands in deciboard\'s own folder, with .exe on Windows', () => {
-    expect(localProgram('/b', 'linux')).toBe(['/b', 'cloudflared'].join(process.platform === 'win32' ? '\\' : '/'));
+    expect(localProgram('/b', 'linux')).toBe(join('/b', 'cloudflared'));
     expect(localProgram('/b', 'win32')).toMatch(/cloudflared\.exe$/);
   });
 });

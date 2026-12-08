@@ -25,7 +25,7 @@ const importsOf = (file: string): string[] =>
 
 describe('the review-board sources', () => {
   const files = sources(root);
-  const named = files.map((file) => [file.slice(root.length), file]);
+  const named = files.map((file) => [file.slice(root.length).replaceAll('\\', '/'), file]);
 
   it('has sources to check', () => {
     expect(files.length).toBeGreaterThan(10);

@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { discoverTraces } from './traces';
 
-describe('traces of the product in the home folder', () => {
+// The eval harness drives agents in a POSIX sandbox (find, lsof, bwrap): it is for Linux and macOS, so these specs do not run on Windows.
+describe.skipIf(process.platform === 'win32')('traces of the product in the home folder', () => {
   let home: string;
   beforeEach(() => {
     home = realpathSync(mkdtempSync(join(tmpdir(), 'eval-home-')));

@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 import { lastOptionPerItem, pickBoardPort, sandboxPorts } from './human';
 
-describe('the simulated person', () => {
+// The eval harness drives agents in a POSIX sandbox (lsof, bwrap): it is for Linux and macOS, so these specs do not run on Windows.
+describe.skipIf(process.platform === 'win32')('the simulated person', () => {
   const sandbox = '/tmp/work-abc123';
 
   it('H1: of two listening processes it picks the one whose folder is inside the sandbox, never a lookalike folder', () => {
@@ -42,7 +43,7 @@ describe('the simulated person', () => {
   });
 });
 
-describe('the ports of a sandbox', () => {
+describe.skipIf(process.platform === 'win32')('the ports of a sandbox', () => {
   it('H6: every port listened on from inside the sandbox is a candidate, the board and a dev server alike, and none from outside it', () => {
     const sandbox = '/tmp/work-abc123';
     expect(

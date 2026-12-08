@@ -40,7 +40,7 @@ function machineWith(programs: string[]): { machine: Machine; calls: string[]; r
   };
   return { machine, calls, registered };
 }
-
+const MCP_SERVER = join('/work/deciboard/dist', 'mcp.mjs');
 const ioFor = (machine: Machine, options: { confirm?: (question: string) => Promise<boolean> } = {}) => {
   const out: string[] = [];
   const err: string[] = [];
@@ -63,7 +63,7 @@ describe('deciboard setup', () => {
     const result = await run(['setup', '--check'], io);
     expect(result.code).toBe(1);
     expect(text()).toContain('Claude Code');
-    expect(text()).toMatch(/to do\s+Claude Code\s+~\/\.claude\/CLAUDE\.md/);
+    expect(text()).toMatch(/to do\s+Claude Code\s+~[\\/]\.claude[\\/]CLAUDE\.md/);
     expect(text()).toMatch(/absent\s+Gemini CLI\s+not on this machine/);
     expect(calls.some((call) => call.includes(' mcp add '))).toBe(false);
     expect(existsSync(join(home, '.claude'))).toBe(false);
@@ -84,7 +84,7 @@ describe('deciboard setup', () => {
     expect(calls.filter((call) => call.includes(' mcp add '))).toEqual([
       'claude mcp add --scope user deciboard -- npx -y -p deciboard deciboard-mcp',
       'codex mcp add deciboard -- npx -y -p deciboard deciboard-mcp'
-    ].map((line) => line.replace('npx -y -p deciboard deciboard-mcp', 'node /work/deciboard/dist/mcp.mjs')));
+    ].map((line) => line.replace('npx -y -p deciboard deciboard-mcp', `node ${MCP_SERVER}`)));
     const omp = JSON.parse(readFileSync(join(home, '.omp/agent/mcp.json'), 'utf8'));
     expect(Object.keys(omp.mcpServers)).toEqual(['other', 'deciboard']);
     expect(existsSync(join(home, '.omp/agent/mcp.json.bak'))).toBe(true);
@@ -125,7 +125,7 @@ describe('deciboard setup', () => {
     expect(result.code).toBe(1);
     expect(text()).toContain('Needs you:');
     expect(text()).toContain('untrusted folder');
-    expect(text()).toContain('By hand: gemini mcp add --scope user deciboard node /work/deciboard/dist/mcp.mjs');
+    expect(text()).toContain(`By hand: gemini mcp add --scope user deciboard node ${MCP_SERVER}`);
   });
 
   it('T6: --no-mcp leaves the MCP tool alone, and a flag it does not know is refused', async () => {
@@ -162,7 +162,7 @@ describe('where Claude Code and Codex keep their files', () => {
     expect(readFileSync(join(home, 'profiles/codex-a/AGENTS.md'), 'utf8')).toContain('Mandatory Decision Protocol');
     expect(existsSync(join(home, '.claude'))).toBe(false);
     expect(existsSync(join(home, '.codex'))).toBe(false);
-    expect(text()).toContain('~/profiles/claude-a/CLAUDE.md');
+    expect(text()).toContain(join('~', 'profiles', 'claude-a', 'CLAUDE.md'));
   });
 });
 

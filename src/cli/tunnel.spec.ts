@@ -2,7 +2,7 @@
 // living-docs-exempt — spec only; docs/sharing.md is updated in the same change.
 import { describe, expect, it } from 'vitest';
 
-import { fakeProcess, fakeTunnel, type FakeStart } from '../tunnel/fake-machine';
+import { fakeProcess, fakeTunnel, type FakeStart, inHome } from '../tunnel/fake-machine';
 
 import { parseArgs } from './args';
 import type { Io } from './io';
@@ -42,7 +42,7 @@ describe('deciboard tunnel through run()', () => {
     expect(first.out()).toContain('! Logged in to Cloudflare');
     expect(first.out()).toContain('run: cloudflared tunnel login');
     expect(first.out()).toContain('then run this again');
-    first.f.files.set('/home/p/.cloudflared/cert.pem', 'cert');
+    first.f.files.set(inHome('.cloudflared', 'cert.pem'), 'cert');
     const done = await run(['tunnel', 'setup', '--hostname', 'decide.example.com'], first.io);
     expect(done.code).toBe(0);
     expect(first.out()).toContain('✓ Tunnel "deciboard" exists');

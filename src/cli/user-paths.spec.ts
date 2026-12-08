@@ -13,14 +13,15 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('the user-level paths', () => {
   it('U1: Claude Code and Codex follow CLAUDE_CONFIG_DIR and CODEX_HOME, every other file stays under the home folder', () => {
-    expect(userPathsFrom({}, '/home/me')).toEqual({ home: '/home/me', claudeDir: '/home/me/.claude', codexDir: '/home/me/.codex' });
+    const at = (...parts: string[]) => join(...parts);
+    expect(userPathsFrom({}, '/home/me')).toEqual({ home: '/home/me', claudeDir: at('/home/me', '.claude'), codexDir: at('/home/me', '.codex') });
     const moved = resolveUserPath(userPathsFrom({ CLAUDE_CONFIG_DIR: '/p/claude-a', CODEX_HOME: '/p/codex-a' }, '/home/me'));
-    expect(moved('.claude/CLAUDE.md')).toBe('/p/claude-a/CLAUDE.md');
-    expect(moved('.claude/skills/deciboard/SKILL.md')).toBe('/p/claude-a/skills/deciboard/SKILL.md');
-    expect(moved('.codex/AGENTS.md')).toBe('/p/codex-a/AGENTS.md');
-    expect(moved('.gemini/GEMINI.md')).toBe('/home/me/.gemini/GEMINI.md');
-    expect(moved('.agents/skills/deciboard/SKILL.md')).toBe('/home/me/.agents/skills/deciboard/SKILL.md');
-    expect(userPathsFrom({ CLAUDE_CONFIG_DIR: '' }, '/home/me').claudeDir).toBe('/home/me/.claude');
+    expect(moved('.claude/CLAUDE.md')).toBe(at('/p/claude-a', 'CLAUDE.md'));
+    expect(moved('.claude/skills/deciboard/SKILL.md')).toBe(at('/p/claude-a', 'skills', 'deciboard', 'SKILL.md'));
+    expect(moved('.codex/AGENTS.md')).toBe(at('/p/codex-a', 'AGENTS.md'));
+    expect(moved('.gemini/GEMINI.md')).toBe(at('/home/me', '.gemini', 'GEMINI.md'));
+    expect(moved('.agents/skills/deciboard/SKILL.md')).toBe(at('/home/me', '.agents', 'skills', 'deciboard', 'SKILL.md'));
+    expect(userPathsFrom({ CLAUDE_CONFIG_DIR: '' }, '/home/me').claudeDir).toBe(at('/home/me', '.claude'));
   });
 
   it('U2: `enable` and `disable` with a resolver write and remove the same files `setup` does, in the moved folders', () => {

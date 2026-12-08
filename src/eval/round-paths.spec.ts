@@ -6,7 +6,8 @@ import type { AgentEvent } from './types';
 
 const cmd = (command: string): AgentEvent => ({ kind: 'command', command });
 
-describe('where the agent put its round', () => {
+// The eval harness drives agents in a POSIX sandbox: it is for Linux and macOS, so these specs do not run on Windows.
+describe.skipIf(process.platform === 'win32')('where the agent put its round', () => {
   const sandbox = '/var/w/work-1';
 
   it('R3: the path given to ask or open is the round, absolute or relative to the sandbox, without shell trimmings', () => {

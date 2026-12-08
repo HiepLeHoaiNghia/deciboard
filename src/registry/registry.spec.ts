@@ -3,6 +3,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -50,7 +51,7 @@ describe('the registry of running boards', () => {
     const script = join(dir, 'writer.mjs');
     writeFileSync(
       script,
-      `import { createRegistry } from ${JSON.stringify(join(import.meta.dirname, 'registry.ts'))};
+      `import { createRegistry } from ${JSON.stringify(pathToFileURL(join(import.meta.dirname, 'registry.ts')).href)};
        const registry = createRegistry(${JSON.stringify(dir)});
        const who = process.argv[2];
        for (let n = 0; n < 5; n += 1) {

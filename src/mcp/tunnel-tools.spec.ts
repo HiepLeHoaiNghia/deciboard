@@ -4,7 +4,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { fakeProcess, fakeTunnel, type FakeStart } from '../tunnel/fake-machine';
+import { fakeProcess, fakeTunnel, type FakeStart, inHome } from '../tunnel/fake-machine';
 import { createDeciboardMcpServer } from './server';
 
 type Text = { content: { type: string; text: string }[]; isError?: boolean };
@@ -28,7 +28,7 @@ describe('the MCP tools for the Cloudflare tunnel', () => {
     expect(first.ready).toBe(false);
     expect(first.steps.at(-1)).toMatchObject({ id: 'login', state: 'needs-human', command: 'cloudflared tunnel login' });
     expect(first.next).toContain('Log in to Cloudflare');
-    f.files.set('/home/p/.cloudflared/cert.pem', 'cert');
+    f.files.set(inHome('.cloudflared', 'cert.pem'), 'cert');
     const second = await call('deciboard_tunnel_setup', { hostname: 'decide.example.com' });
     expect(second).toMatchObject({ ready: true, publicUrl: 'https://decide.example.com', port: 4747 });
   });

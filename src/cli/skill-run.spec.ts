@@ -63,6 +63,7 @@ describe('deciboard skill install through run()', () => {
 
   it('C2: --global with the real home follows CLAUDE_CONFIG_DIR for Claude Code, like setup, and writes nothing to ~/.claude', async () => {
     vi.stubEnv('HOME', join(dir, 'realhome'));
+    vi.stubEnv('USERPROFILE', join(dir, 'realhome'));
     vi.stubEnv('CLAUDE_CONFIG_DIR', join(dir, 'claude-moved'));
     const o = env();
     expect((await run(['skill', 'install', '--global'], { ...o.io, home: undefined })).code).toBe(0);

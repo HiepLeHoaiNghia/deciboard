@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -68,7 +68,7 @@ describe('the sandbox', () => {
     expect(first).not.toBe(second);
     for (const dir of [first, second]) {
       expect(existsSync(dir)).toBe(true);
-      const name = dir.split('/').pop() as string;
+      const name = basename(dir);
       expect(name).toMatch(/^work-[a-z0-9]{6}$/);
       expect(name).not.toMatch(/deciboard|eval|ask|round|board/i);
     }

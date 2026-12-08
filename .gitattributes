@@ -1,0 +1,6 @@
+# Text files are LF in the working copy on every system (Windows included): tests compare file contents byte for byte.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
