@@ -1,8 +1,9 @@
 name: Publish to Official MCP Registry
 
 on:
-  release:
-    types: [published]
+  # Called by release.yml after `npm publish` (a release made by release-please with the workflow token starts no other workflow, so the
+  # `release: published` trigger never fired); or started by hand from the Actions tab.
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -14,6 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # npm serves a new version a few minutes after `npm publish`, and the registry checks that the package is there.
+      - name: Wait until npm serves the version of server.json
+        run: |
+          VERSION=$(node -p "require('./server.json').packages[0].version")
+          for i in $(seq 1 40); do
+            if npm view "deciboard@$VERSION" version >/dev/null 2>&1; then echo "deciboard@$VERSION is on npm"; exit 0; fi
+            sleep 15
+          done
+          echo "deciboard@$VERSION is not on npm after 10 minutes"; exit 1
       - name: Install mcp-publisher
         run: |
           curl -sSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.23/mcp-publisher_linux_amd64.tar.gz \
