@@ -52,7 +52,8 @@ export async function startShareTunnel(spec: ShareTunnelSpec, port: number, opti
     ? (options.platform ?? process.platform) === 'win32'
       ? ['cmd', ['/c', spec.command!.replaceAll('{port}', String(port))]]
       : ['sh', ['-c', spec.command!.replaceAll('{port}', String(port))]]
-    : [options.program ?? 'cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`]];
+    : // http2 (TCP 7844) rather than cloudflared's default QUIC (UDP 7844): many networks (offices, VPNs, some Docker hosts) drop UDP, and then the tunnel never connects while the address was already printed (a link that answers 530 and never says why). Measured in a clean container: QUIC never connected in 2.5 minutes, http2 registered in a few seconds.
+      [options.program ?? 'cloudflared', ['tunnel', '--protocol', 'http2', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`]];
   let pattern: RegExp;
   try {
     pattern = new RegExp(spec.match ?? (custom ? DEFAULT_MATCH : QUICK_MATCH));

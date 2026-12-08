@@ -33,7 +33,7 @@ describe('the tunnel that gives the board a public address', () => {
     child.stderr.emit('data', Buffer.from('|  https://essentially-emacs.trycloudflare.com  |\n'));
     const tunnel = await started;
     expect(tunnel).toMatchObject({ url: 'https://essentially-emacs.trycloudflare.com', port: 4747 });
-    expect(seen).toEqual([['cloudflared', 'tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:4747']]);
+    expect(seen).toEqual([['cloudflared', 'tunnel', '--protocol', 'http2', '--no-autoupdate', '--url', 'http://127.0.0.1:4747']]);
   });
 
   it('T1b: when cloudflared cannot reach Cloudflare it names api.trycloudflare.com in its error: that is not the tunnel, and what it said comes back', async () => {

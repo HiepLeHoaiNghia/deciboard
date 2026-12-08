@@ -57,6 +57,8 @@ The command must **keep running** and print an **https** address (an `http` addr
 
 Honest limits: a temporary tunnel gives a **new address each run**, so a link lasts as long as the board runs; and some relay (Cloudflare, ngrok, your VPS) carries the traffic. The only way to keep **one address for ever** is a name you own: a domain on Cloudflare (`deciboard tunnel setup`, below), or a relay you host on a name you keep.
 
+The default tunnel runs cloudflared over **http2 (TCP)**, not its default QUIC (UDP): many networks drop UDP, and then the address is printed but the tunnel never connects (the link answers 530). Tested in a clean Linux container, where QUIC did not connect in 2.5 minutes and http2 did in seconds. A fresh `trycloudflare.com` address can take up to a minute or two to resolve on the other side (DNS), so a link may not open the first moment; and Cloudflare rate-limits quick tunnels (HTTP 429 after many in a row: wait a few minutes, or use `--share-cmd`).
+
 ### Where `--share` gets cloudflared (the same on Linux, macOS and Windows)
 
 1. `cloudflared` on your PATH is used as it is.
