@@ -42,14 +42,14 @@ export const freePort = (): Promise<number> =>
  * `cloudflared tunnel --url` (a quick tunnel: no account, no domain, a new address every run). With one it is whatever the person
  * names, so nothing here ties deciboard to a vendor: any tool that forwards a port and prints an https address will do.
  */
-export async function startShareTunnel(spec: ShareTunnelSpec, port: number, options: { timeoutMs?: number; spawn?: Spawn; platform?: string } = {}): Promise<ShareTunnel | { problem: string }> {
+export async function startShareTunnel(spec: ShareTunnelSpec, port: number, options: { timeoutMs?: number; spawn?: Spawn; platform?: string; /** The cloudflared to run (a path, when deciboard downloaded its own). */ program?: string } = {}): Promise<ShareTunnel | { problem: string }> {
   const spawn = options.spawn ?? ((command, args) => nodeSpawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] }));
   const custom = spec.command !== undefined;
   const [command, args] = custom
-    ? options.platform === 'win32'
+    ? (options.platform ?? process.platform) === 'win32'
       ? ['cmd', ['/c', spec.command!.replaceAll('{port}', String(port))]]
       : ['sh', ['-c', spec.command!.replaceAll('{port}', String(port))]]
-    : ['cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`]];
+    : [options.program ?? 'cloudflared', ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${port}`]];
   let pattern: RegExp;
   try {
     pattern = new RegExp(spec.match ?? (custom ? DEFAULT_MATCH : QUICK_MATCH));
@@ -59,12 +59,13 @@ export async function startShareTunnel(spec: ShareTunnelSpec, port: number, opti
   const label = custom ? spec.command!.replaceAll('{port}', String(port)) : `cloudflared quick tunnel to port ${port}`;
 
   /**
-   * The tunnel must not outlive the board: it ends when the process exits, and when the process is told to stop (Ctrl+C, `deciboard stop`)
-   * and nothing else handles that signal. A command that handles it itself (`ask`) stops the tunnel on its own way out.
+   * The tunnel must not outlive the board: it ends when the process exits, and when the process is told to stop (Ctrl+C, `deciboard stop`,
+   * the terminal window closing) and nothing else handles that signal. A command that handles it itself (`ask`) stops the tunnel on its own
+   * way out. A board that is killed outright (SIGKILL) cannot clean up: its tunnel then has nothing behind it and is harmless, but `pkill cloudflared` ends it.
    */
   const endWith = (stop: () => void) => {
     process.once('exit', stop);
-    for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
       if (process.listenerCount(signal) > 0) continue;
       process.once(signal, () => {
         stop();

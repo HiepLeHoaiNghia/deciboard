@@ -29,7 +29,7 @@ describe('deciboard doctor', () => {
     const io: Io = { out: (t) => void out.push(t), err: () => undefined, assets: { boardDir: dir, pageScript: null }, openBrowser: () => undefined, commandDir: dir, cloudflared, ...extra };
     return { io, out: () => out.join('') };
   };
-  const cf = (present: string[]): CloudflaredEnv => ({ platform: 'darwin', has: async (p) => present.includes(p), run: vi.fn(async () => 0) });
+  const cf = (present: string[], platform = 'darwin'): CloudflaredEnv => ({ platform, arch: 'arm64', binDir: join(dir, 'bin'), has: async (p) => present.includes(p), download: vi.fn(), install: vi.fn() });
 
   it('D1: it parses with or without --json and refuses anything else', () => {
     expect(parseArgs(['doctor'])).toEqual({ kind: 'doctor', json: false });
@@ -46,12 +46,22 @@ describe('deciboard doctor', () => {
     expect(e.out()).toContain('--share');
   });
 
-  it('D3: cloudflared missing is a to-do with the one command, not a failure of the board; exit 1 so a script can tell', async () => {
+  it('D3: cloudflared missing is a to-do that says what --share will offer (version, size, checked), not a failure of the board; exit 1 so a script can tell', async () => {
     built();
     const e = env(cf(['brew']));
     expect((await run(['doctor'], e.io)).code).toBe(1);
     expect(e.out()).toContain('! A tunnel for share links (cloudflared)');
-    expect(e.out()).toContain('fix: brew install cloudflared');
+    expect(e.out()).toMatch(/fix: deciboard open round\.json --share.*asks, then downloads cloudflared \d.*sha256 checked.*brew install cloudflared/);
+  });
+
+  it('D3b: deciboard\'s own downloaded copy counts as installed; a machine with no download says what to run instead', async () => {
+    built();
+    const own = env(cf([join(dir, 'bin', process.platform === 'win32' ? 'cloudflared.exe' : 'cloudflared')], process.platform));
+    await run(['doctor'], own.io);
+    expect(own.out()).toContain("deciboard's own copy");
+    const odd = env({ ...cf([], 'linux'), arch: 'ia32' });
+    await run(['doctor'], odd.io);
+    expect(odd.out()).toMatch(/no download for linux\/ia32/);
   });
 
   it('D4: a board that is not built is broken and says how to build it; --json lists every check', async () => {

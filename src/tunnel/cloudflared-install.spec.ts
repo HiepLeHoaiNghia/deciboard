@@ -1,73 +1,86 @@
-// living-docs-exempt — spec only; README and docs/sharing.md are updated in the same change.
+// @vitest-environment node
 // living-docs-exempt — spec only; README and docs/sharing.md are updated in the same change.
 import { describe, expect, it, vi } from 'vitest';
 
+import { localProgram, sha256Of } from './cloudflared-fetch';
 import { type CloudflaredEnv, ensureCloudflared, installPlan } from './cloudflared-install';
 
-const machine = (platform: string, present: string[], runCode = 0) => {
-  const have = new Set(present);
-  const run = vi.fn(async (program: string) => {
-    if (runCode === 0 && (program === 'brew' || program === 'winget')) have.add('cloudflared');
-    return runCode;
-  });
-  const env: CloudflaredEnv = { platform, has: async (program) => have.has(program), run };
-  return { env, run };
+const OWN = (platform: string) => localProgram('/home/p/.deciboard/bin', platform);
+
+/** A machine in memory. `programs` are what starts; the download gives `bytes`, and the machine's pinned asset is replaced by the test's. */
+const machine = (platform: string, programs: string[], arch = 'x64') => {
+  const have = new Set(programs);
+  const install = vi.fn(async (path: string) => void have.add(path));
+  const download = vi.fn(async () => Buffer.from('x'));
+  const env: CloudflaredEnv = { platform, arch, binDir: '/home/p/.deciboard/bin', has: async (p) => have.has(p), download, install };
+  return { env, install, download, have };
 };
 
-describe('which command installs cloudflared', () => {
-  it('P1: brew on macOS and Linux, winget on Windows; never sudo; no package manager means a page to read', async () => {
+describe('what the person can run instead', () => {
+  it('P1: brew on macOS and Linux, winget on Windows, else a page to read; never sudo', async () => {
     expect(await installPlan({ platform: 'darwin', has: async (p) => p === 'brew' })).toMatchObject({ text: 'brew install cloudflared' });
     expect(await installPlan({ platform: 'linux', has: async (p) => p === 'brew' })).toMatchObject({ text: 'brew install cloudflared' });
     expect(await installPlan({ platform: 'win32', has: async (p) => p === 'winget' })).toMatchObject({ text: 'winget install --id Cloudflare.cloudflared -e' });
-    for (const platform of ['darwin', 'linux', 'win32']) {
-      const plan = await installPlan({ platform, has: async () => false });
-      expect('manual' in plan && plan.manual).toContain('--share-cmd');
-    }
+    for (const platform of ['darwin', 'linux', 'win32']) expect(await installPlan({ platform, has: async () => false })).toHaveProperty('manual');
   });
 });
 
 describe('ensuring cloudflared before --share', () => {
-  it('E1: already installed: nothing is asked and nothing is run', async () => {
-    const { env, run } = machine('darwin', ['cloudflared', 'brew']);
+  it('E1: on the PATH, or deciboard\'s own copy is there: nothing is asked or downloaded', async () => {
+    const onPath = machine('darwin', ['cloudflared']);
     const confirm = vi.fn();
-    expect(await ensureCloudflared(env, confirm, () => undefined)).toEqual({ ok: true });
+    expect(await ensureCloudflared(onPath.env, confirm, () => undefined)).toEqual({ ok: true, program: 'cloudflared' });
+    const own = machine('linux', [OWN('linux')]);
+    expect(await ensureCloudflared(own.env, confirm, () => undefined)).toEqual({ ok: true, program: OWN('linux') });
     expect(confirm).not.toHaveBeenCalled();
-    expect(run).not.toHaveBeenCalled();
+    expect(onPath.download).not.toHaveBeenCalled();
+    expect(own.download).not.toHaveBeenCalled();
   });
 
-  it('E2: missing: it names the command and asks; only a yes installs, and then it goes on', async () => {
-    const { env, run } = machine('darwin', ['brew']);
-    const confirm = vi.fn(async () => true);
-    const said: string[] = [];
-    expect(await ensureCloudflared(env, confirm, (text) => said.push(text))).toEqual({ ok: true });
-    const asked = (confirm.mock.calls as unknown as string[][])[0][0];
-    expect(asked).toContain('brew install cloudflared');
-    expect(run).toHaveBeenCalledExactlyOnceWith('brew', ['install', 'cloudflared']);
-    expect(said.join('')).toContain('Running: brew install cloudflared');
+  it('E2: missing: it says what, where from, how big and where to, and asks; a yes with a wrong download installs nothing', async () => {
+    const m = machine('linux', []);
+    const asked: string[] = [];
+    const result = await ensureCloudflared(m.env, async (q) => (asked.push(q), true), () => undefined);
+    expect(asked[0]).toMatch(/Download version \d.*40 MB.*github\.com\/cloudflare\/cloudflared\/releases\/download\/.*cloudflared-linux-amd64.*check its sha256/s);
+    expect(m.download).toHaveBeenCalledOnce();
+    expect('problem' in result && result.problem).toMatch(/not the file deciboard expects/);
+    expect(m.install).not.toHaveBeenCalled();
+    expect('problem' in result && result.problem).toMatch(/--share-cmd/);
   });
 
-  it('E3: a no installs nothing and says how to do it later or to use another tunnel', async () => {
-    const { env, run } = machine('darwin', ['brew']);
-    const result = await ensureCloudflared(env, async () => false, () => undefined);
+  it('E3: a no downloads nothing and names the other ways (package manager command or page, and --share-cmd)', async () => {
+    const m = machine('darwin', ['brew']);
+    const result = await ensureCloudflared(m.env, async () => false, () => undefined);
     expect('problem' in result && result.problem).toMatch(/brew install cloudflared.*--share-cmd/s);
-    expect(run).not.toHaveBeenCalled();
+    expect(m.download).not.toHaveBeenCalled();
   });
 
-  it('E4: no terminal to ask on: nothing is installed, the message names the command', async () => {
-    const { env, run } = machine('darwin', ['brew']);
-    const result = await ensureCloudflared(env, undefined, () => undefined);
-    expect('problem' in result && result.problem).toContain('no terminal to ask on');
-    expect(run).not.toHaveBeenCalled();
+  it('E4: no terminal to ask on: nothing is downloaded and the message says to run it in a terminal', async () => {
+    const m = machine('linux', []);
+    const result = await ensureCloudflared(m.env, undefined, () => undefined);
+    expect('problem' in result && result.problem).toMatch(/no terminal to ask on.*in a terminal/s);
+    expect(m.download).not.toHaveBeenCalled();
   });
 
-  it('E5: no package manager: a page to read, nothing asked; an install that fails is reported with its exit code', async () => {
-    const none = machine('linux', []);
+  it('E5: a machine with no pinned download (32-bit) is not asked: it gets the other ways', async () => {
+    const m = machine('linux', [], 'ia32');
     const confirm = vi.fn();
-    const manual = await ensureCloudflared(none.env, confirm, () => undefined);
-    expect('problem' in manual && manual.problem).toContain('developers.cloudflare.com');
+    const result = await ensureCloudflared(m.env, confirm, () => undefined);
+    expect('problem' in result && result.problem).toMatch(/no download for linux\/ia32.*--share-cmd/s);
     expect(confirm).not.toHaveBeenCalled();
-    const broken = machine('darwin', ['brew'], 1);
-    const failed = await ensureCloudflared(broken.env, async () => true, () => undefined);
-    expect('problem' in failed && failed.problem).toMatch(/did not finish \(exit 1\)/);
+  });
+
+  it('E6: a yes with a download that matches installs deciboard\'s own copy, checks that it starts, and that path is what runs', async () => {
+    const data = Buffer.from('program');
+    const m = machine('linux', []);
+    const said: string[] = [];
+    m.env.asset = { name: 'fake', sha256: sha256Of(data), tgz: false, size: data.length };
+    m.download.mockResolvedValueOnce(data);
+    const result = await ensureCloudflared(m.env, async () => true, (text) => said.push(text));
+    expect(result).toEqual({ ok: true, program: OWN('linux') });
+    expect(m.install).toHaveBeenCalledExactlyOnceWith(OWN('linux'), data);
+    expect(said.join('')).toMatch(/Downloading cloudflared.*Installed .*sha256 matched/s);
+    expect(await ensureCloudflared(m.env, undefined, () => undefined)).toEqual({ ok: true, program: OWN('linux') });
+    expect(m.download).toHaveBeenCalledOnce();
   });
 });

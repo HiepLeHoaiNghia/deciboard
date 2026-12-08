@@ -20,12 +20,14 @@ export type SharedBoard = {
  * the board must be started with. Nothing has to be set up first: no account, no domain, no file.
  */
 export async function startShared(spec: ShareTunnelSpec, wantedPort: number, io: Io): Promise<SharedBoard | { problem: string }> {
+  let program: string | undefined;
   if (spec.command === undefined && io.cloudflared) {
     const ready = await ensureCloudflared(io.cloudflared, io.confirm, (text) => io.err(text));
     if ('problem' in ready) return ready;
+    program = ready.program;
   }
   const port = wantedPort > 0 ? wantedPort : await freePort();
-  const tunnel: ShareTunnel | { problem: string } = await (io.shareTunnel ?? startShareTunnel)(spec, port);
+  const tunnel: ShareTunnel | { problem: string } = await (io.shareTunnel ?? startShareTunnel)(spec, port, { program });
   if ('problem' in tunnel) return tunnel;
   return {
     publicUrl: tunnel.url,

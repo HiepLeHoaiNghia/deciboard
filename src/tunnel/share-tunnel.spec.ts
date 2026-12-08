@@ -36,13 +36,24 @@ describe('the tunnel that gives the board a public address', () => {
     expect(seen).toEqual([['cloudflared', 'tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:4747']]);
   });
 
-  it('T2: with a command it runs that command with {port} filled in, takes the first https address it prints, and any vendor will do', async () => {
+  it('T2: with a command it runs that command with {port} filled in through the shell of the machine, takes the first https address it prints, and any vendor will do', async () => {
+    for (const [platform, shell] of [['linux', ['sh', '-c']], ['darwin', ['sh', '-c']], ['win32', ['cmd', '/c']]] as const) {
+      const child = fakeChild();
+      const seen: string[][] = [];
+      const started = startShareTunnel({ command: 'ssh -R 80:127.0.0.1:{port} nokey@localhost.run' }, 4800, { spawn: asSpawn(child, seen), platform });
+      child.stdout.emit('data', Buffer.from('tunneled with tls termination, https://abc123.lhr.life\n'));
+      expect(await started).toMatchObject({ url: 'https://abc123.lhr.life', port: 4800 });
+      expect(seen, platform).toEqual([[...shell, 'ssh -R 80:127.0.0.1:4800 nokey@localhost.run']]);
+    }
+  });
+
+  it('T2b: the default tunnel runs the cloudflared it was given (deciboard\'s own copy), not the one on the PATH', async () => {
     const child = fakeChild();
     const seen: string[][] = [];
-    const started = startShareTunnel({ command: 'ssh -R 80:127.0.0.1:{port} nokey@localhost.run' }, 4800, { spawn: asSpawn(child, seen) });
-    child.stdout.emit('data', Buffer.from('tunneled with tls termination, https://abc123.lhr.life\n'));
-    expect(await started).toMatchObject({ url: 'https://abc123.lhr.life', port: 4800 });
-    expect(seen).toEqual([['sh', '-c', 'ssh -R 80:127.0.0.1:4800 nokey@localhost.run']]);
+    const started = startShareTunnel({}, 4747, { spawn: asSpawn(child, seen), program: '/home/p/.deciboard/bin/cloudflared' });
+    child.stderr.emit('data', Buffer.from('https://a-b.trycloudflare.com'));
+    await started;
+    expect(seen[0][0]).toBe('/home/p/.deciboard/bin/cloudflared');
   });
 
   it('T3: --share-match picks the address among other https links the command prints', async () => {
@@ -95,5 +106,21 @@ describe('the tunnel that gives the board a public address', () => {
   it('T7: freePort gives a port that is free now', async () => {
     const port = await freePort();
     expect(port).toBeGreaterThan(1023);
+  });
+
+  it('T8: when the terminal closes (SIGHUP) the tunnel is stopped before the board dies, and the signal is passed on', async () => {
+    const kill = vi.spyOn(process, 'kill').mockReturnValue(true);
+    try {
+      process.removeAllListeners('SIGHUP');
+      const child = fakeChild();
+      const started = startShareTunnel({}, 4747, { spawn: asSpawn(child) });
+      child.stderr.emit('data', Buffer.from('https://c-d.trycloudflare.com'));
+      await started;
+      process.emit('SIGHUP');
+      expect(child.kill).toHaveBeenCalledWith('SIGTERM');
+      expect(kill).toHaveBeenCalledWith(process.pid, 'SIGHUP');
+    } finally {
+      kill.mockRestore();
+    }
   });
 });

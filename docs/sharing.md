@@ -57,6 +57,15 @@ The command must **keep running** and print an **https** address (an `http` addr
 
 Honest limits: a temporary tunnel gives a **new address each run**, so a link lasts as long as the board runs; and some relay (Cloudflare, ngrok, your VPS) carries the traffic. The only way to keep **one address for ever** is a name you own: a domain on Cloudflare (`deciboard tunnel setup`, below), or a relay you host on a name you keep.
 
+### Where `--share` gets cloudflared (the same on Linux, macOS and Windows)
+
+1. `cloudflared` on your PATH is used as it is.
+2. Else deciboard's own copy in `~/.deciboard/bin` (`$DECIBOARD_HOME/bin`), from an earlier run.
+3. Else it **asks**, and on a yes downloads **one pinned release** from `github.com/cloudflare/cloudflared/releases` for your system (Linux x64 and arm64, macOS Intel and Apple silicon, Windows x64), compares its **sha256 with the value written in the code** (any difference: the file is dropped and nothing runs), and starts that copy. It never uses `sudo`, a package manager or an install script, and writes only under `~/.deciboard`.
+4. No terminal to ask on, a no, a failed check, or a system with no pinned download (32-bit, BSD): nothing is installed, and the message names the other ways: your package manager (`brew install cloudflared`, `winget install --id Cloudflare.cloudflared -e`), the page at developers.cloudflare.com, or `--share-cmd`.
+
+Moving to a newer cloudflared is a code change (the version and five hashes in `src/tunnel/cloudflared-fetch.ts`), taken from the downloaded files themselves and compared with GitHub's per-file `digest` (the checksum list in a release's notes was out of date for the macOS files of 2026.12.0). CI downloads the pinned release on each system and fails when a hash no longer matches.
+
 ### Sharing the UI under review (`--target`) so a PM sees it, and fast
 
 <!-- living-docs-exempt — this repo has no docs/features. -->
@@ -104,7 +113,7 @@ deciboard tunnel status
 
 | Step | Done by the command when | It stops and tells you when |
 |---|---|---|
-| cloudflared installed | it is on the PATH | it is not (it prints `brew install cloudflared`; it never installs software) |
+| cloudflared installed | it is on the PATH (`tunnel setup` uses that one; the copy that `--share` downloads is only used by `--share`) | it is not (it prints `brew install cloudflared`; it never installs software) |
 | Logged in to Cloudflare | `~/.cloudflared/cert.pem` exists | it does not: run `cloudflared tunnel login` and choose the domain in the browser, or add `--login` and the command opens it and waits |
 | An address | you gave `--hostname` (remembered in `~/.deciboard/tunnel.json`) | none was given, or it is not a host name |
 | The tunnel | one called `deciboard` exists, or it is created | it exists but its credentials file is not on this machine |

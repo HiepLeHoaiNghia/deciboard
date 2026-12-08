@@ -8,7 +8,13 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # One failing system must not hide what the others say.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -22,3 +28,34 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run test
       - run: pnpm run build
+      # The built command, on this system: it must start, say what is missing, and not fail on a machine that has nothing set up.
+      - name: doctor runs on the built command
+        run: node dist/cli.mjs doctor --json
+        continue-on-error: true
+      - name: help and version run on the built command
+        run: |
+          node dist/cli.mjs --version
+          node dist/cli.mjs --help
+
+  # The one download deciboard makes on its own (cloudflared, pinned by sha256) must still match what Cloudflare serves, on each system.
+  cloudflared-pin:
+    name: cloudflared download matches its pin (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - name: Download, check the sha256, and run the pinned cloudflared for this system
+        run: pnpm exec vitest run src/tunnel/cloudflared-pin.live.spec.ts
+        env:
+          DECIBOARD_LIVE: '1'

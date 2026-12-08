@@ -41,7 +41,7 @@ export type Io = {
   /** The machine and processes of the Cloudflare tunnel setup; only `main.ts` supplies the real ones, so a test never touches the user's `~/.cloudflared`. */
   tunnel?: { machine: TunnelMachine; proc: TunnelProcess };
   /** Starts the tunnel `--share` asks for (a seam for tests; the real one runs cloudflared or the person's command). */
-  shareTunnel?: (spec: ShareTunnelSpec, port: number) => Promise<ShareTunnel | { problem: string }>;
+  shareTunnel?: (spec: ShareTunnelSpec, port: number, options?: { program?: string }) => Promise<ShareTunnel | { problem: string }>;
   /** What `--share` and `doctor` ask of the machine about cloudflared; only `main.ts` supplies the real one. */
   cloudflared?: CloudflaredEnv;
   /** Asks the person a yes or no question; absent when there is no terminal to ask on. Only `main.ts` supplies the real one. */

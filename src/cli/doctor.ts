@@ -2,7 +2,8 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { installPlan } from '../tunnel/cloudflared-install';
+import { CLOUDFLARED_VERSION, localProgram, megabytes } from '../tunnel/cloudflared-fetch';
+import { installPlan, pinnedFor } from '../tunnel/cloudflared-install';
 
 import { defaultAssets } from './assets';
 import type { Io, Result } from './io';
@@ -41,10 +42,21 @@ export async function runDoctor(args: Extract<DoctorParsed, { kind: 'doctor' }>,
   }
 
   if (io.cloudflared) {
-    if (await io.cloudflared.has('cloudflared')) checks.push({ id: 'tunnel', title: 'A tunnel for share links (cloudflared)', state: 'ok', detail: 'installed; --share needs no account and no domain' });
+    const title = 'A tunnel for share links (cloudflared)';
+    const own = localProgram(io.cloudflared.binDir, io.cloudflared.platform);
+    if (await io.cloudflared.has('cloudflared')) checks.push({ id: 'tunnel', title, state: 'ok', detail: 'installed; --share needs no account and no domain' });
+    else if (await io.cloudflared.has(own)) checks.push({ id: 'tunnel', title, state: 'ok', detail: `deciboard's own copy: ${own}` });
     else {
+      const asset = pinnedFor(io.cloudflared);
       const plan = await installPlan(io.cloudflared);
-      checks.push({ id: 'tunnel', title: 'A tunnel for share links (cloudflared)', state: 'todo', detail: 'not installed. Only needed for --share; the first --share offers to install it.', fix: 'command' in plan ? plan.text : plan.manual });
+      const alternative = 'command' in plan ? `or \`${plan.text}\`` : 'or install it yourself';
+      checks.push({
+        id: 'tunnel',
+        title,
+        state: 'todo',
+        detail: 'not installed. Only needed for --share, and the first --share offers to download it.',
+        fix: asset ? `deciboard open round.json --share  (asks, then downloads cloudflared ${CLOUDFLARED_VERSION}, ${megabytes(asset)} MB, sha256 checked; ${alternative})` : `${'command' in plan ? plan.text : plan.manual} (deciboard has no download for ${io.cloudflared.platform}/${io.cloudflared.arch})`
+      });
     }
   }
 
