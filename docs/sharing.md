@@ -33,3 +33,11 @@ When you intentionally put a tunnel or authenticated reverse proxy you control i
 - `--public-url <origin> --public-frame-url <origin>` (dual-tunnel mode with `--target`, keeping the separate proxy port and preserving two-origin isolation between the board and the page under review).
 
 The server still binds only to `127.0.0.1` and adds only the configured origin(s) to its `Host`/`Origin` allowlist. Read [SECURITY.md](../SECURITY.md) before opting in (especially the single-origin trade-off and the need to protect the tunnel URL). For read-only sharing, always prefer `deciboard share`; for collaborative decisions without a public tunnel, run `deciboard ask` over a VPN or exchange the round and answers files.
+
+### Sharing the UI under review (`--target`) so a PM sees it, and fast
+
+<!-- living-docs-exempt — this repo has no docs/features. -->
+- **Use one tunnel**: `deciboard ask round.json --target http://127.0.0.1:3000 --public-url https://<name>.trycloudflare.com`, with the tunnel pointing at the **board** port, and no `--public-frame-url`. The board and the page then share one origin. Without it the frame points at `http://127.0.0.1:<proxy port>`, which on the PM's machine is the PM's own machine: a blank frame under a working decision form.
+- **Two tunnels** only when you need the two-origin isolation: the second tunnel must point at the port printed on the `Proxy:` line, and its address goes in `--public-frame-url`.
+- **Point `--target` at a production build** (`next build && next start`, `vite build && vite preview`), not a dev server: a dev server compiles on demand and ships unminified bundles plus a reload socket.
+- The proxy asks the target for uncompressed pages (it rewrites them), then compresses text answers (HTML, JS, CSS, JSON, SVG) with brotli or gzip on the way to the browser, so a tunnel carries far fewer bytes for the same page. Images, streams (`text/event-stream`), ranges, bodies under 1 KB and answers marked `Cache-Control: no-transform` go through untouched.

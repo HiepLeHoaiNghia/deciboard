@@ -1,3 +1,5 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
+import { pipeline } from 'node:stream';
 import { type IncomingHttpHeaders, type IncomingMessage, request as httpRequest, type ServerResponse } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { connect as netConnect, type Socket } from 'node:net';
@@ -6,6 +8,7 @@ import { brotliDecompressSync, gunzipSync, inflateSync } from 'node:zlib';
 
 import type { TargetHeaders } from '../cli/target-headers';
 import { cookiesFor, rememberCookies } from './cookie-jar';
+import { compressBody, encoderFor, encodingFor, markEncoded } from './compress';
 import { injectScript, isHtml, rewriteLocation, stripFraming } from './inject';
 import {
   appendSetCookies,
@@ -106,8 +109,11 @@ export function proxyRequest(
       const rewrites =
         isHtml(answer.headers['content-type']) && req.method !== 'HEAD' && status !== 304 && status !== 204;
       if (!rewrites) {
+        const encoding = encodingFor(req.headers['accept-encoding'], req.method, status, headers);
+        if (encoding) markEncoded(headers, encoding);
         res.writeHead(status, answer.statusMessage, headers);
-        answer.pipe(res);
+        if (encoding) pipeline(answer, encoderFor(encoding), res, () => res.destroy());
+        else answer.pipe(res);
         return;
       }
       const parts: Buffer[] = [];
@@ -126,8 +132,12 @@ export function proxyRequest(
           if (injectCookies.length > 0) {
             headers['set-cookie'] = appendSetCookies(headers['set-cookie'], setCookieLinesOf(injectCookies));
           }
+          const outEncoding = encodingFor(req.headers['accept-encoding'], req.method, status, headers);
+          if (outEncoding) markEncoded(headers, outEncoding);
+          const sent = outEncoding ? compressBody(body, outEncoding) : body;
+          if (outEncoding) headers['content-length'] = sent.length;
           res.writeHead(status, answer.statusMessage, headers);
-          res.end(body);
+          res.end(sent);
         } catch (error) {
           failure(res, target, error as Error);
         }
