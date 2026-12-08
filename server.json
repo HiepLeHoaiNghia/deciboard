@@ -3,7 +3,7 @@
   "name": "io.github.HiepLeHoaiNghia/deciboard",
   "title": "Deciboard",
   "description": "Local visual decision board for AI agents: preview live UI diffs & compare diagrams.",
-  "version": "0.2.0",
+  "version": "0.3.1",
   "websiteUrl": "https://hieplehoainghia.github.io/deciboard/",
   "repository": {
     "url": "https://github.com/HiepLeHoaiNghia/deciboard",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "deciboard",
-      "version": "0.2.0",
+      "version": "0.3.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
