@@ -9,7 +9,13 @@ Every card has a **verdict bar** with three states. The state is shown on the ca
 | `✎ Decided + note` | `✓ Decided · note` | Builds on it **and applies the note** (the note is binding, not advice). An option that needs a note opens this box by itself. |
 | `↻ Request change` | `↻ Change · 2 reasons` or `↻ Change · no reason` | Revises only this item, builds nothing, presents the round again. |
 
-A change request can give **reasons** (chips, any number: Unclear wording, Diagram not understandable, Options do not fit, Missing an option, Needs an example, Other) and a free note, or give neither. The answer already given to the item is kept; an item with no answer can also be sent back. Going back to `✓ Decided` takes the request away.
+A change request can give **reasons** (chips, any number: Unclear wording, Diagram not understandable, Options do not fit, Missing an option, Needs an example, Other) and a free note, or give neither. An item with no answer can also be sent back.
+
+**What can be pressed when.** The state is one of the three, never two at once:
+
+- **No option chosen yet:** `✓ Decided` and `✎ Decided + note` are greyed out (with a line that says why), and none of the three is lit. Choosing an option is what makes a decision: only then do they open. `↻ Request change` is always available.
+- **An option chosen:** `✓ Decided` lights up by itself; `✎ Decided + note` adds the note box.
+- **A change requested:** the options are **locked** (greyed, with a line that says so): the answer given is kept in the file but is not the decision now. The card has **Withdraw the request**, and `✓ Decided` does the same when there is an answer. Nothing else can be changed on that item until then.
 
 ## When is it final?
 
