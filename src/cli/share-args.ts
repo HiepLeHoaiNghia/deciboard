@@ -1,13 +1,18 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 import { splitFlag } from './arg-util';
+import { LINK_WORDS, parseShareLink, type ShareLinkParsed } from './share-link-args';
 
 export type ShareParsed =
   | { kind: 'share'; source: string; section: string | undefined; output: string | undefined; revision: number | undefined; gist: boolean; yes: boolean }
+  | ShareLinkParsed
   | { kind: 'error'; message: string };
 
 const USAGE = 'Usage: deciboard share <round.json | history id> [--section ID] [-o FILE] [--revision N] [--gist [--yes]]';
 const fail = (message: string): ShareParsed => ({ kind: 'error', message: `${message}\n${USAGE}` });
 
 export function parseShare(args: string[]): ShareParsed {
+  const [first, ...rest] = args;
+  if ((LINK_WORDS as readonly string[]).includes(first)) return parseShareLink(first as (typeof LINK_WORDS)[number], rest);
   const sources: string[] = [];
   let section: string | undefined;
   let output: string | undefined;

@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 import { roundJsonSchema } from '../core/round-json-schema';
 import { probeFields } from '../host/probe';
 import { noTargetWarning } from '../host/quality-gate';
@@ -16,6 +17,7 @@ import { runAdmin } from './run-admin';
 import { runExport } from './run-export';
 import { runHistory } from './run-history';
 import { runShare } from './run-share';
+import { runShareLink } from './run-share-link';
 import { runSkill } from './run-skill';
 import { runValidate } from './validate-run';
 import { VERSION } from './version';
@@ -72,6 +74,9 @@ export async function run(argv: string[], io: Io): Promise<Result> {
   }
   if (args.kind === 'share') {
     return runShare(args, io);
+  }
+  if (args.kind === 'share-link' || args.kind === 'share-list' || args.kind === 'share-revoke') {
+    return runShareLink(args, io);
   }
   if (args.kind === 'skill') {
     return runSkill(args, io);

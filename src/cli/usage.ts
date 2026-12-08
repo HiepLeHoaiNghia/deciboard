@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 export const DEFAULT_PORT = 4747;
 
 export const USAGE = `Usage:
@@ -59,6 +60,13 @@ export const USAGE = `Usage:
       Write a read-only HTML snapshot of the decisions (decision-record.html) to send as a file; it has no script and no way back to the board.
       --gist        also publish it as a SECRET gist through gh, after asking and naming the account; anyone with the link can read it
       --yes         answer that question for a script (only with --gist)
+  deciboard share link <round.json> --public-url <origin> [--access view|answer] [--expires 7d|never|submit|<N>d]
+      Make a link to a board without opening one and print it (only its hash is kept, so it is shown once). It opens the board whenever one of that
+      round runs with the same --public-url. Defaults: view only, 7 days. The tunnel must point at the Board port; only the person types this (an agent asks through MCP).
+  deciboard share list [<round.json>]
+      The links that are open: id, round, access, expiry, how often opened.
+  deciboard share revoke <id>
+      Stop a link at once, also for someone who is on the board.
   deciboard skill install [--global] [--force]
       Write the Deciboard skill (SKILL.md) into .claude/skills/deciboard and .agents/skills/deciboard of this folder (--global: your home folder).
       A file that is there and is not this skill is left alone unless you add --force. Cursor and Aider do not read skills: use \`deciboard enable\`.

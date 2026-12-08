@@ -1,3 +1,4 @@
+<!-- living-docs-exempt — this repo has no docs/features; this file is the living doc for the feature. -->
 # Sharing a decision
 
 For sharing a finished decision with someone who does not run Deciboard, `deciboard share` offers **two read-only snapshot options** below (for opt-in live-board sharing behind your own tunnel or reverse proxy, see the section at the end).
@@ -57,3 +58,13 @@ With `--public-url <origin>` and no `--public-frame-url`, the public address is 
 - With two tunnels (`--public-frame-url`) there are no links: the board says so, and the public address behaves as before (see [SECURITY.md](../SECURITY.md)).
 
 **For an agent (MCP).** `deciboard_share_create` *asks*: the board shows "An agent wants to share this round" with **Allow** and **Deny**, and the call returns the link only after Allow (or says `denied`, or `waiting` after `waitSeconds`). It needs a running board that was started with `--public-url`: `deciboard open round.json --public-url https://… --target …`, or the call beside a pending `deciboard_present_round`. `deciboard_share_list` lists open links (no tokens); `deciboard_share_revoke` closes one. An agent with a shell can also call the local routes itself, as it can already post answers: the Allow step guards the tool, not a hostile local process.
+
+**From the command line, with no board open.** The person can make and stop links without opening a board (the link is tied to the round, and the board reads the link store on every request, so it works with a board that starts later or is already running):
+
+```
+deciboard share link round.json --public-url https://decide.example.com [--access view|answer] [--expires 7d|never|submit|<N>d]
+deciboard share list [round.json]
+deciboard share revoke <id>
+```
+
+`share link` prints only the address on stdout (so `| pbcopy` works) and, on stderr, the id and how to open the board for it. Defaults are the safe ones: view only, 7 days. For a link that stays valid from one day to the next, run the board on a fixed port so a named tunnel has something to point at: `deciboard open round.json --public-url https://decide.example.com --port 4747` (`ask` picks a free port each time). The person types these, so there is no Allow step; an agent asks through MCP. (An agent that runs the CLI itself skips that step, as it can already edit files; do not give it the shell if that matters to you.) The first word after `share` decides: `link`, `list` and `revoke` are these commands, anything else is a round file or history id for the snapshot.
