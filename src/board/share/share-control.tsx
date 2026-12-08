@@ -213,7 +213,7 @@ function Why({ list }: { list: ShareList }) {
   const m = useMessages();
   if (list.code === 'two-tunnels') return <p className='rb-muted'>{m.shareTwoTunnels}</p>;
   if (list.code !== 'no-public-url') return <p className='rb-muted'>{m.shareNoStore}</p>;
-  const port = window.location.port || '4747';
+
   return (
     <div className='rb-share-why'>
       <p>{m.shareNeedsAddress}</p>
@@ -221,7 +221,8 @@ function Why({ list }: { list: ShareList }) {
         <p>{m.shareSavedTunnel(list.hint.hostname, list.hint.port)}</p>
       ) : (
         <ul>
-          <li>{m.shareTryNow(port)}</li>
+          <li>{m.shareTryNow}</li>
+          <li>{m.shareOwnTool}</li>
           <li>{m.shareKeepAddress}</li>
         </ul>
       )}

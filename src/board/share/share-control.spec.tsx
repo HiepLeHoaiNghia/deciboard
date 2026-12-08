@@ -108,13 +108,14 @@ describe('the Share control', () => {
     expect(api.create).not.toHaveBeenCalled();
   });
 
-  it('S5: with no public address the panel says what is missing and two ways to get one, and offers no form; nothing else on the board is touched', async () => {
+  it('S5: with no public address the panel says what is missing and three ways to get one (one flag, any tool, a fixed address only if wanted), and offers no form', async () => {
     const { api } = host({ available: false, code: 'no-public-url', reason: 'x' });
     show(api);
     await press(/Share/);
     expect(await screen.findByText(/needs a public address/)).toBeTruthy();
-    expect(screen.getByText(/cloudflared tunnel --url http:\/\/127\.0\.0\.1:\d+/)).toBeTruthy();
-    expect(screen.getByText(/deciboard tunnel setup --hostname/)).toBeTruthy();
+    expect(screen.getByText(/restart the board with --share\. It starts a temporary tunnel \(cloudflared, no account, no domain\)/)).toBeTruthy();
+    expect(screen.getByText(/--share-cmd "<command with \{port\}>"/)).toBeTruthy();
+    expect(screen.getByText(/Only if you want one address that never changes: you need a domain of your own/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Create link' })).toBeNull();
   });
 

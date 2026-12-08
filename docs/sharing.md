@@ -36,6 +36,27 @@ When you intentionally put a tunnel or authenticated reverse proxy you control i
 
 The server still binds only to `127.0.0.1` and adds only the configured origin(s) to its `Host`/`Origin` allowlist. Read [SECURITY.md](../SECURITY.md) before opting in (especially the single-origin trade-off and the need to protect the tunnel URL). For read-only sharing, always prefer `deciboard share`; for collaborative decisions without a public tunnel, run `deciboard ask` over a VPN or exchange the round and answers files.
 
+### Fastest, with nothing set up: `--share` (any user, any tunnel tool)
+
+```
+deciboard open round.json --target http://127.0.0.1:3000 --share
+```
+
+One command: it starts a tunnel for the board, gives the board that address, makes a **view-only link of 7 days** and prints it (`Share: https://…/s/<token>`). The tunnel ends with the board. Nothing to install in deciboard, no account, no domain, no config file. `ask` takes the same flags.
+
+Deciboard is **not tied to a vendor**. `--share` alone uses `cloudflared` (an open-source client; its quick tunnels need no account). Any other tool that forwards a port and prints its public https address works with `--share-cmd`, where `{port}` is the port of the board:
+
+| Tool | Example |
+|---|---|
+| your own relay (open source, self-hosted on any VPS: sish, frp, rathole, Pangolin) | `--share-cmd "ssh -p 2222 -R myboard:80:127.0.0.1:{port} tunnel.mydomain.com"` (with sish this prints `https://myboard.tunnel.mydomain.com`) |
+| a public free relay over plain ssh | `--share-cmd "ssh -R 80:127.0.0.1:{port} nokey@localhost.run"` (check what it prints: some now ask for a key) |
+| ngrok (a free static address, with an account) | `--share-cmd "ngrok http {port} --log stdout"` with `--share-match "https://\S+\.ngrok-free\.app"` |
+| a tunnel you already run | skip `--share`: `--public-url https://…` |
+
+The command must **keep running** and print an **https** address (an `http` address is refused: a link sends its token to that address). `--share-match` is a regular expression for the address when the command prints other links too (cloudflared does, which is why its own address is matched by default). Only you type `--share-cmd`: it is a shell command, so no MCP tool takes one.
+
+Honest limits: a temporary tunnel gives a **new address each run**, so a link lasts as long as the board runs; and some relay (Cloudflare, ngrok, your VPS) carries the traffic. The only way to keep **one address for ever** is a name you own: a domain on Cloudflare (`deciboard tunnel setup`, below), or a relay you host on a name you keep.
+
 ### Sharing the UI under review (`--target`) so a PM sees it, and fast
 
 <!-- living-docs-exempt — this repo has no docs/features. -->

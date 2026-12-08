@@ -1,4 +1,4 @@
-// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
 // living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import type { Messages } from './messages-en';
 
@@ -181,8 +181,9 @@ export const vi: Messages = {
   shareOnlyWhileRunning: 'Link chỉ mở được khi board này đang chạy trên máy của bạn.',
   shareFailed: (what) => `Không làm được: ${what}`,
   shareNeedsAddress: 'Để chia sẻ, board cần một địa chỉ công khai: một tunnel từ Internet tới máy này. Các tính năng khác của board không phụ thuộc vào nó.',
-  shareTryNow: (port) => `Thử ngay (địa chỉ đổi mỗi lần chạy): cloudflared tunnel --url http://127.0.0.1:${port}, rồi chạy lại board với --public-url <địa chỉ đó> --port ${port}.`,
-  shareKeepAddress: 'Để giữ một địa chỉ cố định giữa các lần chạy: deciboard tunnel setup --hostname <địa chỉ của bạn> (hoặc nhờ agent làm), rồi chạy lại board với --public-url https://<địa chỉ của bạn> --port 4747.',
+  shareTryNow: 'Dễ nhất: chạy lại board với --share. Nó tự bật một tunnel tạm (cloudflared, không cần tài khoản, không cần domain) và in link; địa chỉ đổi mỗi lần chạy.',
+  shareOwnTool: 'Công cụ tunnel khác cũng dùng được (bore, frp, sish, ssh, ngrok, relay của bạn): --share-cmd "<lệnh có {port}>", miễn là nó in ra địa chỉ https.',
+  shareKeepAddress: 'Chỉ khi bạn muốn một địa chỉ không bao giờ đổi: cần domain của riêng bạn (deciboard tunnel setup --hostname <địa chỉ>, hoặc nhờ agent).',
   shareSavedTunnel: (host, port) => `Tunnel của bạn đã setup cho https://${host}. Bật nó (deciboard tunnel start) và chạy lại board với: deciboard open <round.json> --public-url https://${host} --port ${port}`,
   shareTwoTunnels: 'Link chia sẻ cần một tunnel: chạy lại board không có --public-frame-url.',
   shareNoStore: 'Board này không hỗ trợ link chia sẻ.',

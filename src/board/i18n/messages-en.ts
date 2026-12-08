@@ -1,4 +1,4 @@
-// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
 // living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 /**
  * What the board says, in English. A message that needs a value is a function of it. Text that comes from the round (titles, questions,
@@ -183,8 +183,9 @@ export const en = {
   shareOnlyWhileRunning: 'The link opens only while this board runs on your machine.',
   shareFailed: (what: string) => `Could not do that: ${what}`,
   shareNeedsAddress: 'To share, this board needs a public address: a tunnel from the internet to this machine. Nothing else on the board depends on it.',
-  shareTryNow: (port: string) => `Try it now (the address changes every run): cloudflared tunnel --url http://127.0.0.1:${port}, then restart the board with --public-url <that address> --port ${port}.`,
-  shareKeepAddress: 'To keep one address between runs: deciboard tunnel setup --hostname <your address> (or ask your agent to do it), then restart the board with --public-url https://<your address> --port 4747.',
+  shareTryNow: 'Easiest: restart the board with --share. It starts a temporary tunnel (cloudflared, no account, no domain) and prints the link; the address changes every run.',
+  shareOwnTool: 'Any other tunnel tool works too (bore, frp, sish, ssh, ngrok, your own relay): --share-cmd "<command with {port}>", as long as it prints its https address.',
+  shareKeepAddress: 'Only if you want one address that never changes: you need a domain of your own (deciboard tunnel setup --hostname <address>, or ask your agent).',
   shareSavedTunnel: (host: string, port: number) => `Your tunnel is set up for https://${host}. Start it (deciboard tunnel start) and restart the board with: deciboard open <round.json> --public-url https://${host} --port ${port}`,
   shareTwoTunnels: 'Share links need one tunnel: restart the board without --public-frame-url.',
   shareNoStore: 'Share links are not available in this board.',

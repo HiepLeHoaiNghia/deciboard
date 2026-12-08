@@ -3,6 +3,7 @@ import type { Machine } from './setup-providers';
 import type { Host } from '../host/server';
 import type { Gh } from './gh';
 import type { RoundRefused } from '../host/round-file';
+import type { ShareTunnel, ShareTunnelSpec } from '../tunnel/share-tunnel';
 import type { ShareStore } from '../share/share-store';
 import type { TunnelProcess } from '../tunnel/tunnel-run';
 import type { TunnelMachine } from '../tunnel/tunnel-setup';
@@ -38,6 +39,8 @@ export type Io = {
   shares?: ShareStore;
   /** The machine and processes of the Cloudflare tunnel setup; only `main.ts` supplies the real ones, so a test never touches the user's `~/.cloudflared`. */
   tunnel?: { machine: TunnelMachine; proc: TunnelProcess };
+  /** Starts the tunnel `--share` asks for (a seam for tests; the real one runs cloudflared or the person's command). */
+  shareTunnel?: (spec: ShareTunnelSpec, port: number) => Promise<ShareTunnel | { problem: string }>;
   /** Asks the person a yes or no question; absent when there is no terminal to ask on. Only `main.ts` supplies the real one. */
   confirm?: (question: string) => Promise<boolean>;
   /** The clock, in ms (a seam for tests). */

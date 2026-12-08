@@ -1,4 +1,6 @@
 // living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
+import { takeShareFlags } from './share-tunnel-args';
+import type { ShareTunnelSpec } from '../tunnel/share-tunnel';
 import { type AdminParsed, parseHub, parsePs, parseStop } from './admin-args';
 import { type ExportParsed, parseExport } from './export-args';
 import { type HistoryParsed, parseHistory } from './history-args';
@@ -17,8 +19,8 @@ import { DEFAULT_PORT, USAGE } from './usage';
 export { DEFAULT_PORT, USAGE } from './usage';
 
 export type Parsed =
-  | { kind: 'open'; round: string; target?: string; targetHeaders?: TargetHeaders; injectCookies?: string[]; publicUrl?: string; publicFrameUrl?: string; port: number; inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean }
-  | { kind: 'ask'; round: string; target?: string; targetHeaders?: TargetHeaders; injectCookies?: string[]; publicUrl?: string; publicFrameUrl?: string; inject: boolean; open: boolean; timeoutMs: number; reuse: boolean; fresh: boolean }
+  | { kind: 'open'; round: string; target?: string; targetHeaders?: TargetHeaders; injectCookies?: string[]; publicUrl?: string; publicFrameUrl?: string; share?: ShareTunnelSpec; port: number; inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean }
+  | { kind: 'ask'; round: string; target?: string; targetHeaders?: TargetHeaders; injectCookies?: string[]; publicUrl?: string; publicFrameUrl?: string; share?: ShareTunnelSpec; inject: boolean; open: boolean; timeoutMs: number; reuse: boolean; fresh: boolean }
   | Exclude<ValidateParsed, { kind: 'error' }>
   | { kind: 'schema' }
   | { kind: 'example'; starter: Kind }
@@ -36,7 +38,7 @@ export type Parsed =
   | { kind: 'error'; message: string };
 
 const OPEN_USAGE =
-  'Usage: deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--open] [--watch] [--wait]';
+  'Usage: deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-url <origin> | --share [--share-cmd <command with {port}> [--share-match <regex>]]] [--public-frame-url <origin>] [--open] [--watch] [--wait]';
 const fail = (message: string, usage = OPEN_USAGE): Parsed => ({ kind: 'error', message: `${message}\n${usage}` });
 
 type Switches = { inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean };
@@ -50,11 +52,14 @@ const SWITCHES: Record<string, Partial<Switches>> = {
 };
 
 const ASK_USAGE =
-  'Usage: deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin>] [--public-frame-url <origin>] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]';
+  'Usage: deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin> | --share [--share-cmd <command with {port}> [--share-match <regex>]]] [--public-frame-url <origin>] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]';
 /** A board nobody answers must not live for ever: a forgotten one ran for 1 day 14 hours. */
 const DEFAULT_ASK_TIMEOUT_MS = 8 * 60 * 60 * 1000;
 
-function parseAsk(args: string[]): Parsed {
+function parseAsk(argv: string[]): Parsed {
+  const taken = takeShareFlags(argv);
+  if ('problem' in taken) return fail(taken.problem, ASK_USAGE);
+  const args = taken.rest;
   const positional: string[] = [];
   let target: string | undefined;
   let publicUrl: string | undefined;
@@ -112,10 +117,14 @@ function parseAsk(args: string[]): Parsed {
   }
   const checked = resolveHostFlags({ target, publicUrl, publicFrameUrl, headerFlags, cookieFlags, injectCookieFlags, inject: flags.inject });
   if ('problem' in checked) return fail(checked.problem, ASK_USAGE);
-  return { kind: 'ask', round: positional[0], ...checked.resolved, timeoutMs, ...flags };
+  if (taken.share && (publicUrl !== undefined || publicFrameUrl !== undefined)) return fail('--share makes the public address itself: use it, or --public-url for a tunnel you started.', ASK_USAGE);
+  return { kind: 'ask', round: positional[0], ...checked.resolved, timeoutMs, ...flags, ...(taken.share ? { share: taken.share } : {}) };
 }
 
-function parseOpen(args: string[]): Parsed {
+function parseOpen(argv: string[]): Parsed {
+  const taken = takeShareFlags(argv);
+  if ('problem' in taken) return fail(taken.problem);
+  const args = taken.rest;
   const positional: string[] = [];
   let target: string | undefined;
   let publicUrl: string | undefined;
@@ -163,7 +172,8 @@ function parseOpen(args: string[]): Parsed {
   if (switches.reuse && switches.fresh) return fail('--reuse and --fresh cannot be used together: reuse returns the old decisions, fresh asks again.');
   const checked = resolveHostFlags({ target, publicUrl, publicFrameUrl, headerFlags, cookieFlags, injectCookieFlags, inject: switches.inject });
   if ('problem' in checked) return fail(checked.problem);
-  return { kind: 'open', round: positional[0], ...checked.resolved, port, ...switches };
+  if (taken.share && (publicUrl !== undefined || publicFrameUrl !== undefined)) return fail('--share makes the public address itself: use it, or --public-url for a tunnel you started.');
+  return { kind: 'open', round: positional[0], ...checked.resolved, port, ...switches, ...(taken.share ? { share: taken.share } : {}) };
 }
 
 /** Command dispatch map conforming to mg-type-dispatch-map convention */

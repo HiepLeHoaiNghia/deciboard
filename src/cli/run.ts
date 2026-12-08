@@ -1,4 +1,5 @@
 // living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
+import { startShared } from './share-start';
 import { savedTunnel } from '../tunnel/tunnel-setup';
 import { roundJsonSchema } from '../core/round-json-schema';
 import { probeFields } from '../host/probe';
@@ -121,14 +122,19 @@ export async function run(argv: string[], io: Io): Promise<Result> {
       }
       keptAs = guard.keptAs;
     }
+    const shared = args.share ? await startShared(args.share, args.port, io) : undefined;
+    if (shared && 'problem' in shared) {
+      io.err(`${shared.problem}\n`);
+      return { code: 1 };
+    }
     const host = await startHost({
       roundPath: args.round,
       target: args.target,
       targetHeaders: args.targetHeaders,
       injectCookies: args.injectCookies,
-      publicUrl: args.publicUrl,
+      publicUrl: shared?.publicUrl ?? args.publicUrl,
       publicFrameUrl: args.publicFrameUrl,
-      port: args.port,
+      port: shared?.port ?? args.port,
       inject: args.inject,
       watch: args.watch,
       assets: io.assets,
@@ -138,11 +144,13 @@ export async function run(argv: string[], io: Io): Promise<Result> {
       shareHint: io.tunnel ? savedTunnel(io.tunnel.machine) : undefined
     });
     const hubUrl = io.registry?.hubUrl();
+    const shareLink = shared ? shared.link(await loadRound(args.round)) : undefined;
     io.out(
       [
         `Review board for the round "${host.title}"`,
         `  Board:   ${host.url}`,
         ...(host.publicUrl ? [`  Public:  ${host.publicUrl}`] : []),
+        ...(shareLink ? [`  Share:   ${shareLink}  (view only, 7 days; made by --share with ${shared?.label})`] : []),
         ...(host.publicFrameUrl && host.proxyUrl ? [`  Proxy:   ${host.proxyUrl}`, `  Public frame: ${host.publicFrameUrl}`] : []),
         ...(hubUrl ? [`  Hub:     ${hubUrl}`] : []),
         ...(args.target
@@ -167,6 +175,7 @@ export async function run(argv: string[], io: Io): Promise<Result> {
       const round = await loadRound(args.round);
       const outcome = await waitForOutcome({ answersPath: host.answersPath, round });
       await host.close();
+      shared?.stop();
       const extra = outcome.status === 'revision-requested' ? { feedback: outcome.feedback } : {};
       io.out(
         `${JSON.stringify({ status: outcome.status, url: host.url, roundId: round.id, title: round.title, decisions: outcome.answers, ...extra, ...probeFields(host.probe()), ...(keptAs ? { keptAs } : {}) }, null, 2)}\n`

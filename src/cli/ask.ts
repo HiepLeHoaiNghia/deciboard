@@ -1,4 +1,5 @@
 // living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
+import { startShared } from './share-start';
 import { savedTunnel } from '../tunnel/tunnel-setup';
 import { tmpdir } from 'node:os';
 
@@ -82,14 +83,19 @@ export async function ask(args: AskArgs, io: Io): Promise<Result> {
       }
       const keptAs = guard.keptAs;
 
+      const shared = args.share ? await startShared(args.share, 0, io) : undefined;
+      if (shared && 'problem' in shared) {
+        io.err(`${shared.problem}\n`);
+        return { code: 1 };
+      }
       const host = await startHost({
         roundPath: args.round,
         target: args.target,
         targetHeaders: args.targetHeaders,
         injectCookies: args.injectCookies,
-        publicUrl: args.publicUrl,
+        publicUrl: shared?.publicUrl ?? args.publicUrl,
         publicFrameUrl: args.publicFrameUrl,
-        port: 0,
+        port: shared?.port ?? 0,
         inject: args.inject,
         watch: false,
         assets: io.assets,
@@ -100,10 +106,12 @@ export async function ask(args: AskArgs, io: Io): Promise<Result> {
       });
       try {
         const hubUrl = io.registry?.hubUrl();
+        const shareLink = shared ? shared.link(round) : undefined;
         io.err(
           [
             `Board: ${host.url}`,
             ...(host.publicUrl ? [`Public: ${host.publicUrl}`] : []),
+            ...(shareLink ? [`Share: ${shareLink}`] : []),
             ...(host.publicFrameUrl && host.proxyUrl ? [`Proxy: ${host.proxyUrl}`, `Public frame: ${host.publicFrameUrl}`] : []),
             ...(hubUrl ? [`Hub: ${hubUrl}`] : []),
             ...(args.target ? [`Page: ${args.target}`] : []),
@@ -147,6 +155,7 @@ export async function ask(args: AskArgs, io: Io): Promise<Result> {
         }
       } finally {
         await host.close();
+        shared?.stop();
       }
     } finally {
       attempt.lock.release();

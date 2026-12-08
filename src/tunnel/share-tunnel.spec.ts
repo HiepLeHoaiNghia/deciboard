@@ -1,0 +1,99 @@
+// @vitest-environment node
+// living-docs-exempt — spec only; docs/sharing.md is updated in the same change.
+import { type ChildProcess } from 'node:child_process';
+import { EventEmitter } from 'node:events';
+
+import { describe, expect, it, vi } from 'vitest';
+
+import { freePort, startShareTunnel } from './share-tunnel';
+
+/** A made-up tunnel process: what it prints, and when it ends. */
+function fakeChild() {
+  const child = new EventEmitter() as EventEmitter & { stdout: EventEmitter; stderr: EventEmitter; killed: boolean; kill: ReturnType<typeof vi.fn> };
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.killed = false;
+  child.kill = vi.fn(() => {
+    child.killed = true;
+    return true;
+  });
+  return child;
+}
+const asSpawn = (child: ReturnType<typeof fakeChild>, seen: string[][] = []) => (command: string, args: string[]) => {
+  seen.push([command, ...args]);
+  return child as unknown as ChildProcess;
+};
+
+describe('the tunnel that gives the board a public address', () => {
+  it('T1: with no command it is a cloudflared quick tunnel to the port, and the address is the trycloudflare one, not the links cloudflared also prints', async () => {
+    const child = fakeChild();
+    const seen: string[][] = [];
+    const started = startShareTunnel({}, 4747, { spawn: asSpawn(child, seen) });
+    child.stderr.emit('data', Buffer.from('Terms: https://www.cloudflare.com/website-terms/\nDocs https://developers.cloudflare.com/x\n'));
+    child.stderr.emit('data', Buffer.from('|  https://essentially-emacs.trycloudflare.com  |\n'));
+    const tunnel = await started;
+    expect(tunnel).toMatchObject({ url: 'https://essentially-emacs.trycloudflare.com', port: 4747 });
+    expect(seen).toEqual([['cloudflared', 'tunnel', '--no-autoupdate', '--url', 'http://127.0.0.1:4747']]);
+  });
+
+  it('T2: with a command it runs that command with {port} filled in, takes the first https address it prints, and any vendor will do', async () => {
+    const child = fakeChild();
+    const seen: string[][] = [];
+    const started = startShareTunnel({ command: 'ssh -R 80:127.0.0.1:{port} nokey@localhost.run' }, 4800, { spawn: asSpawn(child, seen) });
+    child.stdout.emit('data', Buffer.from('tunneled with tls termination, https://abc123.lhr.life\n'));
+    expect(await started).toMatchObject({ url: 'https://abc123.lhr.life', port: 4800 });
+    expect(seen).toEqual([['sh', '-c', 'ssh -R 80:127.0.0.1:4800 nokey@localhost.run']]);
+  });
+
+  it('T3: --share-match picks the address among other https links the command prints', async () => {
+    const child = fakeChild();
+    const started = startShareTunnel({ command: 'mytunnel {port}', match: String.raw`https://\S+\.example\.net` }, 4747, { spawn: asSpawn(child) });
+    child.stdout.emit('data', Buffer.from('docs https://docs.vendor.io and your address https://me.example.net ok\n'));
+    expect(await started).toMatchObject({ url: 'https://me.example.net' });
+  });
+
+  it('T4: an address over plain http is refused (the token of a link would cross the internet in the clear) and the tunnel is stopped', async () => {
+    const child = fakeChild();
+    const started = startShareTunnel({ command: 'mytunnel', match: String.raw`http://\S+` }, 4747, { spawn: asSpawn(child) });
+    child.stdout.emit('data', Buffer.from('http://relay.example.net:8080 \n'));
+    const result = await started;
+    expect('problem' in result && result.problem).toContain('not an https address');
+    expect(child.kill).toHaveBeenCalled();
+  });
+
+  it('T5: a tool that is not installed, one that ends first, and one that never prints an address each say so, with what it printed', async () => {
+    const missing = fakeChild();
+    const first = startShareTunnel({}, 4747, { spawn: asSpawn(missing) });
+    missing.emit('error', Object.assign(new Error('spawn cloudflared ENOENT'), { code: 'ENOENT' }));
+    const gone = await first;
+    expect('problem' in gone && gone.problem).toMatch(/cloudflared is not installed.*--share-cmd/);
+
+    const ended = fakeChild();
+    const second = startShareTunnel({ command: 'bad' }, 4747, { spawn: asSpawn(ended) });
+    ended.stderr.emit('data', Buffer.from('permission denied (publickey)'));
+    ended.emit('exit', 255);
+    const early = await second;
+    expect('problem' in early && early.problem).toMatch(/ended \(code 255\).*permission denied/s);
+
+    const silent = fakeChild();
+    const third = await startShareTunnel({ command: 'quiet' }, 4747, { spawn: asSpawn(silent), timeoutMs: 30 });
+    expect('problem' in third && third.problem).toMatch(/No public address/);
+    expect(silent.kill).toHaveBeenCalled();
+  });
+
+  it('T6: a bad --share-match is said, and stop ends the process', async () => {
+    expect(await startShareTunnel({ command: 'x', match: '(' }, 4747, { spawn: asSpawn(fakeChild()) })).toEqual({ problem: '--share-match "(" is not a regular expression.' });
+    const child = fakeChild();
+    const started = startShareTunnel({}, 4747, { spawn: asSpawn(child) });
+    child.stderr.emit('data', Buffer.from('https://a-b.trycloudflare.com'));
+    const tunnel = await started;
+    if ('problem' in tunnel) throw new Error(tunnel.problem);
+    tunnel.stop();
+    expect(child.kill).toHaveBeenCalledWith('SIGTERM');
+  });
+
+  it('T7: freePort gives a port that is free now', async () => {
+    const port = await freePort();
+    expect(port).toBeGreaterThan(1023);
+  });
+});
