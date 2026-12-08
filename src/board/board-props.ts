@@ -1,3 +1,6 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
+import type { ReactNode } from 'react';
+
 import type { ProbeReport } from '../core/probe';
 import type { Feedback } from '../core/feedback';
 import type { Answers, Round } from '../core/round-types';
@@ -42,4 +45,6 @@ export type ReviewBoardProps = {
   onSubmit?: () => void;
   /** Called each time the page under review says how many elements each selector of the round finds: the selectors that found none (the host tells the agent). Needs a `target`. */
   onProbe?: (report: ProbeReport) => void;
+  /** Controls drawn beside the Submit button (the Share control of the host). Without it there are none. */
+  share?: ReactNode;
 };

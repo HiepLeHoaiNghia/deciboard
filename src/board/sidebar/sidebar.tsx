@@ -1,5 +1,5 @@
-// living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
-import type { Ref } from 'react';
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
+import type { ReactNode, Ref } from 'react';
 
 import { problemsOf } from '../../core/answers';
 import { progressOf } from '../../core/answers';
@@ -55,6 +55,8 @@ type Props = {
   onKeep?: (item: string) => void;
   /** The Submit button: without it (an embedded board) there is none. `submitted` is true after the host kept the person's Submit. */
   submit?: { submitted: boolean; onSubmit: () => void };
+  /** Controls drawn in the progress row, after the Submit button. */
+  share?: ReactNode;
 };
 
 const WIDTHS = [
@@ -150,6 +152,7 @@ export function Sidebar(props: Props) {
                 {tally.changes > 0 ? m.submitSend(tally.changes) : props.requests ? m.submitConfirm : m.submit}
               </button>
             ) : null}
+            {props.share}
           </div>
           {blocked ? (
             <p className='rb-problems' role='status' aria-label={m.problemsLabel}>

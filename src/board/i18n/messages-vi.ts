@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
 // living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import type { Messages } from './messages-en';
 
@@ -149,6 +150,33 @@ export const vi: Messages = {
   submitSummary: (decided, notes, changes, noReason) =>
     `${decided} đã chốt · ${notes} có ghi chú · ${changes} yêu cầu đổi${noReason > 0 ? ` (${noReason} chưa nêu lý do)` : ''}`,
   submitSentChange: 'Đã gửi. Agent chỉ sửa các mục bạn đã đánh dấu rồi trình bày lại. Chưa build gì cả.',
+  shareButton: '🔗 Chia sẻ',
+  shareTitle: 'Chia sẻ vòng này',
+  shareWaiting: (count) => `${count} đang chờ`,
+  shareNone: 'Chưa có link. Ai có link đều mở được board này từ bên ngoài.',
+  shareCreate: 'Tạo link',
+  shareCreateAnother: 'Tạo thêm link',
+  shareAccess: 'Quyền',
+  shareAccessAnswer: 'Được trả lời và gửi',
+  shareAccessView: 'Chỉ xem',
+  shareExpires: 'Hết hạn',
+  shareNever: 'Không bao giờ',
+  shareIn7Days: 'Sau 7 ngày',
+  shareAfterSubmit: 'Sau khi Gửi',
+  shareCopy: 'Sao chép link',
+  shareCopied: 'Đã sao chép. Gửi cho người cần xem.',
+  shareClipboardRefused: 'Bộ nhớ tạm từ chối: hãy sao chép link bằng tay.',
+  shareRegenerate: 'Tạo lại link',
+  shareStop: 'Dừng chia sẻ',
+  shareLinkLabel: 'Link chia sẻ',
+  shareLinkUnknown: 'Link chỉ hiện một lần lúc tạo. Hãy tạo lại để có link mới.',
+  shareActivity: (opened, last) => (opened === 0 ? 'Chưa ai mở' : `Đã mở ${opened} lần · gần nhất ${last}`),
+  shareRequestTitle: 'Một agent muốn chia sẻ vòng này',
+  shareRequestDetail: (access, expires, note) => `${access} · hết hạn ${expires}${note ? ` · "${note}"` : ''}`,
+  shareAllow: 'Cho phép',
+  shareDeny: 'Từ chối',
+  shareOnlyWhileRunning: 'Link chỉ mở được khi board này đang chạy trên máy của bạn.',
+  shareFailed: (what) => `Không làm được: ${what}`,
   unansweredOnly: 'Chỉ mục chưa trả lời',
   statusUnanswered: 'chưa trả lời',
   statusAnswered: 'đã trả lời',

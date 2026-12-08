@@ -1,0 +1,84 @@
+.rb-share-count {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--rb-warn);
+  color: var(--rb-bg);
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+.rb-share-panel {
+  flex: 1 1 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface);
+}
+
+.rb-share-panel p {
+  margin: 6px 0;
+}
+
+.rb-share-list {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rb-share-row {
+  margin: 8px 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--rb-line);
+}
+
+.rb-share-url {
+  display: flex;
+  gap: 6px;
+}
+
+.rb-share-url input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface);
+  color: var(--rb-text);
+  font-family: var(--rb-mono);
+  font-size: 0.85em;
+}
+
+.rb-share-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 8px 0;
+}
+
+.rb-share-pick label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.rb-share-pick select {
+  padding: 3px 6px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface);
+  color: var(--rb-text);
+  font: inherit;
+}
+
+.rb-share-stop {
+  border-color: var(--rb-danger);
+  color: var(--rb-danger);
+}
+
+.rb-share-ask {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-left: 4px solid var(--rb-warn);
+  background: var(--rb-bg);
+}

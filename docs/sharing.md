@@ -41,3 +41,19 @@ The server still binds only to `127.0.0.1` and adds only the configured origin(s
 - **Two tunnels** only when you need the two-origin isolation: the second tunnel must point at the port printed on the `Proxy:` line, and its address goes in `--public-frame-url`.
 - **Point `--target` at a production build** (`next build && next start`, `vite build && vite preview`), not a dev server: a dev server compiles on demand and ships unminified bundles plus a reload socket.
 - The proxy asks the target for uncompressed pages (it rewrites them), then compresses text answers (HTML, JS, CSS, JSON, SVG) with brotli or gzip on the way to the browser, so a tunnel carries far fewer bytes for the same page. Images, streams (`text/event-stream`), ranges, bodies under 1 KB and answers marked `Cache-Control: no-transform` go through untouched.
+
+### Share links: give someone a link, and take it back (`Share` button, MCP)
+
+<!-- living-docs-exempt — this repo has no docs/features; this file is the living doc for the feature. -->
+With `--public-url <origin>` and no `--public-frame-url`, the public address is **closed** until you make a link. Press **🔗 Share** beside the final button on the board:
+
+- **Create link** gives `https://<your host>/s/<token>`. Choose **Access** (*Can answer and submit* or *View only*) and **Expires** (*Never*, *In 7 days*, *After Submit*). Copy it and send it. Several links can stand at once (one per person), each with its own settings.
+- Whoever opens it gets a cookie and the board (with the page under review, when there is a `--target`). A **view only** link reads but cannot save an answer. A link *after Submit* stops working once the round was submitted through it.
+- **Stop sharing** closes a link at once, also for a visitor who is on the board now. **Regenerate link** closes the old one and makes a new one with the same settings. Both are also in `deciboard_share_revoke`.
+- The host keeps only a **hash** of each token (`~/.deciboard/shares.json`, owner-only). So a link can be shown only when it is made: this tab keeps the ones it made until it is closed; for another, press Regenerate.
+- The link is permanent only as far as the address is: a Cloudflare **named tunnel** on your own domain keeps `https://decide.example.com` the same from one run to the next (a quick `trycloudflare.com` tunnel gets a new address each run, so an old link would point nowhere). The link opens **only while the board runs on your machine**.
+- The person at this machine is whoever reaches the board with a local `Host` and no forwarding header (`X-Forwarded-For`, `CF-Connecting-IP`, `Via`, ...). Only they make, change or stop links; a visitor, and a page of another site, get 403. This stays true if a tunnel is set to send `Host: 127.0.0.1`.
+- A visitor never sees where the round file is, and the cookie of the link is not passed to the page under review.
+- With two tunnels (`--public-frame-url`) there are no links: the board says so, and the public address behaves as before (see [SECURITY.md](../SECURITY.md)).
+
+**For an agent (MCP).** `deciboard_share_create` *asks*: the board shows "An agent wants to share this round" with **Allow** and **Deny**, and the call returns the link only after Allow (or says `denied`, or `waiting` after `waitSeconds`). It needs a running board that was started with `--public-url`: `deciboard open round.json --public-url https://… --target …`, or the call beside a pending `deciboard_present_round`. `deciboard_share_list` lists open links (no tokens); `deciboard_share_revoke` closes one. An agent with a shell can also call the local routes itself, as it can already post answers: the Allow step guards the tool, not a hostile local process.

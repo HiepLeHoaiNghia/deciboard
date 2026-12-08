@@ -123,7 +123,8 @@ export async function run(argv: string[], io: Io): Promise<Result> {
       watch: args.watch,
       assets: io.assets,
       registry: io.registry,
-      history: io.history
+      history: io.history,
+      shares: io.shares
     });
     const hubUrl = io.registry?.hubUrl();
     io.out(

@@ -92,7 +92,8 @@ export async function ask(args: AskArgs, io: Io): Promise<Result> {
         watch: false,
         assets: io.assets,
         registry: io.registry,
-        history: io.history
+        history: io.history,
+        shares: io.shares
       });
       try {
         const hubUrl = io.registry?.hubUrl();

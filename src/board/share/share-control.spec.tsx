@@ -1,0 +1,128 @@
+// living-docs-exempt — spec only; docs/sharing.md is updated in P7.
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { MadeLink, ShareApi, ShareList } from './share-client';
+import { ShareControl } from './index';
+
+const LINK: MadeLink = { id: 'a1', token: 't', url: 'https://decide.example.com/s/secret' };
+const base: ShareList = { available: true, reason: null, publicUrl: 'https://decide.example.com', shares: [], requests: [] };
+const memory = () => {
+  const data: Record<string, string> = {};
+  return { getItem: (key: string) => data[key] ?? null, setItem: (key: string, value: string) => void (data[key] = value) };
+};
+
+/** A host in memory: what the control asks for and what it is told. */
+const host = (start: Partial<ShareList> = {}) => {
+  const state: ShareList = { ...base, ...start };
+  const api: ShareApi = {
+    list: vi.fn(async () => structuredClone(state)),
+    create: vi.fn(async (settings) => {
+      state.shares = [{ id: LINK.id, access: settings.access ?? 'answer', expiry: settings.expiry ?? { kind: 'never' }, createdAt: 1, opened: 0, lastOpenedAt: null, state: 'active' }];
+      return LINK;
+    }),
+    update: vi.fn(async () => undefined),
+    revoke: vi.fn(async () => {
+      state.shares = [];
+    }),
+    regenerate: vi.fn(async () => ({ ...LINK, id: 'a2', url: 'https://decide.example.com/s/new' })),
+    allow: vi.fn(async (id) => {
+      state.requests = state.requests.filter((ask) => ask.id !== id);
+      return LINK;
+    }),
+    deny: vi.fn(async (id) => {
+      state.requests = state.requests.filter((ask) => ask.id !== id);
+    })
+  };
+  return { api, state };
+};
+const show = (api: ShareApi, writeText = vi.fn().mockResolvedValue(undefined), storage = memory()) => {
+  render(<ShareControl api={api} writeText={writeText} storage={storage} everyMs={60_000} />);
+  return { writeText, storage };
+};
+const press = async (name: RegExp | string) => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }));
+  });
+};
+
+describe('the Share control', () => {
+  it('S1: the panel opens from the button; with no link it offers to make one with the chosen access and expiry, and shows the link made', async () => {
+    const { api } = host();
+    const { writeText } = show(api);
+    await press(/Share/);
+    expect(await screen.findByText(/No link yet/)).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: /^Access/ }), { target: { value: 'view' } });
+    fireEvent.change(screen.getByRole('combobox', { name: /^Expires/ }), { target: { value: 'days7' } });
+    await press('Create link');
+    expect(api.create).toHaveBeenCalledExactlyOnceWith({ access: 'view', expiry: { kind: 'days', days: 7 } });
+    expect(((await screen.findByLabelText('Share link')) as HTMLInputElement).value).toBe(LINK.url);
+    await press('Copy link');
+    expect(writeText).toHaveBeenCalledWith(LINK.url);
+    expect(await screen.findByText(/Copied/)).toBeTruthy();
+  });
+
+  it('S2: a link made in this tab is still shown after the tab reloads; one made elsewhere says it was shown once and offers Regenerate', async () => {
+    const { api } = host({ shares: [{ id: LINK.id, access: 'answer', expiry: { kind: 'never' }, createdAt: 1, opened: 2, lastOpenedAt: null, state: 'active' }] });
+    const storage = memory();
+    storage.setItem('rb-share-links', JSON.stringify({ [LINK.id]: LINK.url }));
+    const first = render(<ShareControl api={api} storage={storage} everyMs={60_000} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /Share/ })));
+    expect(((await screen.findByLabelText('Share link')) as HTMLInputElement).value).toBe(LINK.url);
+    expect(screen.getByText('Opened 2 times · last')).toBeTruthy();
+    first.unmount();
+    render(<ShareControl api={api} storage={memory()} everyMs={60_000} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /Share/ })));
+    expect(await screen.findByText(/shown once/)).toBeTruthy();
+    await press('Regenerate link');
+    await waitFor(() => expect(api.regenerate).toHaveBeenCalledWith(LINK.id));
+  });
+
+  it('S3: changing access or expiry of an open link goes to the host, and Stop sharing closes it', async () => {
+    const { api } = host({ shares: [{ id: LINK.id, access: 'answer', expiry: { kind: 'never' }, createdAt: 1, opened: 0, lastOpenedAt: null, state: 'active' }] });
+    show(api);
+    await press(/Share/);
+    await screen.findByText('Not opened yet');
+    await act(async () => fireEvent.change(screen.getByRole('combobox', { name: `Access ${LINK.id}` }), { target: { value: 'view' } }));
+    expect(api.update).toHaveBeenCalledWith(LINK.id, { access: 'view' });
+    await act(async () => fireEvent.change(screen.getByRole('combobox', { name: `Expires ${LINK.id}` }), { target: { value: 'submit' } }));
+    expect(api.update).toHaveBeenCalledWith(LINK.id, { expiry: { kind: 'submit' } });
+    await press('Stop sharing');
+    expect(api.revoke).toHaveBeenCalledWith(LINK.id);
+    expect(await screen.findByText(/No link yet/)).toBeTruthy();
+  });
+
+  it('S4: an agent request opens the panel by itself and says what it asks; nothing is made until Allow, and the request is gone after Allow or Deny', async () => {
+    const ask = { id: 'r1', access: 'view' as const, expiry: { kind: 'days' as const, days: 7 }, note: 'for the PM', at: 1, state: 'pending' as const, url: null };
+    const { api } = host({ requests: [ask, { ...ask, id: 'r2' }] });
+    show(api);
+    expect(await screen.findAllByText('An agent wants to share this round')).toHaveLength(2);
+    expect(screen.getAllByText('View only · expires In 7 days · "for the PM"')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /Share/ }).textContent).toContain('2 waiting');
+    expect(api.create).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(screen.getAllByRole('button', { name: 'Allow' })[0]));
+    expect(api.allow).toHaveBeenCalledExactlyOnceWith('r1');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Deny' })));
+    expect(api.deny).toHaveBeenCalledExactlyOnceWith('r2');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull());
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
+  it('S5: when links cannot be made the panel says why and offers no form', async () => {
+    const { api } = host({ available: false, reason: 'Start the board with --public-url <your tunnel address> to create share links.' });
+    show(api);
+    await press(/Share/);
+    expect(await screen.findByText(/--public-url/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Create link' })).toBeNull();
+  });
+
+  it('S6: a host that refuses is said in the panel, not thrown', async () => {
+    const { api } = host();
+    (api.create as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('the host answered 409'));
+    show(api);
+    await press(/Share/);
+    await screen.findByText(/No link yet/);
+    await press('Create link');
+    expect(await screen.findByText('Could not do that: the host answered 409')).toBeTruthy();
+  });
+});

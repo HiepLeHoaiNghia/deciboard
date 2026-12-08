@@ -41,6 +41,8 @@ export interface ShareStore {
   /** A new token in place of the old one, with the same settings; the old one stops at once. */
   regenerate: (id: string) => CreatedShare | undefined;
   markSubmitted: (id: string) => void;
+  /** Changes who may do what with a link that is still open; a new expiry counts from now. */
+  configure: (id: string, settings: { access?: ShareAccess; expiry?: ShareExpiry }) => ShareRecord | undefined;
 }
 
 const hashOf = (token: string): string => createHash('sha256').update(token).digest('hex');
@@ -56,6 +58,13 @@ function isExpired(record: ShareRecord, now: number): boolean {
     submit: record.submittedAt !== undefined
   };
   return byKind[expiry.kind];
+}
+
+/** Whether the link opens now, was stopped by the person, or ran out by itself. */
+export type ShareState = 'active' | 'revoked' | 'expired';
+export function shareState(record: ShareRecord, now: number = Date.now()): ShareState {
+  if (record.revokedAt !== undefined) return 'revoked';
+  return isExpired(record, now) ? 'expired' : 'active';
 }
 
 /**
@@ -121,7 +130,12 @@ export function createShareStore(dir: string, now: () => number = Date.now): Sha
       update(id, (current) => ({ ...current, revokedAt: now() }));
       return mint({ roundId: old.roundId, access: old.access, expiry: old.expiry });
     },
-    markSubmitted: (id) => void update(id, (current) => ({ ...current, submittedAt: now() }))
+    markSubmitted: (id) => void update(id, (current) => ({ ...current, submittedAt: now() })),
+    configure: (id, settings) => {
+      const record = read().find((candidate) => candidate.id === id);
+      if (!record || record.revokedAt !== undefined) return undefined;
+      return update(id, (current) => ({ ...current, ...(settings.access ? { access: settings.access } : {}), ...(settings.expiry ? { expiry: settings.expiry, createdAt: now() } : {}) }));
+    }
   };
 }
 

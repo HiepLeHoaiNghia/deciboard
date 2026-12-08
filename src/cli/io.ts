@@ -1,7 +1,9 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
 import type { Machine } from './setup-providers';
 import type { Host } from '../host/server';
 import type { Gh } from './gh';
 import type { RoundRefused } from '../host/round-file';
+import type { ShareStore } from '../share/share-store';
 import type { AdminDeps } from '../registry/admin';
 import type { History } from '../history/history';
 import type { Registry } from '../registry/registry';
@@ -30,6 +32,8 @@ export type Io = {
   admin?: Partial<Omit<AdminDeps, 'registry'>>;
   /** Where closed decisions are kept; only `main.ts` supplies the real one, so a test never writes into the user's `~/.deciboard`. */
   history?: History;
+  /** The share links of this machine; only `main.ts` supplies the real one, so a test never writes into the user's `~/.deciboard`. */
+  shares?: ShareStore;
   /** Asks the person a yes or no question; absent when there is no terminal to ask on. Only `main.ts` supplies the real one. */
   confirm?: (question: string) => Promise<boolean>;
   /** The clock, in ms (a seam for tests). */

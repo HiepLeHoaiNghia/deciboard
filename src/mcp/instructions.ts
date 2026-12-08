@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 import { DIAGRAM_RULE_TEXT, REVISION_RULE_TEXT, UI_RULE_TEXT } from '../cli/enable';
 
 /**
@@ -10,7 +11,8 @@ export const MCP_INSTRUCTIONS = [
   'Write a round file first: `npx deciboard example <architecture|database|ui>` prints a valid one to copy, and `deciboard_validate_round` checks it. The present tool blocks until the person presses Submit and returns the decisions.',
   `Diagrams: ${DIAGRAM_RULE_TEXT}`,
   `UI: ${UI_RULE_TEXT}`,
-  `Revisions: ${REVISION_RULE_TEXT}`
+  `Revisions: ${REVISION_RULE_TEXT}`,
+  'Sharing: to let someone outside this machine (for example a PM) decide on a running board that has a public address, call `deciboard_share_create`. It only ASKS; the person must press Allow on the board, and you get the link only then. Never tell the person a link exists before it returns `allowed`. `deciboard_share_list` and `deciboard_share_revoke` show and close links.'
 ].join('\n\n');
 
 /** The one-sentence description of the present tool: when to call it, and what comes back. */

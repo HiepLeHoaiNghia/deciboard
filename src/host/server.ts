@@ -7,6 +7,7 @@ import { basename, join, resolve } from 'node:path';
 import type { History } from '../history/history';
 import { newBoardId, type Registry } from '../registry/registry';
 
+import { boardConfig } from './board-config';
 import { answersPathOf, readAnswersFile } from './answers-io';
 import { boardHtml, createAnswersSaver } from './board-page';
 import { registerBoard, type Registration } from './board-registration';
@@ -15,6 +16,9 @@ import { createProbe, type HostProbe } from './probe';
 import { mergeUpstreamHeaders, proxyRequest } from './proxy';
 import { attachProxyUpgrades, type ProxyServer, startProxyServer } from './proxy-server';
 import { resolvePublicOrigins, tunnelWarnings } from './public-origins';
+import { stripShareCookie } from './share-gate';
+import { createShareHost } from './share-host';
+import type { ShareRecord, ShareStore } from '../share/share-store';
 import { settleRevisions } from './revisions';
 import { loadRound } from './round-file';
 import { fillMeta } from './round-meta';
@@ -48,6 +52,7 @@ export type HostOptions = {
   publicUrl?: string;
   /** Optional second public origin (`--public-frame-url`) for the proxied frame, preserving two-origin isolation across two tunnels. */
   publicFrameUrl?: string;
+  shares?: ShareStore; // the links people open this board with from outside; without it nobody gets in by link and the board offers none
 };
 
 export type Host = {
@@ -96,6 +101,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
   const singleOrigin = Boolean(target && inject && publicOrigin && !publicFrameOrigin);
 
   const answersPath = answersPathOf(options.roundPath);
+  const share = createShareHost({ shares: options.shares, round, answersPath, publicOrigin, publicFrameOrigin, localAllowed: () => localAllowed, root: ROOT });
   await settleRevisions(round, answersPath, now());
   const scriptReady = options.assets.pageScript !== null;
   const notes = [
@@ -114,18 +120,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
   const feed = options.watch && target ? createWatchFeed({ url: target.href, intervalMs: options.watchEveryMs, headers: watchHeaders }) : null;
   const targetSuffix = target ? `${target.pathname}${target.search}${target.hash}` : '';
 
-  const config = {
-    round: round.id,
-    title: round.title,
-    mode: target ? (inject ? 'inject' : 'frame') : 'standalone',
-    frame: target ? (!inject ? target.href : singleOrigin ? targetSuffix : '') : '',
-    target: target ? target.href : '',
-    answersFile: basename(answersPath),
-    roundPath: resolve(options.roundPath),
-    answersPath: resolve(answersPath),
-    pageScript: target ? (inject && scriptReady) : false,
-    watch: feed !== null
-  };
+  const config = boardConfig({ round, target, inject, singleOrigin, targetSuffix, roundPath: options.roundPath, answersPath, scriptReady, watch: feed !== null, share: share.config });
   const page = boardHtml(round.title, ROOT);
   const save = createAnswersSaver({ round, roundPath: options.roundPath, answersPath, now, history: options.history, registration: () => registration });
 
@@ -137,11 +132,12 @@ export async function startHost(options: HostOptions): Promise<Host> {
     }
   };
 
-  const board = async (req: IncomingMessage, res: ServerResponse, path: string) => {
+  const board = async (req: IncomingMessage, res: ServerResponse, path: string, visitor?: ShareRecord) => {
     const method = req.method ?? 'GET';
     if (path === `${ROOT}/` && method === 'GET') return reply(res, 200, 'text/html; charset=utf-8', page);
     if (method === 'GET' && (path === `${ROOT}/board.js` || path === `${ROOT}/board.css`)) return asset(res, path.slice(ROOT.length + 1));
     if (path === `${ROOT}/config` && method === 'GET') {
+      if (visitor) return json(res, 200, { ...config, roundPath: '', answersPath: '', share: undefined });
       if (proxy && publicOrigin && publicFrameOrigin) {
         const viaPublic = hostAllowed(req.headers.host, [publicOrigin]) && !hostAllowed(req.headers.host, localAllowed);
         return json(res, 200, { ...config, frame: `${viaPublic ? publicFrameOrigin : proxy.origin}${targetSuffix}` });
@@ -152,8 +148,12 @@ export async function startHost(options: HostOptions): Promise<Host> {
     if (path === `${ROOT}/identity` && method === 'GET') return json(res, 200, { id });
     if (path === `${ROOT}/watch` && method === 'GET' && feed) return feed.join(res);
     if (path === `${ROOT}/answers` && method === 'GET') return json(res, 200, await readAnswersFile(answersPath, round));
+    if (await share.manage(req, res, path, visitor, allowed)) return;
     if (method === 'POST' && (path === `${ROOT}/answers` || path === `${ROOT}/probe`)) {
-      return isForeign(req.headers, allowed) ? json(res, 403, { error: 'Foreign origin.' }) : path.endsWith('/probe') ? probe.accept(req, res) : save(req, res);
+      if (isForeign(req.headers, allowed)) return json(res, 403, { error: 'Foreign origin.' });
+      if (visitor?.access === 'view') return json(res, 403, { error: 'This link is view only.' });
+      if (visitor?.expiry.kind === 'submit' && path.endsWith('/answers')) res.once('finish', () => void share.closeAfterSubmit(visitor));
+      return path.endsWith('/probe') ? probe.accept(req, res) : save(req, res);
     }
     json(res, 404, { error: `No such path under ${ROOT}/.` });
   };
@@ -165,17 +165,17 @@ export async function startHost(options: HostOptions): Promise<Host> {
     const path = pathnameOf(req.url);
     if (path === null) return reply(res, 400, 'text/plain', 'Invalid request path.');
     if (path === ROOT) return reply(res, 301, 'text/plain', '', { location: `${ROOT}/` });
-    if (singleOrigin && req.method === 'GET' && path === SCRIPT) {
-      return void pageScript().then((body) => reply(res, 200, 'text/javascript; charset=utf-8', body));
-    }
+    const admitted = share.admit(req, res, path);
+    if (admitted === 'sent') return;
+    const { visitor } = admitted;
+    if (singleOrigin && req.method === 'GET' && path === SCRIPT) return void pageScript().then((body) => reply(res, 200, 'text/javascript; charset=utf-8', body));
     if (path.startsWith(`${ROOT}/`)) {
       Object.entries(NO_FRAMING).forEach(([name, value]) => res.setHeader(name, value));
-      return void board(req, res, path).catch((error: Error) => json(res, 500, { error: error.message }));
+      return void board(req, res, path, visitor).catch((error: Error) => json(res, 500, { error: error.message }));
     }
     if (singleOrigin && target) {
-      if (isForeign(req.headers, allowed)) {
-        return reply(res, 403, 'text/plain', 'A page of another site may not use this proxy.');
-      }
+      if (isForeign(req.headers, allowed)) return reply(res, 403, 'text/plain', 'A page of another site may not use this proxy.');
+      stripShareCookie(req.headers);
       return proxyRequest(req, res, target, SCRIPT, options.targetHeaders, "'self'", options.injectCookies);
     }
     return path === '/'
@@ -190,7 +190,8 @@ export async function startHost(options: HostOptions): Promise<Host> {
       injectCookies: options.injectCookies,
       own: () => allowed,
       parents: () => [],
-      rejectPath: (path) => path === ROOT || path.startsWith(`${ROOT}/`)
+      rejectPath: (path) => path === ROOT || path.startsWith(`${ROOT}/`),
+      allow: share.allowSocket
     });
   } else if (target && inject) {
     proxy = await startProxyServer({

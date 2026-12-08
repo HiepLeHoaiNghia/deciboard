@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
 import { type CSSProperties, useMemo, useState } from 'react';
 
 import { problemsOf, progressOf } from '../core/answers';
@@ -112,6 +113,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
         changed={props.changed}
         onKeep={props.onKeep}
         submit={props.onSubmit ? { submitted: props.submitted ?? false, onSubmit: props.onSubmit } : undefined}
+        share={props.share}
         round={round}
         snapshot={snapshot}
         store={store}

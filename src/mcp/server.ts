@@ -16,9 +16,12 @@ import type { Registry } from '../registry/registry';
 import { waitForOutcome } from '../host/wait-answers';
 import { MCP_INSTRUCTIONS, PRESENT_TOOL_DESCRIPTION } from './instructions';
 
+import type { ShareStore } from '../share/share-store';
+import { registerShareTools } from './share-tools';
 const openInBrowser = (url: string): void => void openUrl(url);
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
 
-export function createDeciboardMcpServer(commandDir: string = process.cwd(), registry?: Registry, history?: History, rulesDir?: string): McpServer {
+export function createDeciboardMcpServer(commandDir: string = process.cwd(), registry?: Registry, history?: History, rulesDir?: string, shares?: ShareStore): McpServer {
   const server = new McpServer(
     { name: 'deciboard', version: '0.1.0' },
     { capabilities: { logging: {} }, instructions: MCP_INSTRUCTIONS }
@@ -98,7 +101,8 @@ export function createDeciboardMcpServer(commandDir: string = process.cwd(), reg
           port: 0,
           assets: defaultAssets(commandDir),
           registry,
-          history
+          history,
+          shares
         });
 
         // (the call blocks until then), also when no browser can be opened (remote machine, autoOpen: false).
@@ -190,6 +194,8 @@ export function createDeciboardMcpServer(commandDir: string = process.cwd(), reg
       }
     }
   );
+
+  registerShareTools(server, { registry, shares });
 
   return server;
 }

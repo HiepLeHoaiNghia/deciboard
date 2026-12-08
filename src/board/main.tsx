@@ -5,6 +5,8 @@ import type { Feedback } from '../core/feedback';
 import type { Answers, Round } from '../core/round-types';
 import type { Changed, TrailEntry } from '../core/trail';
 
+import { ShareControl, shareClient } from './share';
+
 import { answersOfFile, changedOfFile, feedbackOfFile, revisedOfFile, submittedOfFile, trailOfFile } from './answers-file';
 import { eventSourceChanges } from './frame-reload';
 import { messagesFor } from './i18n';
@@ -15,10 +17,11 @@ import { answersClient, createSaver } from './sync';
 import './board.css';
 import './host.css';
 
-type Config = { round: string; frame: string; answersFile: string; roundPath?: string; answersPath?: string; mode: 'inject' | 'frame'; watch: boolean };
+type Config = { round: string; frame: string; answersFile: string; roundPath?: string; answersPath?: string; mode: 'inject' | 'frame'; watch: boolean; share?: { available: boolean; reason: string } };
 type Start = { answers: Answers; feedback: Feedback[]; revised: string[]; history: TrailEntry[]; changed: Changed[]; submitted: boolean };
 
 function App({ config, round, initial }: { config: Config; round: Round; initial: Start }) {
+  const shareApi = useMemo(() => (config.share ? shareClient() : undefined), [config.share]);
   const [status, setStatus] = useState<SaveStatus>({ state: 'idle', text: '' });
   const [audit, setAudit] = useState({ history: initial.history, changed: initial.changed });
   // The person pressed Submit and the host kept it; any change of an answer takes it back (the host does the same).
@@ -52,6 +55,7 @@ function App({ config, round, initial }: { config: Config; round: Round; initial
   return (
     <ReviewBoard
       round={round}
+      share={shareApi ? <ShareControl api={shareApi} /> : undefined}
       target={config.frame}
       initialAnswers={initial.answers}
       initialFeedback={initial.feedback}

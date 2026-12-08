@@ -1,8 +1,10 @@
-import { createServer, type Server } from 'node:http';
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 
 import { hostAllowed, isForeign, pathnameOf, reply } from './http-util';
 import { proxyRequest, proxyUpgrade } from './proxy';
+import { withoutShareCookie } from './share-gate';
 
 export type ProxyServer = { origin: string; close: () => Promise<void> };
 
@@ -26,6 +28,8 @@ type UpgradeOptions = {
   own: () => readonly string[];
   parents: () => readonly string[];
   rejectPath?: (path: string) => boolean;
+  /** A last say on a socket (the share gate): `false` closes it. */
+  allow?: (req: IncomingMessage) => boolean;
 };
 
 /** Forwards WebSocket / HTTP upgrades on `server` to `target` after Host and Origin/Fetch-Metadata checks, returning a cleanup hook. */
@@ -37,9 +41,12 @@ export function attachProxyUpgrades(server: Server, options: UpgradeOptions): ()
       return void socket.destroy();
     }
     const path = pathnameOf(req.url);
-    if (path === null || options.rejectPath?.(path) || isForeign(req.headers, own, options.parents())) {
+    if (path === null || options.rejectPath?.(path) || isForeign(req.headers, own, options.parents()) || options.allow?.(req) === false) {
       return void socket.destroy();
     }
+    const cookie = withoutShareCookie(req.headers.cookie);
+    if (cookie === undefined) delete req.headers.cookie;
+    else req.headers.cookie = cookie;
     sockets.add(socket);
     socket.on('close', () => sockets.delete(socket));
     proxyUpgrade(req, socket, head, options.target, options.targetHeaders, options.injectCookies);

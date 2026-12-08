@@ -9,6 +9,7 @@
 @import './layout/layout.css';
 @import './round-actions/round-actions.css';
 @import './item-actions/item-actions.css';
+@import './share/share-control.css';
 
 .rb-root {
   --rb-accent-soft: color-mix(in srgb, var(--rb-accent) 16%, var(--rb-surface));
