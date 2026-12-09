@@ -72,7 +72,8 @@ async function prove(name) {
     // A reload keeps the answers (the browser's own storage), still with no network.
     await page.reload();
     await page.locator('.rb-item').first().waitFor({ timeout: 20000 });
-    const checked = await page.getByRole('radio', { checked: true }).count();
+    // The answered cards open folded, one line each that says what is chosen: three such lines are the three answers.
+    const checked = await page.locator('.rb-foldline[data-answered=true]').count();
     say(checked === 3, `after a reload the three answers are still there (${checked} chosen)`);
 
     const submit = page.getByRole('button', { name: /Confirm all|Submit decisions/ });

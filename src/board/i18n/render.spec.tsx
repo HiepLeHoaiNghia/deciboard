@@ -37,9 +37,11 @@ describe('the language of the board', () => {
     expect(screen.getByRole('toolbar', { name: t.roundActionsLabel })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.clearHighlights })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.loadAnswers })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: t.exportLabel }));
+    expect(screen.getByRole('dialog', { name: t.exportLabel })).toBeTruthy();
     expect(screen.getByRole('button', { name: t.copyFile('review.json') })).toBeTruthy();
     expect(document.querySelector('[data-section="questions"]')?.textContent).toContain(t.sectionCount(0, 9));
-    expect(document.querySelector('[data-section="export"]')?.textContent).toContain(t.exportLabel);
+    expect(document.querySelector('[data-section="export"]')).toBeNull();
   });
 
   it('M3: the Vietnamese stays in the Vietnamese: the help opens with its own explanation, and the rail counts in words', () => {

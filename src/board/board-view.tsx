@@ -1,4 +1,4 @@
-// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md and docs/export.md describe the board's menu and Share panel.
 import { type CSSProperties, useMemo, useState } from 'react';
 
 import { problemsOf, progressOf } from '../core/answers';
@@ -7,8 +7,10 @@ import type { ReviewStore } from '../core/store';
 
 import type { ReviewBoardProps } from './board-props';
 import { useFrameReload } from './frame-reload';
+import { ExportPanel } from './export-panel';
 import { useMessages } from './i18n';
 import { defaultStorage, moveWidth, PageToggle, Splitter, useBoardLayout, useStageToggle } from './layout';
+import { useFolds } from './item-card';
 import { ItemRail, OverviewRail, useItemRail } from './overview-rail';
 import { RoundActions } from './round-actions';
 import { sectionsOf } from './sections';
@@ -54,6 +56,8 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
     props.onFeedback
   );
   const rail = useItemRail(round, snapshot.answers, (groupId) => ui.setSection(groupId, true), requests.list);
+  // A card that asks to be looked at is not folded: a request to revise, or an item that changed since it was answered.
+  const folds = useFolds(round, snapshot.answers, [...requests.list.map((entry) => entry.item), ...(props.changed ?? []).map((mark) => mark.item)]);
   const stage = stageModelOf({
     round,
     answers: snapshot.answers,
@@ -92,6 +96,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
       <RoundActions
         round={round}
         store={store}
+        exportView={<ExportPanel round={round} answers={snapshot.answers} />}
         font={ui.font}
         onFont={ui.setFont}
         hasAnswers={progress.answered > 0}
@@ -104,6 +109,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
           current={rail.current}
           onSelect={(id) => {
             setFocus(id);
+            folds.unfold(id);
             rail.select(id);
           }}
         />
@@ -119,6 +125,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
       ) : null}
       <Sidebar
         current={rail.current}
+        folds={folds}
         requests={requests}
         trail={props.history}
         changed={props.changed}

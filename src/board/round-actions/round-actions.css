@@ -166,3 +166,28 @@
     max-width: calc(100vw - 32px);
   }
 }
+
+/* The export dialog: in the middle of the window, so it is whole wherever the menu is and at any width. It is a sibling of the menu, not inside it (the menu is moved with a transform, and a fixed box inside a transform is placed by it). */
+.rb-fab-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 40;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(80vh, 640px);
+  padding: 8px 14px 14px;
+  overflow: auto;
+  border: 1px solid var(--rb-border);
+  border-radius: 10px;
+  background: var(--rb-surface);
+  box-shadow: 0 8px 32px color-mix(in srgb, var(--rb-text) 32%, transparent);
+  transform: translate(-50%, -50%);
+}
+
+.rb-fab-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}

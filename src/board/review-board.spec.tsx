@@ -1,4 +1,4 @@
-// living-docs-exempt — spec only; docs/revision-requests.md is updated in the same change.
+// living-docs-exempt — spec only; docs/revision-requests.md and docs/export.md are updated in the same change.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -227,10 +227,13 @@ describe('answering', () => {
     expect(screen.getByText('1 of 17 answered')).toBeTruthy();
   });
 
-  it('starts from the answers it is given', () => {
+  it('starts from the answers it is given: that card is folded to one line that says what is chosen, and opening it shows the choice', () => {
     const initialAnswers: Answers = { 'O-1': { answer: 'wait', note: '', timestamp: '2026-10-18T00:00:00Z' } };
     show({ initialAnswers });
     expect(screen.getByText('1 of 17 answered')).toBeTruthy();
+    expect(within(item('O-1')).getByText(/Chosen: Wait for me/)).toBeTruthy();
+    expect(within(item('O-1')).queryByRole('radio')).toBeNull();
+    fireEvent.click(within(item('O-1')).getByRole('button', { name: 'Expand O-1' }));
     expect((within(item('O-1')).getByRole('radio', { name: /Wait for me/ }) as HTMLInputElement).checked).toBe(true);
   });
 
@@ -286,7 +289,11 @@ describe('conflicts and the export', () => {
     choose('C-2', /Reject/);
     choose('O-7', /Yes/);
   };
-  const exportBox = () => document.querySelector('[data-section="export"]') as HTMLElement;
+  // The export lives in a dialog the menu opens: it is opened the first time a test looks at it.
+  const exportBox = () => {
+    if (!screen.queryByRole('dialog', { name: 'Export' })) fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    return screen.getByRole('dialog', { name: 'Export' });
+  };
 
   it('says what is missing before anything is answered, and exports the unanswered list', () => {
     show();
@@ -346,8 +353,9 @@ describe('conflicts and the export', () => {
     show();
     openAll();
     choose('O-1', /Wait for me/);
+    const box = exportBox();
     await act(async () => {
-      fireEvent.click(within(exportBox()).getByRole('button', { name: 'Copy review.json' }));
+      fireEvent.click(within(box).getByRole('button', { name: 'Copy review.json' }));
     });
     expect(JSON.parse(writeText.mock.lastCall?.[0] as string).answers[0].item).toBe('O-1');
     expect(within(exportBox()).getByRole('status').textContent).toContain('Copied');
@@ -483,7 +491,7 @@ describe('the sidebar', () => {
     expect(names.some((name) => name?.includes('Open questions O-1 to O-9') && name.includes('0 of 9 answered'))).toBe(
       true
     );
-    expect(names.some((name) => name?.startsWith('Export'))).toBe(true);
+    expect(names.some((name) => name?.startsWith('Export'))).toBe(false);
     fireEvent.click(within(rail).getByRole('button', { name: 'Open the sidebar' }));
     expect(sidebar().hidden).toBe(false);
     expect(screen.queryByRole('navigation', { name: 'Sidebar, collapsed' })).toBeNull();

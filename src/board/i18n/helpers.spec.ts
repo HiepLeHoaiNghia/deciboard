@@ -15,16 +15,14 @@ const round = rounds[0] as Round;
 const first = round.items[0];
 
 describe('the words made outside the components', () => {
-  it('M4: the sections say how many are answered, and what the export waits for, in the language asked', () => {
+  it('M4: the sections say how many are answered, in the language asked, and the export is not one of them (it opens from the menu)', () => {
     const english = sectionsOf(round, {}, en);
     const viet = sectionsOf(round, {}, vietnamese);
     const group = round.groups[0];
     const total = round.items.filter((entry) => entry.group === group.id).length;
     expect(english[0].count).toBe(en.sectionCount(0, total));
     expect(viet[0].count).toBe(vietnamese.sectionCount(0, total));
-    expect(english.at(-1)?.label).toBe(en.exportLabel);
-    expect(viet.at(-1)?.label).toBe(vietnamese.exportLabel);
-    expect(viet.at(-1)?.count).toBe(vietnamese.exportUnanswered(round.items.length));
+    expect(english.map((section) => section.id)).toEqual(round.groups.map((entry) => entry.id));
     expect(sectionsOf(round, {})[0].count).toBe(english[0].count);
   });
 

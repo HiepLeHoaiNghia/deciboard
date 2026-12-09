@@ -8,13 +8,13 @@ import type { ReviewStore, Snapshot } from '../../core/store';
 import type { Changed, TrailEntry } from '../../core/trail';
 
 import { readyToSubmit } from '../answers-file';
-import { ExportPanel } from '../export-panel';
 import { ItemVerdict, VerdictBadge } from '../item-actions';
-import { ItemCard } from '../item-card';
+import { FoldBar, ItemCard } from '../item-card';
+import type { Folds } from '../item-card';
 import { useMessages } from '../i18n';
 import { type Preset, PRESETS } from '../layout';
 import type { PageReport } from '../report';
-import { conflictsOf, EXPORT, problemLine, type Section } from '../sections';
+import { conflictsOf, problemLine, type Section } from '../sections';
 import { Icon, ICONS } from '../shared';
 import type { Requests } from '../use-feedback';
 import { metaLine } from './meta-line';
@@ -54,6 +54,8 @@ type Props = {
   submit?: SubmitState;
   /** Controls drawn in the progress row, after the Submit button. */
   share?: ReactNode;
+  /** Which cards are folded to one line; without it the cards cannot be folded. */
+  folds?: Folds;
 };
 
 const WIDTHS = [
@@ -165,6 +167,7 @@ export function Sidebar(props: Props) {
             </p>
           ) : null}
         </div>
+        {props.folds ? <FoldBar folds={props.folds} total={round.items.length} /> : null}
         {round.groups.map((group) => (
           <details
             key={group.id}
@@ -198,6 +201,8 @@ export function Sidebar(props: Props) {
                     onClear={() => store.clearAnswer(item.id)}
                     onToggleHighlight={() => store.toggleHighlight(item.id)}
                     onNote={(text) => store.note(item.id, text)}
+                    folded={props.folds?.folded(item.id)}
+                    onToggleFold={props.folds ? () => props.folds?.toggle(item.id) : undefined}
                     locked={props.submit?.sent || props.requests?.list.some((entry) => entry.item === item.id)}
                     badge={
                       props.requests ? <VerdictBadge answer={answers[item.id]} feedback={props.requests.list.find((entry) => entry.item === item.id)} /> : undefined
@@ -224,15 +229,6 @@ export function Sidebar(props: Props) {
             </div>
           </details>
         ))}
-        <details
-          className='rb-section'
-          data-section={EXPORT}
-          open={openIds.includes(EXPORT)}
-          onToggle={(event) => props.onSection(EXPORT, event.currentTarget.open)}
-        >
-          {head(EXPORT)}
-          <ExportPanel round={round} answers={answers} />
-        </details>
       </div>
     </aside>
   );

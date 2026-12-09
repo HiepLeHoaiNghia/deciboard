@@ -71,7 +71,8 @@ try {
   await owner.waitForEvent('load', { timeout: 15000 });
   await owner.locator('.rb-item').first().waitFor({ timeout: 15000 });
   await owner.locator('details.rb-section').evaluateAll((sections) => sections.forEach((section) => (section.open = true)));
-  const chosen = await owner.getByRole('radio', { checked: true }).count();
+  // The answered cards open folded, one line each that says what is chosen.
+  const chosen = await owner.locator('.rb-foldline[data-answered=true]').count();
   check(chosen === 3, `the board reloaded by itself and shows the three answers (${chosen} chosen)`);
 } catch (error) {
   check(false, `the smoke test crashed: ${error instanceof Error ? error.message.split('\n')[0] : String(error)}`);

@@ -47,12 +47,15 @@ type Props = {
   badge?: ReactNode;
   /** The options cannot be changed (a change is requested for this item: its answer is kept, but it is not the person's decision now). */
   locked?: boolean;
+  /** Folded to one line; with `onToggleFold` the card has the button that folds and opens it. */
+  folded?: boolean;
+  onToggleFold?: () => void;
 };
 
 const PART_WORD = { question: 'partQuestion', options: 'partOptions', diagram: 'partDiagram' } as const;
 
 /** One item: the question, Show me with where it applies, the options (the recommended one tagged) and "no preference", the example, the notes. */
-export function ItemCard({ round, item, answer, highlighted, shown, current, conflictsWith, missed, notFound, onShow, onAnswer, onClear, onToggleHighlight, onNote, actions, trail = [], changed = [], onKeep, verdict, badge, locked = false }: Props) {
+export function ItemCard({ round, item, answer, highlighted, shown, current, conflictsWith, missed, notFound, onShow, onAnswer, onClear, onToggleHighlight, onNote, actions, trail = [], changed = [], onKeep, verdict, badge, locked = false, folded = false, onToggleFold }: Props) {
   const m = useMessages();
   const name = `rb-${round.id}-${item.id}`;
   const needsNote = item.options.some((option) => option.needsNote && option.value === answer?.answer);
@@ -63,23 +66,44 @@ export function ItemCard({ round, item, answer, highlighted, shown, current, con
   const [expanded, setExpanded] = useState(false);
   const summary = summaryOf(item);
   const hasOwnSummary = Boolean(item.summary?.trim());
-  return (
-    <div
-      className='rb-item'
-      data-item={item.id}
-      data-locked={locked ? 'true' : undefined}
-      data-shown={shown ? 'true' : undefined}
-      data-current={current ? 'true' : undefined}
-      tabIndex={-1}
-      data-conflict={conflictsWith.length > 0 ? 'true' : undefined}
-      role='group'
-      aria-labelledby={`${name}-q`}
-    >
-      <div className='rb-q'>
-        <b className='rb-id'>{item.id}</b>
-        <span id={`${name}-q`}>{item.question}</span>
-        {badge}
+  const fold = onToggleFold ? (
+    <button type='button' className='rb-fold' aria-expanded={!folded} aria-label={folded ? m.foldExpand(item.id) : m.foldCollapse(item.id)} onClick={onToggleFold}>
+      {folded ? '▸' : '▾'}
+    </button>
+  ) : null;
+  const head = (
+    <div className='rb-q'>
+      {fold}
+      <b className='rb-id'>{item.id}</b>
+      <span id={`${name}-q`}>{item.question}</span>
+      {badge}
+    </div>
+  );
+  const attrs = {
+    'data-item': item.id,
+    'data-locked': locked ? 'true' : undefined,
+    'data-shown': shown ? 'true' : undefined,
+    'data-current': current ? 'true' : undefined,
+    'data-conflict': conflictsWith.length > 0 ? 'true' : undefined,
+    tabIndex: -1,
+    role: 'group',
+    'aria-labelledby': `${name}-q`
+  };
+  if (folded && onToggleFold) {
+    // One line: what it asks, and what is chosen (or that nothing is yet), as the answer reads in the list.
+    const chosen = answer ? (answer.answer === NONE ? round.noPreference : (chosenOption?.label ?? answer.answer)) : undefined;
+    return (
+      <div className='rb-item' data-folded='true' {...attrs}>
+        {head}
+        <p className='rb-foldline' data-answered={answer ? 'true' : undefined}>
+          {conflictsWith.length > 0 ? m.conflictsWith(conflictsWith.join(', ')) : chosen ? m.foldAnswered(chosen) : m.foldNotAnswered}
+        </p>
       </div>
+    );
+  }
+  return (
+    <div className='rb-item' {...attrs}>
+      {head}
       {summary.text ? (
         <div className='rb-sumrow'>
           <p className='rb-summary' data-clamped={summary.more && !expanded ? 'true' : undefined}>{expanded && summary.more ? item.why?.trim() : summary.text}</p>

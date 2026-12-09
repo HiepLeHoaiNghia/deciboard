@@ -1,4 +1,5 @@
 // node e2e/revision-smoke.mjs   (needs `pnpm run build`)
+// living-docs-exempt — this repo has no docs/features; docs/board-help.md describes what this proves.
 import { spawn } from 'node:child_process';
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -119,6 +120,8 @@ try {
   const text = await card(revisedPage, A).textContent();
   check(text.includes('Revised') && !text.includes('↻ Change'), 'the card shows the Revised badge and no longer says Change');
   check((await card(revisedPage, A).locator('input[type=radio]:checked').count()) === 0, 'its old answer is cleared: the person decides again');
+  // The answered card opens folded: it is opened to see the radio that stayed chosen.
+  await card(revisedPage, B).getByRole('button', { name: /^Expand / }).click();
   check((await card(revisedPage, B).locator('input[type=radio]:checked').count()) === 1, 'the answer to an item that did not change is kept');
   await revisedPage.close();
 

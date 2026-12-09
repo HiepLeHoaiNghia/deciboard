@@ -1,4 +1,5 @@
 // node e2e/export-smoke.mjs   (needs `pnpm run build`)
+// living-docs-exempt — this repo has no docs/features; docs/export.md describes what this proves.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -79,7 +80,8 @@ try {
   await boardContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(boardUrl).origin });
   const board = await boardContext.newPage();
   await board.goto(boardUrl, { waitUntil: 'networkidle' });
-  await board.evaluate(() => document.querySelectorAll('details.rb-section').forEach((d) => (d.open = d.dataset.section === 'export')));
+  // The export is a dialog opened from the floating menu.
+  await board.getByRole('button', { name: 'Export' }).click();
   await board.getByRole('button', { name: 'Copy Markdown' }).click();
   const copied = await board.evaluate(() => navigator.clipboard.readText());
   check(copied.startsWith('# ') && copied.includes('Incomplete') && copied.includes(round.items[0].id), 'Copy Markdown puts the Markdown record on the clipboard');
