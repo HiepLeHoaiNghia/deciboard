@@ -4,6 +4,8 @@ import { createServer } from 'node:net';
 
 import { parsePublicOrigin } from '../host/public-origins';
 
+import { explainTunnelFailure } from './tunnel-failure';
+
 /** Which tunnel to start: the default (cloudflared, no account), or any command that prints the public address of what it forwards. */
 export type ShareTunnelSpec = {
   /** A shell command; `{port}` is the port of the board. It must keep running and print its public https address. */
@@ -109,6 +111,10 @@ export async function startShareTunnel(spec: ShareTunnelSpec, port: number, opti
     child.on('error', (error: NodeJS.ErrnoException) =>
       finish({ problem: error.code === 'ENOENT' ? (custom ? `Could not start "${label}".` : 'cloudflared is not installed. Install it (brew install cloudflared), or give your own tunnel: --share-cmd "<command with {port}>".') : `Could not start "${label}": ${error.message}` })
     );
-    child.on('exit', (code) => finish({ problem: `"${label}" ended (code ${code ?? '?'}) before it printed a public address. It printed:\n${seen.trim().slice(-400)}` }));
+    child.on('exit', (code) => {
+      const printed = seen.trim().slice(-400);
+      const advice = custom ? undefined : explainTunnelFailure(seen);
+      finish({ problem: advice ? `${advice}\n\n(cloudflared ended with code ${code ?? '?'} and printed:\n${printed})` : `"${label}" ended (code ${code ?? '?'}) before it printed a public address. It printed:\n${printed}` });
+    });
   });
 }

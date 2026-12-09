@@ -59,6 +59,8 @@ Honest limits: a temporary tunnel gives a **new address each run**, so a link la
 
 The default tunnel runs cloudflared over **http2 (TCP)**, not its default QUIC (UDP): many networks drop UDP, and then the address is printed but the tunnel never connects (the link answers 530). Tested in a clean Linux container, where QUIC did not connect in 2.5 minutes and http2 did in seconds. A fresh `trycloudflare.com` address can take up to a minute or two to resolve on the other side (DNS), so a link may not open the first moment; and Cloudflare rate-limits quick tunnels (HTTP 429 after many in a row: wait a few minutes, or use `--share-cmd`).
 
+When the default tunnel cannot start, deciboard says why in plain words instead of cloudflared's own line, for the two causes that have a remedy (what cloudflared printed follows underneath, so nothing is hidden): **HTTP 429** (Cloudflare is limiting quick tunnels from your network address: a shared address such as an office, a VPN or a CI runner reaches the limit sooner than a home connection, and it can last many minutes; wait, or use `--share-cmd`), and **a certificate that cannot be checked** (a machine with no root certificates, such as a minimal Linux image: install `ca-certificates`). A command you give with `--share-cmd` is never explained, only shown what it printed. The **Install check** workflow reports a 429 on its runner as a warning (the link was not tested) rather than as a failed install.
+
 ### Where `--share` gets cloudflared (the same on Linux, macOS and Windows)
 
 1. `cloudflared` on your PATH is used as it is.

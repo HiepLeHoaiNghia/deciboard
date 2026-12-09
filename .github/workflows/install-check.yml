@@ -87,6 +87,12 @@ jobs:
           for i in $(seq 1 90); do grep -q "Share:" out.log && break; sleep 2; done
           cat out.log
           LINK=$(grep -o 'https://[^ ]*/s/[A-Za-z0-9_-]*' out.log | head -1)
+          if [ -z "$LINK" ] && grep -q "Cloudflare is limiting quick tunnels" out.log; then
+            # The install, the question, the download and the start of cloudflared all worked; Cloudflare refused a tunnel to this runner's address (shared by many projects). Said as a warning, so it is not mistaken for a pass of the link.
+            echo "::warning title=Cloudflare limited this runner (HTTP 429)::deciboard installed, asked, downloaded cloudflared and started it, but Cloudflare refused a quick tunnel to this runner's address. The public link was NOT tested. Run it again later."
+            ls -la ~/.deciboard/bin
+            exit 0
+          fi
           test -n "$LINK" || { echo "no share link was printed"; exit 1; }
           BASE="${LINK%%/s/*}"
           node probe.mjs "$BASE" "$LINK" || {

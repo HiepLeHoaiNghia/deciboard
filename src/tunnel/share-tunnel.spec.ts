@@ -36,14 +36,35 @@ describe('the tunnel that gives the board a public address', () => {
     expect(seen).toEqual([['cloudflared', 'tunnel', '--protocol', 'http2', '--no-autoupdate', '--url', 'http://127.0.0.1:4747']]);
   });
 
-  it('T1b: when cloudflared cannot reach Cloudflare it names api.trycloudflare.com in its error: that is not the tunnel, and what it said comes back', async () => {
+  it('T1b: when cloudflared cannot reach Cloudflare it names api.trycloudflare.com in its error: that is not the tunnel; the person is told what is wrong, and what cloudflared said is kept under it', async () => {
     const child = fakeChild();
     const started = startShareTunnel({}, 4747, { spawn: asSpawn(child) });
     child.stderr.emit('data', Buffer.from('failed to request quick Tunnel: Post "https://api.trycloudflare.com/tunnel": tls: failed to verify certificate: x509: certificate signed by unknown authority\n'));
     child.emit('exit', 1);
     const result = await started;
     if (!('problem' in result)) throw new Error('the api address was taken for the tunnel');
+    expect(result.problem).toContain('no root certificates');
     expect(result.problem).toContain('x509');
+  });
+
+  it('T1c: a 429 from Cloudflare says so in plain words; a command the person wrote is never explained, only shown what it printed', async () => {
+    const limited = fakeChild();
+    const first = startShareTunnel({}, 4747, { spawn: asSpawn(limited) });
+    limited.stderr.emit('data', Buffer.from('quick tunnel provisioning failed with status 429: [10000] Tunnelstore request failed\n'));
+    limited.emit('exit', 1);
+    const result = await first;
+    if (!('problem' in result)) throw new Error('a failed tunnel was taken for a working one');
+    expect(result.problem).toMatch(/limiting quick tunnels from your network address/);
+    expect(result.problem).toContain('--share-cmd');
+    expect(result.problem).toContain('status 429');
+    const own = fakeChild();
+    const second = startShareTunnel({ command: 'mytunnel {port}' }, 4747, { spawn: asSpawn(own) });
+    own.stderr.emit('data', Buffer.from('error 429 from my relay\n'));
+    own.emit('exit', 1);
+    const other = await second;
+    if (!('problem' in other)) throw new Error('a failed tunnel was taken for a working one');
+    expect(other.problem).not.toMatch(/Cloudflare is limiting/);
+    expect(other.problem).toContain('error 429 from my relay');
   });
 
   it('T2: with a command it runs that command with {port} filled in through the shell of the machine, takes the first https address it prints, and any vendor will do', async () => {
