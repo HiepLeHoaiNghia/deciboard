@@ -183,28 +183,6 @@
   outline-offset: 2px;
 }
 
-/* The changes of an answer: the latest in one line, the earlier ones folded under it. */
-.rb-trail {
-  margin: 4px 0;
-  color: var(--rb-muted);
-  font-size: 0.85em;
-}
-
-.rb-trail-latest {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.rb-trail-more > summary {
-  display: inline-block;
-  cursor: pointer;
-}
-
-.rb-trail-more ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
-}
-
 .rb-changed {
   margin: 6px 0;
   padding: 4px 8px;

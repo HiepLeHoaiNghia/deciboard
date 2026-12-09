@@ -60,6 +60,7 @@ export const vi: Messages = {
   notePlaceholder: 'Điều agent nên biết',
   trailLabel: 'Các lần đổi đáp án này',
   trailEarlier: (count) => `${count} lần đổi trước đó`,
+  trailNone: 'chưa có đáp án',
   changedFrom: (from, to, at) => `Đã đổi từ "${from}" sang "${to}" lúc ${at}`,
   changedToNone: (from, at) => `Đã đổi từ "${from}" thành chưa có đáp án lúc ${at}`,
   changedSince: (parts) => `Đã thay đổi từ khi bạn trả lời: ${parts}`,

@@ -28,5 +28,6 @@ export const ICONS = {
   /** Three dots in a row: the handle that the menu is dragged by. */
   grip: <path d='M4 8h.01M8 8h.01M12 8h.01' />,
   chevronUp: <path d='M4.5 9.5L8 6l3.5 3.5' />,
-  chevronDown: <path d='M4.5 6.5L8 10l3.5-3.5' />
+  chevronDown: <path d='M4.5 6.5L8 10l3.5-3.5' />,
+  arrowRight: <path d='M3 8h9.5M9 4.5L12.5 8 9 11.5' />
 } as const;

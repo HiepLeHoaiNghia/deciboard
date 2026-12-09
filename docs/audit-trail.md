@@ -22,7 +22,7 @@ Every time an answer changes, the host appends `{ "item", "from", "to", "at" }` 
 
 - `from` and `to` are option values; `to` is `null` when the answer was taken away (cleared, or the option is no longer in the round).
 - `at` is the time of the host that saved it. A board cannot write the trail: the host works it out from the answers it had and the answers it was sent. The same answers saved again add nothing; a first answer and a changed note are not changes.
-- The card shows the **latest** entry of its item as one line, `Changed from "A" to "B" at 2026-11-10 09:05 UTC` (or `... to no answer ...`); an option longer than 48 characters is cut in that line (the whole text is its tooltip). The earlier entries are folded under `N earlier changes`, closed, newest first, with the whole options. An item that was answered and taken back many times no longer fills the card; the file keeps every entry in `history[]`.
+- The card shows the **latest** entry of its item as one row: the option it was (grey, struck through), an arrow, the option it is now (accent) or a dashed `no answer` chip when the answer was taken away, and the time (`11-10 09:05`) on the right. A long option is cut by the row; its tooltip has the whole text, and a screen reader reads the whole sentence (`Changed from "A" to "B" at 2026-11-10 09:05 UTC`). The earlier entries are the same rows, folded under `N earlier changes` (closed, newest first). An item that was answered and taken back many times no longer fills the card; the file keeps every entry in `history[]`.
 
 ## A round presented again
 

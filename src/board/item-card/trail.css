@@ -1,0 +1,104 @@
+/* The changes of an answer: a row per change (what it was, an arrow, what it is, when); the latest in sight, the earlier ones folded. */
+.rb-trail {
+  margin: 8px 0;
+  font-size: 0.88em;
+}
+
+.rb-chg {
+  display: flex;
+  gap: 4px 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border: 1px solid var(--rb-line);
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface);
+}
+
+.rb-chg-flow {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+
+.rb-chg-flow .rb-ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--rb-muted);
+}
+
+.rb-chip {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What it was: quiet and struck through. What it is: the accent. No answer: dashed, so it is not mistaken for an option. */
+.rb-chip-from {
+  background: var(--rb-surface-2);
+  color: var(--rb-muted);
+  text-decoration: line-through;
+}
+
+.rb-chip-to {
+  flex: 0 1 auto;
+  background: var(--rb-accent-soft);
+  color: var(--rb-text);
+  font-weight: 600;
+}
+
+.rb-chip-none {
+  flex: none;
+  border: 1px dashed var(--rb-border);
+  color: var(--rb-muted);
+  font-style: italic;
+}
+
+.rb-chg-at {
+  flex: none;
+  color: var(--rb-muted);
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rb-trail-more {
+  margin-top: 4px;
+}
+
+.rb-trail-more > summary {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--rb-muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.rb-trail-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.rb-trail-more > summary .rb-ico {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.12s;
+}
+
+.rb-trail-more[open] > summary .rb-ico {
+  transform: rotate(180deg);
+}
+
+.rb-trail-more ul {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
