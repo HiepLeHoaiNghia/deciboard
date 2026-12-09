@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { chromium } from '@playwright/test';
 
-import { check, results, startDeciboard, startTestTarget } from './e2e-kit.mjs';
+import { check, results, startDeciboard, startTestTarget, until } from './e2e-kit.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const cli = join(root, 'dist/cli.mjs');
@@ -84,6 +84,8 @@ try {
   check(((await card(page2, second.id).locator('.rb-changed').textContent()) ?? '').includes('Changed since you answered: question'), 'the mark says what changed');
   await card(page2, second.id).getByRole('button', { name: 'Keep my answer' }).click();
   await page2.waitForFunction(() => document.querySelectorAll('.rb-changed').length === 0);
+  // The screen drops the mark at once; the save that tells the file may still be on its way (a slow machine showed this), so the file is waited for.
+  await until(() => onDisk().changed === undefined, 'the answers file to lose the changed mark');
   const kept = onDisk();
   check(kept.status === 'in-progress' && kept.lifecycle === 'reopened' && kept.changed === undefined, `Keep my answer: the mark goes and the round waits for Submit (${kept.status}, ${kept.lifecycle})`);
   await page2.getByRole('button', { name: /Confirm all|Submit decisions/ }).click(); // living-docs-exempt — e2e script
