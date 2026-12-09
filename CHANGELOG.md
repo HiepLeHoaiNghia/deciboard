@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.4.0...v0.4.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **board:** the sidebar no longer scrolls sideways when a card has long options and a trail of changes ([2527dae](https://github.com/HiepLeHoaiNghia/deciboard/commit/2527daec67c8ea1b8f82ff991ee58f2b93c587e2))
+* **tunnel:** say in plain words when Cloudflare limits quick tunnels (429) or the machine has no root certificates ([96557e8](https://github.com/HiepLeHoaiNghia/deciboard/commit/96557e8802255a877c22668466f31c8bf786b890))
+
 ## [0.4.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.3.4...v0.4.0) (2026-12-09)
 
 
