@@ -56,17 +56,36 @@ jobs:
           await import(pathToFileURL(join(process.env.NPM_ROOT, 'deciboard', 'dist', 'cli.mjs')).href);
           EOF
           cat > probe.mjs <<'EOF'
+          // The person who receives the link has their own resolver, not this runner's: the name is looked up through public DNS (1.1.1.1, 8.8.8.8).
+          // (A macOS runner kept answering "no such name" from its own cache for minutes, while cloudflared was connected and nslookup found the address.)
+          import { request } from 'node:https';
+          import { Resolver } from 'node:dns';
+          const resolver = new Resolver();
+          resolver.setServers(['1.1.1.1', '8.8.8.8']);
+          const lookup = (host, options, done) =>
+            resolver.resolve4(host, (error, addresses) => (error ? done(error) : options.all ? done(null, addresses.map((address) => ({ address, family: 4 }))) : done(null, addresses[0], 4)));
+          const get = (url, headers = {}) =>
+            new Promise((resolve, reject) => {
+              const req = request(url, { method: 'GET', headers, lookup, timeout: 15_000 }, (res) => {
+                let body = '';
+                res.on('data', (chunk) => (body += chunk));
+                res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+              });
+              req.on('timeout', () => req.destroy(new Error('timeout')));
+              req.on('error', reject);
+              req.end();
+            });
           const [base, link] = process.argv.slice(2);
           const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
           async function until(url, accept) {
-            const end = Date.now() + 180_000;
+            const end = Date.now() + 240_000;
             while (Date.now() < end) {
               try {
-                const reply = await fetch(url, { redirect: 'manual' });
+                const reply = await get(url);
                 if (accept(reply)) return reply;
                 console.log('  ', url.slice(0, 60), '->', reply.status);
               } catch (error) {
-                console.log('  ', 'not yet:', error.cause?.code ?? error.message);
+                console.log('  ', 'not yet:', error.code ?? error.message);
               }
               await sleep(5000);
             }
@@ -75,12 +94,11 @@ jobs:
           const closed = await until(base + '/__rb/', (reply) => reply.status === 401 || reply.status === 403);
           console.log('public address, no link  :', closed.status, '(closed)');
           const opened = await until(link, (reply) => reply.status === 302);
-          console.log('with the share link      :', opened.status, 'cookie:', Boolean(opened.headers.get('set-cookie')), 'to:', opened.headers.get('location'));
-          const cookie = opened.headers.get('set-cookie').split(';')[0];
-          const board = await fetch(base + '/__rb/', { headers: { cookie } });
-          const html = await board.text();
-          console.log('board through the cookie :', board.status, html.includes('Review board') ? 'the board page' : 'NOT the board page');
-          if (board.status !== 200 || !html.includes('Review board')) process.exit(1);
+          console.log('with the share link      :', opened.status, 'cookie:', Boolean(opened.headers['set-cookie']), 'to:', opened.headers.location);
+          const cookie = opened.headers['set-cookie'][0].split(';')[0];
+          const board = await get(base + '/__rb/', { cookie });
+          console.log('board through the cookie :', board.status, board.body.includes('Review board') ? 'the board page' : 'NOT the board page');
+          if (board.status !== 200 || !board.body.includes('Review board')) process.exit(1);
           EOF
           export NPM_ROOT="$(npm root -g)"
           (echo y; sleep 400) | node start.mjs > out.log 2>&1 &
