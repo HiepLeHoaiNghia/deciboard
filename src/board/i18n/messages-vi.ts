@@ -162,6 +162,8 @@ export const vi: Messages = {
   shareNone: 'Chưa có link. Ai có link đều mở được board này từ bên ngoài.',
   shareCreate: 'Tạo link',
   shareCreateAnother: 'Tạo thêm link',
+  shareClose: 'Đóng',
+  shareCancel: 'Hủy',
   shareAccess: 'Quyền',
   shareAccessAnswer: 'Được trả lời và gửi',
   shareAccessView: 'Chỉ xem',

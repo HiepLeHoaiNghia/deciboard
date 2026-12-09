@@ -148,4 +148,40 @@ describe('the Share control', () => {
     await press('Create link');
     expect(await screen.findByText('Could not do that: the host answered 409')).toBeTruthy();
   });
+
+  it('S7: the panel floats and closes like a menu: the Close button, Esc and a press outside; opening it again shows it as it was left', async () => {
+    const { api } = host();
+    render(
+      <div>
+        <ShareControl api={api} writeText={vi.fn()} storage={memory()} everyMs={60_000} />
+        <p>elsewhere</p>
+      </div>
+    );
+    for (const close of [() => fireEvent.click(screen.getByRole('button', { name: 'Close' })), () => fireEvent.keyDown(document, { key: 'Escape' }), () => fireEvent.pointerDown(screen.getByText('elsewhere'))]) {
+      await press(/Share/);
+      expect(await screen.findByRole('dialog', { name: 'Share this round' })).toBeTruthy();
+      close();
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
+    await press(/Share/);
+    fireEvent.pointerDown(screen.getByRole('dialog'));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('S8: a link shows what it allows as one line and the two choices open from it; a second link is made from "Create another link", then the form folds away', async () => {
+    const { api, state } = host({ shares: [{ id: LINK.id, access: 'view', expiry: { kind: 'days', days: 7 }, createdAt: 1, opened: 0, lastOpenedAt: null, state: 'active' }] });
+    const storage = memory();
+    storage.setItem('rb-share-links', JSON.stringify({ [LINK.id]: LINK.url }));
+    render(<ShareControl api={api} storage={storage} everyMs={60_000} />);
+    await press(/Share/);
+    expect(await screen.findByText('View only · expires In 7 days')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Create link' })).toBeNull();
+    await press('Create another link');
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    await press('Create link');
+    expect(api.create).toHaveBeenCalledOnce();
+    expect(state.shares).toHaveLength(1);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Create link' })).toBeNull());
+    expect(screen.getByRole('button', { name: 'Create another link' })).toBeTruthy();
+  });
 });

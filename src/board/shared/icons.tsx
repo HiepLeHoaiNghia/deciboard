@@ -23,5 +23,6 @@ export const ICONS = {
   outlineOff: <path d='M3 3h10v10H3zM2 14L14 2' strokeDasharray='2 1.6' />,
   upload: <path d='M8 11V3M4.5 6.5L8 3l3.5 3.5M3 13.5h10' />,
   trash: <path d='M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8M7 7v3.5M9 7v3.5' />,
-  textSize: <path d='M1.8 12L5 4l3.2 8M2.9 9.2h4.2M9.6 12l2.2-5 2.2 5M10.4 10.6h2.8' />
+  textSize: <path d='M1.8 12L5 4l3.2 8M2.9 9.2h4.2M9.6 12l2.2-5 2.2 5M10.4 10.6h2.8' />,
+  close: <path d='M4 4l8 8M12 4l-8 8' />
 } as const;

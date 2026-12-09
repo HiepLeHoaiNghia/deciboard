@@ -1,7 +1,8 @@
 // plan: projects/deciboard/plans/share-link (P4). living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useMessages } from '../i18n';
+import { Icon, ICONS } from '../shared';
 
 import type { ShareAccess, ShareApi, ShareExpiry, ShareLink, ShareList } from './share-client';
 
@@ -46,6 +47,8 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
   });
   const [made, setMade] = useState<{ access: ShareAccess; expires: Expires }>({ access: 'answer', expires: 'never' });
   const [said, setSaid] = useState('');
+  const [adding, setAdding] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
 
   const remember = (id: string, url: string) =>
     setUrls((now) => {
@@ -80,6 +83,30 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
     if (waiting > 0) setOpen(true);
   }, [waiting]);
 
+  // The panel floats over the cards under it: Esc and a press outside close it, as a menu does.
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) {
+        setOpen(false);
+        setAdding(false);
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        setAdding(false);
+        root.current?.querySelector('button')?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+
   const accessText = (access: ShareAccess) => (access === 'view' ? m.shareAccessView : m.shareAccessAnswer);
   const expiresText = (expiry: ShareExpiry) => ({ never: m.shareNever, days7: m.shareIn7Days, submit: m.shareAfterSubmit })[valueOf(expiry)];
   const copy = async (url: string) => {
@@ -110,6 +137,7 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
     </div>
   );
 
+  /** One link: the address and its Copy first, what it allows as a line (the two choices open from it), then what happened to it and the two things to do with it. */
   const row = (link: ShareLink) => {
     const url = urls[link.id];
     return (
@@ -124,38 +152,59 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
         ) : (
           <p className='rb-muted'>{m.shareLinkUnknown}</p>
         )}
-        {pickers(link.access, valueOf(link.expiry), (access) => void act(() => api.update(link.id, { access })), (value) => void act(() => api.update(link.id, { expiry: expiryOf(value) })), link.id)}
-        <p className='rb-muted'>{m.shareActivity(link.opened, link.lastOpenedAt ? new Date(link.lastOpenedAt).toLocaleString() : '')}</p>
-        <div className='rb-row'>
-          <button
-            type='button'
-            className='rb-btn'
-            onClick={() =>
-              void act(async () => {
-                const next = await api.regenerate(link.id);
-                remember(next.id, next.url);
-              })
-            }
-          >
-            {m.shareRegenerate}
-          </button>
-          <button type='button' className='rb-btn rb-share-stop' onClick={() => void act(() => api.revoke(link.id))}>
-            {m.shareStop}
-          </button>
+        <details className='rb-share-opts'>
+          <summary>{m.shareRequestDetail(accessText(link.access), expiresText(link.expiry), '')}</summary>
+          {pickers(link.access, valueOf(link.expiry), (access) => void act(() => api.update(link.id, { access })), (value) => void act(() => api.update(link.id, { expiry: expiryOf(value) })), link.id)}
+        </details>
+        <div className='rb-share-foot'>
+          <span className='rb-muted'>{m.shareActivity(link.opened, link.lastOpenedAt ? new Date(link.lastOpenedAt).toLocaleString() : '')}</span>
+          <span className='rb-share-acts'>
+            <button
+              type='button'
+              className='rb-btn rb-share-act'
+              onClick={() =>
+                void act(async () => {
+                  const next = await api.regenerate(link.id);
+                  remember(next.id, next.url);
+                })
+              }
+            >
+              {m.shareRegenerate}
+            </button>
+            <button type='button' className='rb-btn rb-share-act rb-share-stop' onClick={() => void act(() => api.revoke(link.id))}>
+              {m.shareStop}
+            </button>
+          </span>
         </div>
       </li>
     );
   };
 
+  const none = list?.available && list.shares.length === 0;
+  const closePanel = () => {
+    setOpen(false);
+    setAdding(false);
+  };
+
   return (
-    <>
-      <button type='button' className='rb-btn rb-share-btn' aria-expanded={open} onClick={() => setOpen(!open)}>
+    <div className='rb-share' ref={root}>
+      <button type='button' className='rb-btn rb-share-btn' aria-expanded={open} aria-haspopup='dialog' onClick={() => (open ? closePanel() : setOpen(true))}>
         {m.shareButton}
         {waiting > 0 ? <span className='rb-share-count'>{m.shareWaiting(waiting)}</span> : null}
       </button>
       {open ? (
-        <section className='rb-share-panel' aria-label={m.shareTitle}>
-          <b>{m.shareTitle}</b>
+        <section className='rb-share-panel' role='dialog' aria-label={m.shareTitle}>
+          <header className='rb-share-head'>
+            <b>{m.shareTitle}</b>
+            <button type='button' className='rb-ib' aria-label={m.shareClose} onClick={closePanel}>
+              <Icon path={ICONS.close} />
+            </button>
+          </header>
+          {said ? (
+            <p className='rb-share-said' role='status'>
+              {said}
+            </p>
+          ) : null}
           {list && !list.available ? <Why list={list} /> : null}
           {(list?.requests ?? []).map((ask) => (
             <div key={ask.id} className='rb-share-ask' role='group' aria-label={m.shareRequestTitle}>
@@ -182,29 +231,42 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
           ))}
           {list?.available ? (
             <>
-              {list.shares.length === 0 ? <p className='rb-muted'>{m.shareNone}</p> : <ul className='rb-share-list'>{list.shares.map(row)}</ul>}
-              <div className='rb-share-new'>
-                {pickers(made.access, made.expires, (access) => setMade({ ...made, access }), (expires) => setMade({ ...made, expires }), '')}
-                <button
-                  type='button'
-                  className='rb-btn'
-                  onClick={() =>
-                    void act(async () => {
-                      const link = await api.create({ access: made.access, expiry: expiryOf(made.expires) });
-                      remember(link.id, link.url);
-                    })
-                  }
-                >
-                  {list.shares.length === 0 ? m.shareCreate : m.shareCreateAnother}
+              {none ? <p className='rb-muted'>{m.shareNone}</p> : <ul className='rb-share-list'>{list.shares.map(row)}</ul>}
+              {none || adding ? (
+                <div className='rb-share-new'>
+                  {pickers(made.access, made.expires, (access) => setMade({ ...made, access }), (expires) => setMade({ ...made, expires }), '')}
+                  <div className='rb-row'>
+                    <button
+                      type='button'
+                      className='rb-btn rb-btn--solid'
+                      onClick={() =>
+                        void act(async () => {
+                          const link = await api.create({ access: made.access, expiry: expiryOf(made.expires) });
+                          remember(link.id, link.url);
+                          setAdding(false);
+                        })
+                      }
+                    >
+                      {m.shareCreate}
+                    </button>
+                    {adding ? (
+                      <button type='button' className='rb-btn' onClick={() => setAdding(false)}>
+                        {m.shareCancel}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <button type='button' className='rb-btn rb-share-add' onClick={() => setAdding(true)}>
+                  {m.shareCreateAnother}
                 </button>
-              </div>
-              <p className='rb-muted'>{m.shareOnlyWhileRunning}</p>
+              )}
+              <p className='rb-muted rb-share-note'>{m.shareOnlyWhileRunning}</p>
             </>
           ) : null}
-          {said ? <p role='status'>{said}</p> : null}
         </section>
       ) : null}
-    </>
+    </div>
   );
 }
 

@@ -176,6 +176,8 @@ export const en = {
   shareClipboardRefused: 'The clipboard was refused: copy the link by hand.',
   shareRegenerate: 'Regenerate link',
   shareStop: 'Stop sharing',
+  shareClose: 'Close',
+  shareCancel: 'Cancel',
   shareLinkLabel: 'Share link',
   shareLinkUnknown: 'The link was shown once, when it was made. Regenerate to get a new one.',
   shareActivity: (opened: number, last: string) => (opened === 0 ? 'Not opened yet' : `Opened ${opened} ${opened === 1 ? 'time' : 'times'} · last ${last}`),

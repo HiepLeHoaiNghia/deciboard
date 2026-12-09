@@ -1,4 +1,11 @@
 /* living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in P7. */
+
+/* The Share button and its panel. The panel floats under the button, over the cards, so opening it moves nothing. Spacing is 4, 8 and 12 px. */
+.rb-share {
+  position: relative;
+  display: inline-block;
+}
+
 .rb-share-count {
   margin-left: 6px;
   padding: 0 6px;
@@ -10,61 +17,106 @@
 }
 
 .rb-share-panel {
-  flex: 1 1 100%;
-  padding: 10px 12px;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(70vh, 560px);
+  overflow: auto;
+  padding: 8px 12px 12px;
   border: 1px solid var(--rb-border);
-  border-radius: var(--rb-radius);
+  border-radius: 10px;
   background: var(--rb-surface);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--rb-text) 24%, transparent);
 }
 
 .rb-share-panel p {
-  margin: 6px 0;
+  margin: 8px 0;
+}
+
+.rb-share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+}
+
+.rb-share-said {
+  padding: 4px 8px;
+  border-radius: var(--rb-radius);
+  background: var(--rb-accent-soft);
+  font-size: 0.92em;
 }
 
 .rb-share-list {
-  margin: 6px 0;
+  margin: 4px 0 8px;
   padding: 0;
   list-style: none;
 }
 
 .rb-share-row {
-  margin: 8px 0;
-  padding: 8px 0;
+  padding: 12px 0 8px;
   border-top: 1px solid var(--rb-line);
+}
+
+.rb-share-row:first-child {
+  border-top: 0;
+  padding-top: 4px;
 }
 
 .rb-share-url {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
 .rb-share-url input {
   flex: 1;
   min-width: 0;
-  padding: 6px 8px;
+  padding: 4px 8px;
   border: 1px solid var(--rb-border);
   border-radius: var(--rb-radius);
-  background: var(--rb-surface);
+  background: var(--rb-bg);
   color: var(--rb-text);
   font-family: var(--rb-mono);
   font-size: 0.85em;
+  text-overflow: ellipsis;
 }
 
+/* What the link allows, as one line; pressing it opens the two choices. */
+.rb-share-opts {
+  margin: 8px 0 4px;
+}
+
+.rb-share-opts > summary {
+  cursor: pointer;
+  color: var(--rb-muted);
+  font-size: 0.92em;
+}
+
+/* The two choices: a name and its select on each line, the selects aligned. */
 .rb-share-pick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
   margin: 8px 0;
 }
 
 .rb-share-pick label {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
+  display: contents;
+  color: var(--rb-muted);
+  font-size: 0.92em;
+}
+
+.rb-share-pick label > span {
+  color: var(--rb-muted);
 }
 
 .rb-share-pick select {
-  padding: 3px 6px;
+  min-width: 0;
+  padding: 4px;
   border: 1px solid var(--rb-border);
   border-radius: var(--rb-radius);
   background: var(--rb-surface);
@@ -72,19 +124,51 @@
   font: inherit;
 }
 
+.rb-share-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.92em;
+}
+
+.rb-share-acts {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.rb-share-act {
+  padding: 2px 8px;
+  font-size: 0.92em;
+}
+
 .rb-share-stop {
   border-color: var(--rb-danger);
   color: var(--rb-danger);
 }
 
+.rb-share-new {
+  padding-top: 8px;
+  border-top: 1px solid var(--rb-line);
+}
+
+.rb-share-add {
+  width: 100%;
+}
+
+.rb-share-note {
+  font-size: 0.88em;
+}
+
 .rb-share-ask {
   margin: 8px 0;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-left: 4px solid var(--rb-warn);
   background: var(--rb-bg);
 }
 
 .rb-share-why ul {
-  margin: 6px 0;
-  padding-left: 18px;
+  margin: 8px 0;
+  padding-left: 16px;
 }
