@@ -101,10 +101,11 @@ jobs:
           if (board.status !== 200 || !board.body.includes('Review board')) process.exit(1);
           EOF
           export NPM_ROOT="$(npm root -g)"
-          (echo y; sleep 400) | node start.mjs > out.log 2>&1 &
+          # y: download cloudflared. Forty seconds later, y again: if Cloudflare refuses (429) the board offers tunnl.gg, and this accepts it, so the fallback is tried on a real machine too. When Cloudflare works there is no second question and the extra line is not read.
+          (echo y; sleep 40; echo y; sleep 360) | node start.mjs > out.log 2>&1 &
           for i in $(seq 1 90); do grep -q "Share:" out.log && break; sleep 2; done
           cat out.log
-          LINK=$(grep -o 'https://[^ ]*/s/[A-Za-z0-9_-]*' out.log | head -1)
+          LINK=$(grep -o 'https://[^ ]*/s/[A-Za-z0-9_-]*' out.log | head -1 || true)
           if [ -z "$LINK" ] && grep -q "Cloudflare is limiting quick tunnels" out.log; then
             # The install, the question, the download and the start of cloudflared all worked; Cloudflare refused a tunnel to this runner's address (shared by many projects). Said as a warning, so it is not mistaken for a pass of the link.
             echo "::warning title=Cloudflare limited this runner (HTTP 429)::deciboard installed, asked, downloaded cloudflared and started it, but Cloudflare refused a quick tunnel to this runner's address. The public link was NOT tested. Run it again later."
