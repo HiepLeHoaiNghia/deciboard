@@ -77,6 +77,7 @@ deciboard open round.json --target http://127.0.0.1:3000 --share
 3. **新地址可能需要一两分钟才能打开**（全新 `trycloudflare.com` 域名的 DNS 生效需要时间）：链接暂时打不开就稍等再试。
 4. 隧道通过 http2（TCP）运行，因此在屏蔽 UDP 的网络中也能连通。
 5. Cloudflare 会限制连续创建快速隧道的次数（HTTP 429）：请等几分钟，或改用 `--share-cmd "<你的隧道命令，含 {port}>"`。
+6. **完全不需要隧道：** `deciboard share round.json --answerable` 会生成**一个 HTML 文件**，内含整个看板和这一轮决策。通过邮件或聊天发送；对方直接用浏览器从磁盘打开（无需联网、账号或安装），选择、点击提交，然后把一个小的回复文件发回给你。你运行 `deciboard receive reply.json round.json`，再运行 `deciboard ask round.json --reuse` 即可拿到决策。文件无法显示正在运行的页面（`--target`）：这种情况请用 `--share`。
 
 完整说明见[英文 README](../../README.md) 与 [docs/sharing.md](../sharing.md)。
 

@@ -8,6 +8,7 @@ import { RoundRefused } from '../host/round-file';
 
 import { runGh } from './gh';
 import { type Io, refused, type Result } from './io';
+import { runShareAnswerable } from './run-share-answerable';
 import { sourceOf } from './run-export';
 import type { ShareParsed } from './share-args';
 
@@ -15,6 +16,7 @@ const FILE = 'decision-record.html';
 const WARNING = 'Anyone who has the link can read it, and the notes in the file may be sensitive: read the file before you publish it.';
 
 export async function runShare(args: Extract<ShareParsed, { kind: 'share' }>, io: Io): Promise<Result> {
+  if (args.answerable) return runShareAnswerable(args, io);
   try {
     const source = await sourceOf(args, io);
     if (typeof source === 'string') {

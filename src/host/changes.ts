@@ -1,11 +1,9 @@
 import { type AnswersFile, answersFileOf, answersOfFile } from '../board/answers-file';
+import { withLife } from '../board/save-file';
 import type { Answers, Round } from '../core/round-types';
-import { type Changed, lifecycleOf, PARTS, type TrailEntry } from '../core/trail';
+import { type Changed, PARTS, type TrailEntry } from '../core/trail';
 
 import { partHashesOf } from './item-hash';
-
-/** The same file with its life worked out from the status it now has and the life it had. */
-export const withLife = (file: AnswersFile, before: AnswersFile['lifecycle'] | undefined): AnswersFile => ({ ...file, lifecycle: lifecycleOf(before, file.status) });
 
 /**
  * What presenting a round again does to an answers file. An answered item whose question, options or diagram is not what it was when the

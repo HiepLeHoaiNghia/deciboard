@@ -5,7 +5,7 @@ import { parseArgs } from './args';
 
 describe('deciboard share: the command line', () => {
   it('A1: a source alone writes a file; nothing is published unless --gist is there', () => {
-    expect(parseArgs(['share', 'api.round.json'])).toEqual({ kind: 'share', source: 'api.round.json', section: undefined, output: undefined, revision: undefined, gist: false, yes: false });
+    expect(parseArgs(['share', 'api.round.json'])).toEqual({ kind: 'share', source: 'api.round.json', section: undefined, output: undefined, revision: undefined, gist: false, yes: false, answerable: false });
   });
 
   it('A1: --section, -o, --output, --revision, --gist and --yes', () => {
@@ -16,7 +16,8 @@ describe('deciboard share: the command line', () => {
       output: 'out.html',
       revision: 2,
       gist: true,
-      yes: true
+      yes: true,
+      answerable: false
     });
     expect(parseArgs(['share', 'r.json', '--output=out.html', '--gist'])).toMatchObject({ output: 'out.html', gist: true, yes: false });
   });

@@ -64,6 +64,13 @@ export const USAGE = `Usage:
       Write a read-only HTML snapshot of the decisions (decision-record.html) to send as a file; it has no script and no way back to the board.
       --gist        also publish it as a SECRET gist through gh, after asking and naming the account; anyone with the link can read it
       --yes         answer that question for a script (only with --gist)
+  deciboard share <round.json> --answerable [-o FILE]
+      Write ONE HTML file that is the whole board with the round inside (<round>.answerable.html): the other person opens it from their disk, with no
+      internet, no account and nothing to install, answers, presses Submit and sends back the file it offers (<round id>.reply.json). Nothing runs on your
+      machine and nothing is shared through a third party. Items that change or point at a live page cannot be shown in a file (it says which).
+  deciboard receive <reply.json> <round.json>
+      Take the file the other person sent back and write the round's answers file by the same rules as a board of this machine (a round that is not
+      complete stays in progress). Then read the decisions with: deciboard ask <round.json> --reuse
   deciboard share link <round.json> --public-url <origin> [--access view|answer] [--expires 7d|never|submit|<N>d]
       Make a link to a board without opening one and print it (only its hash is kept, so it is shown once). It opens the board whenever one of that
       round runs with the same --public-url. Defaults: view only, 7 days. The tunnel must point at the Board port; only the person types this (an agent asks through MCP).

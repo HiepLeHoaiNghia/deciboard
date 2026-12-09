@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/sharing.md is updated in the same change.
 import { useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -13,6 +14,7 @@ import { messagesFor } from './i18n';
 import { ReviewBoard } from './review-board';
 import type { SaveStatus } from './sidebar';
 import { answersClient, createSaver } from './sync';
+import { installStandalone } from './standalone/install';
 
 import './board.css';
 import './host.css';
@@ -108,6 +110,7 @@ async function start() {
     return;
   }
   try {
+    installStandalone();
     const get = async (path: string) => (await fetch(path)).json() as Promise<unknown>;
     const [config, round, file] = (await Promise.all([
       get('/__rb/config'),

@@ -19,6 +19,7 @@ import { guardAnswered, pendingRevisionText, refusalText } from '../host/answere
 import { runAdmin } from './run-admin';
 import { runExport } from './run-export';
 import { runHistory } from './run-history';
+import { runReceive } from './run-receive';
 import { runShare } from './run-share';
 import { runShareLink } from './run-share-link';
 import { runTunnel } from './run-tunnel';
@@ -78,6 +79,9 @@ export async function run(argv: string[], io: Io): Promise<Result> {
   }
   if (args.kind === 'share') {
     return runShare(args, io);
+  }
+  if (args.kind === 'receive') {
+    return runReceive(args, io);
   }
   if (args.kind === 'share-link' || args.kind === 'share-list' || args.kind === 'share-revoke') {
     return runShareLink(args, io);

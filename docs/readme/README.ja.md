@@ -77,6 +77,7 @@ deciboard open round.json --target http://127.0.0.1:3000 --share
 3. **新しいアドレスは開けるまで 1〜2 分かかることがあります**（新しい `trycloudflare.com` 名の DNS が反映されるまで）。開かない場合は少し待って再試行してください。
 4. トンネルは http2（TCP）で動くため、UDP を遮断するネットワークでも接続できます。
 5. Cloudflare はクイックトンネルを続けて作れる回数を制限します（HTTP 429）。数分待つか、`--share-cmd "<{port} を含む独自のトンネルコマンド>"` を使ってください。
+6. **トンネル不要:** `deciboard share round.json --answerable` は、ボードとこのラウンドを丸ごと含む**1 つの HTML ファイル**を作ります。メールやチャットで送ってください。相手はディスクから直接ブラウザで開き（インターネット、アカウント、インストールは不要）、選んで送信を押し、小さな返信ファイルを送り返します。あなたは `deciboard receive reply.json round.json` を実行し、続けて `deciboard ask round.json --reuse` で決定を取得します。ファイルでは動作中のページ（`--target`）は表示できません。その場合は `--share` を使ってください。
 
 詳細は[英語版 README](../../README.md) と [docs/sharing.md](../sharing.md) を参照してください。
 

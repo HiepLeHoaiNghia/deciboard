@@ -75,6 +75,7 @@ Lệnh cuối mở bảng cạnh app local của bạn, tạo tunnel tạm và i
 3. **Địa chỉ mới có thể mất một hai phút mới mở được** với người nhận (DNS của tên `trycloudflare.com` mới): nếu link chưa mở, chờ rồi thử lại.
 4. Tunnel chạy qua http2 (TCP), nên dùng được cả ở mạng chặn UDP.
 5. Cloudflare giới hạn số tunnel nhanh mở liên tiếp (HTTP 429): chờ vài phút, hoặc dùng `--share-cmd "<lệnh tunnel của bạn, có {port}>"`.
+6. **Không cần tunnel:** `deciboard share round.json --answerable` tạo **một tệp HTML** chứa cả bảng và vòng quyết định. Gửi qua email hoặc chat; người nhận mở tệp bằng trình duyệt ngay từ ổ đĩa (không cần internet, tài khoản hay cài đặt), chọn, bấm Gửi rồi gửi lại một tệp trả lời nhỏ. Bạn chạy `deciboard receive reply.json round.json` rồi `deciboard ask round.json --reuse` để lấy quyết định. Tệp không hiện được trang đang chạy (`--target`): dùng `--share` cho trường hợp đó.
 
 Chi tiết đầy đủ: [README tiếng Anh](../../README.md) và [docs/sharing.md](../sharing.md).
 
