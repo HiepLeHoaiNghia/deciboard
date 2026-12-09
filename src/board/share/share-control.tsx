@@ -5,6 +5,7 @@ import { useMessages } from '../i18n';
 import { Icon, ICONS } from '../shared';
 
 import type { ShareAccess, ShareApi, ShareExpiry, ShareLink, ShareList } from './share-client';
+import { AskCard, type Expires, Pickers, Why } from './share-parts';
 
 type Props = {
   api: ShareApi;
@@ -17,7 +18,6 @@ type Props = {
 };
 
 const KEPT = 'rb-share-links';
-type Expires = 'never' | 'days7' | 'submit';
 
 const expiryOf = (value: Expires): ShareExpiry => (value === 'days7' ? { kind: 'days', days: 7 } : value === 'submit' ? { kind: 'submit' } : { kind: 'never' });
 const valueOf = (expiry: ShareExpiry): Expires => (expiry.kind === 'days' ? 'days7' : expiry.kind);
@@ -117,25 +117,6 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
       setSaid(m.shareClipboardRefused);
     }
   };
-  const pickers = (access: ShareAccess, expires: Expires, onAccess: (value: ShareAccess) => void, onExpires: (value: Expires) => void, label: string) => (
-    <div className='rb-share-pick'>
-      <label>
-        <span>{m.shareAccess}</span>
-        <select aria-label={`${m.shareAccess} ${label}`} value={access} onChange={(event) => onAccess(event.currentTarget.value as ShareAccess)}>
-          <option value='answer'>{m.shareAccessAnswer}</option>
-          <option value='view'>{m.shareAccessView}</option>
-        </select>
-      </label>
-      <label>
-        <span>{m.shareExpires}</span>
-        <select aria-label={`${m.shareExpires} ${label}`} value={expires} onChange={(event) => onExpires(event.currentTarget.value as Expires)}>
-          <option value='never'>{m.shareNever}</option>
-          <option value='days7'>{m.shareIn7Days}</option>
-          <option value='submit'>{m.shareAfterSubmit}</option>
-        </select>
-      </label>
-    </div>
-  );
 
   /** One link: the address and its Copy first, what it allows as a line (the two choices open from it), then what happened to it and the two things to do with it. */
   const row = (link: ShareLink) => {
@@ -154,7 +135,13 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
         )}
         <details className='rb-share-opts'>
           <summary>{m.shareRequestDetail(accessText(link.access), expiresText(link.expiry), '')}</summary>
-          {pickers(link.access, valueOf(link.expiry), (access) => void act(() => api.update(link.id, { access })), (value) => void act(() => api.update(link.id, { expiry: expiryOf(value) })), link.id)}
+          <Pickers
+            access={link.access}
+            expires={valueOf(link.expiry)}
+            onAccess={(access) => void act(() => api.update(link.id, { access }))}
+            onExpires={(value) => void act(() => api.update(link.id, { expiry: expiryOf(value) }))}
+            label={link.id}
+          />
         </details>
         <div className='rb-share-foot'>
           <span className='rb-muted'>{m.shareActivity(link.opened, link.lastOpenedAt ? new Date(link.lastOpenedAt).toLocaleString() : '')}</span>
@@ -207,34 +194,25 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
           ) : null}
           {list && !list.available ? <Why list={list} /> : null}
           {(list?.requests ?? []).map((ask) => (
-            <div key={ask.id} className='rb-share-ask' role='group' aria-label={m.shareRequestTitle}>
-              <b>{m.shareRequestTitle}</b>
-              <p>{m.shareRequestDetail(accessText(ask.access), expiresText(ask.expiry), ask.note)}</p>
-              <div className='rb-row'>
-                <button
-                  type='button'
-                  className='rb-btn rb-btn--solid'
-                  onClick={() =>
-                    void act(async () => {
-                      const link = await api.allow(ask.id);
-                      if (link) remember(link.id, link.url);
-                    })
-                  }
-                >
-                  {m.shareAllow}
-                </button>
-                <button type='button' className='rb-btn' onClick={() => void act(() => api.deny(ask.id))}>
-                  {m.shareDeny}
-                </button>
-              </div>
-            </div>
+            <AskCard
+              key={ask.id}
+              ask={ask}
+              detail={m.shareRequestDetail(accessText(ask.access), expiresText(ask.expiry), ask.note)}
+              onAllow={() =>
+                void act(async () => {
+                  const link = await api.allow(ask.id);
+                  if (link) remember(link.id, link.url);
+                })
+              }
+              onDeny={() => void act(() => api.deny(ask.id))}
+            />
           ))}
           {list?.available ? (
             <>
               {none ? <p className='rb-muted'>{m.shareNone}</p> : <ul className='rb-share-list'>{list.shares.map(row)}</ul>}
               {none || adding ? (
                 <div className='rb-share-new'>
-                  {pickers(made.access, made.expires, (access) => setMade({ ...made, access }), (expires) => setMade({ ...made, expires }), '')}
+                  <Pickers access={made.access} expires={made.expires} onAccess={(access) => setMade({ ...made, access })} onExpires={(expires) => setMade({ ...made, expires })} label='' />
                   <div className='rb-row'>
                     <button
                       type='button'
@@ -266,28 +244,6 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
           ) : null}
         </section>
       ) : null}
-    </div>
-  );
-}
-
-/** Why the board cannot make links, and what to do about it: the reminder a person gets when they press Share before any tunnel is set up. */
-function Why({ list }: { list: ShareList }) {
-  const m = useMessages();
-  if (list.code === 'two-tunnels') return <p className='rb-muted'>{m.shareTwoTunnels}</p>;
-  if (list.code !== 'no-public-url') return <p className='rb-muted'>{m.shareNoStore}</p>;
-
-  return (
-    <div className='rb-share-why'>
-      <p>{m.shareNeedsAddress}</p>
-      {list.hint ? (
-        <p>{m.shareSavedTunnel(list.hint.hostname, list.hint.port)}</p>
-      ) : (
-        <ul>
-          <li>{m.shareTryNow}</li>
-          <li>{m.shareOwnTool}</li>
-          <li>{m.shareKeepAddress}</li>
-        </ul>
-      )}
     </div>
   );
 }
