@@ -49,6 +49,16 @@ deciboard setup           # 自动检测本机所有 AI Agent，询问一次并�
 
 也可以不全局安装直接运行：`npx deciboard setup`。
 
+**升级**到最新版本（npm 页面：[npmjs.com/package/deciboard](https://www.npmjs.com/package/deciboard)），然后再运行一次 `setup`，让 Agent 读取的规则与 Skill 同步更新（已是最新的内容不会改动）：
+
+```sh
+npm install -g deciboard@latest
+deciboard --version       # 当前版本
+deciboard setup
+```
+
+使用 `npx` 时总会取最新版：`npx deciboard@latest setup`。版本列表与更新内容见 [npm 页面](https://www.npmjs.com/package/deciboard?activeTab=versions) 和 [CHANGELOG.md](../../CHANGELOG.md)。
+
 ### 3 条命令：安装并生成可发给 PM 的预览链接
 
 ```sh

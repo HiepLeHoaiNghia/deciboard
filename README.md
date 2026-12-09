@@ -51,6 +51,16 @@ deciboard setup           # checks every AI agent on this machine, asks once, co
 
 Or run once without a global install: `npx deciboard setup`.
 
+**Upgrade** to the latest version (npm page: [npmjs.com/package/deciboard](https://www.npmjs.com/package/deciboard)), then run `setup` again so the rules and the skill that your agents read are brought up to date (it changes nothing that is already current):
+
+```sh
+npm install -g deciboard@latest
+deciboard --version       # the version you have
+deciboard setup
+```
+
+With `npx`, the newest version is fetched for you: `npx deciboard@latest setup`. The list of versions and what changed is on the [npm page](https://www.npmjs.com/package/deciboard?activeTab=versions) and in [CHANGELOG.md](CHANGELOG.md).
+
 <!-- living-docs-exempt — this repo has no docs/features; this file is the living doc. -->
 ### Quick start: from install to a link you can send (3 commands)
 

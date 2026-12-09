@@ -49,6 +49,16 @@ deciboard setup           # 端末内の AI エージェントを検出し、一
 
 グローバルインストールなしで試す場合：`npx deciboard setup`。
 
+**アップグレード**は最新版へ（npm ページ：[npmjs.com/package/deciboard](https://www.npmjs.com/package/deciboard)）。その後 `setup` をもう一度実行すると、エージェントが読むルールと Skill も更新されます（最新のものは変更されません）：
+
+```sh
+npm install -g deciboard@latest
+deciboard --version       # 現在のバージョン
+deciboard setup
+```
+
+`npx` なら常に最新版を取得します：`npx deciboard@latest setup`。バージョン一覧と変更点は [npm ページ](https://www.npmjs.com/package/deciboard?activeTab=versions) と [CHANGELOG.md](../../CHANGELOG.md) にあります。
+
 ### 3 コマンドで PM 共有リンクを作成
 
 ```sh

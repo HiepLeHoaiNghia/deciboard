@@ -47,6 +47,16 @@ deciboard setup           # tự phát hiện mọi AI agent trên máy, hỏi 1
 
 Hoặc chạy nhanh không cần cài global: `npx deciboard setup`.
 
+**Nâng cấp** lên bản mới nhất (trang npm: [npmjs.com/package/deciboard](https://www.npmjs.com/package/deciboard)), rồi chạy lại `setup` để quy tắc và skill mà agent đọc được cập nhật theo (cái nào đã mới thì không đổi gì):
+
+```sh
+npm install -g deciboard@latest
+deciboard --version       # phiên bản đang dùng
+deciboard setup
+```
+
+Với `npx` thì luôn lấy bản mới nhất: `npx deciboard@latest setup`. Danh sách phiên bản và thay đổi ở [trang npm](https://www.npmjs.com/package/deciboard?activeTab=versions) và [CHANGELOG.md](../../CHANGELOG.md).
+
 ### 3 lệnh: cài xong và tạo link gửi PM xem trực tiếp
 
 ```sh
