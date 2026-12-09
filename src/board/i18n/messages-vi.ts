@@ -115,6 +115,10 @@ export const vi: Messages = {
   copiedMarkdown: 'Đã sao chép bản ghi Markdown.',
 
   roundActionsLabel: 'Thao tác với vòng duyệt',
+  menuMove: 'Dời menu',
+  menuMoveHint: 'Kéo để dời menu. Phím mũi tên cũng dời được (giữ Shift để dời xa hơn); Home hoặc bấm đúp để đưa về chỗ cũ.',
+  menuFold: 'Thu gọn menu',
+  menuUnfold: 'Mở menu',
   clearHighlights: 'Xóa tô sáng',
   loadAnswers: 'Nạp đáp án từ tệp',
   clearAnswers: 'Xóa đáp án',

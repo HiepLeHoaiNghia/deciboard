@@ -45,7 +45,8 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
   const { snapshot } = board;
   const m = useMessages();
   const sections = sectionsOf(round, snapshot.answers, m);
-  const ui = useBoardLayout(round.id, sections.map((section) => section.id), layoutStorage === undefined ? defaultStorage() : layoutStorage, compareWide);
+  const storage = layoutStorage === undefined ? defaultStorage() : layoutStorage;
+  const ui = useBoardLayout(round.id, sections.map((section) => section.id), storage, compareWide);
   const progress = progressOf(round, snapshot.answers);
   const requests = useFeedback(
     snapshot.answers,
@@ -95,6 +96,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
         onFont={ui.setFont}
         hasAnswers={progress.answered > 0}
         hasHighlights={snapshot.highlights.length > 0 || snapshot.show !== null}
+        storage={storage}
       />
       {ui.layout.open ? (
         <ItemRail

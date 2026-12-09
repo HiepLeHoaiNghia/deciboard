@@ -115,6 +115,10 @@ export const en = {
 
   // The Round menu
   roundActionsLabel: 'Round actions',
+  menuMove: 'Move the menu',
+  menuMoveHint: 'Drag to move the menu. The arrow keys move it too (Shift for bigger steps); Home or a double press puts it back.',
+  menuFold: 'Fold the menu',
+  menuUnfold: 'Open the menu',
   clearHighlights: 'Clear highlights',
   loadAnswers: 'Load answers from a file',
   clearAnswers: 'Clear answers',
