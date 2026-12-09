@@ -101,6 +101,16 @@ npx deciboard enable                            # write these rules into CLAUDE.
 
 `share` makes a file. It publishes nothing unless you add `--gist` and the person confirms. Never expose the live board on your own: it accepts answers. Only pass `--public-url` / `--public-frame-url` (MCP: `publicUrl` / `publicFrameUrl`) when the person explicitly asks to share through a tunnel or reverse proxy they control.
 
+## Sharing with someone outside this machine (a PM)
+
+Only when the person asks. Pick by what the round holds, and tell the person which one you chose and why:
+
+1. **The round has a live page under review** (an item with `ops` or `target`, board opened with `--target`): `npx deciboard ask round.json --target <url> --share`. It starts a tunnel and prints a `Share:` link (view only, 7 days) for the person to send.
+2. **`--share` ends with "Cloudflare is limiting quick tunnels … (HTTP 429)"**: Cloudflare limits how many tunnels one network address may open. It is not a bug and a retry at once does not help. Tell the person; then either wait a few minutes and run it once more, or, **if no item shows a live page**, use the next one.
+3. **No live page, or no tunnel wanted**: `npx deciboard share round.json --answerable` writes one HTML file (`round.answerable.html`). The person sends that file to the other person, who opens it from their disk (no internet, no account), presses Submit and sends back `<round id>.reply.json`. Then run `npx deciboard receive <reply.json> round.json` and read the decisions with `npx deciboard ask round.json --reuse`. Do not run `ask` for that round while you wait for the reply: it would open a board nobody answers.
+
+`share --answerable` names the items that need a live page: for those the file shows only the question and options, so use option 1 for them. Never start a tunnel without being asked.
+
 ## Install this skill
 
 ```sh

@@ -13,7 +13,8 @@ export function explainTunnelFailure(printed: string): string | undefined {
   if (/status 429|\b429\b.*(?:Tunnelstore|quick tunnel)|(?:Tunnelstore|quick tunnel).*\b429\b/i.test(printed)) {
     return [
       'Cloudflare is limiting quick tunnels from your network address (HTTP 429): too many were asked for in a row from it, and a shared network (an office, a VPN, a CI runner) reaches that limit sooner than a home connection.',
-      'Wait a few minutes and run the command again, or use another tunnel now: --share-cmd "<your tunnel command with {port}>" (ssh, bore, frp, ngrok, your own relay).'
+      'Wait a few minutes and run the command again, or use another tunnel now: --share-cmd "<your tunnel command with {port}>" (ssh, bore, frp, ngrok, your own relay).',
+      'If no item of the round shows a live page (--target), you can send one file that the other person answers, with no tunnel: deciboard share <round.json> --answerable, then deciboard receive <reply.json> <round.json> when it comes back.'
     ].join('\n');
   }
   if (/certificate signed by unknown authority|failed to verify certificate/i.test(printed)) {

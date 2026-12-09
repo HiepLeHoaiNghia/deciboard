@@ -18,6 +18,7 @@ describe('what a person is told when the quick tunnel cannot start', () => {
     expect(text).toMatch(/limiting quick tunnels from your network address \(HTTP 429\)/);
     expect(text).toMatch(/Wait a few minutes/);
     expect(text).toContain('--share-cmd');
+    expect(text).toMatch(/share <round\.json> --answerable.*receive <reply\.json> <round\.json>/s);
     expect(text).not.toMatch(/Tunnelstore/);
   });
 
