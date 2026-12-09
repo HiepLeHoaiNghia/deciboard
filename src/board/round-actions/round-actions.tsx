@@ -1,5 +1,5 @@
 // living-docs-exempt — this repo has no docs/features; the README and docs/revision-requests.md describe the board.
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Round } from '../../core/round-types';
 import type { ReviewStore } from '../../core/store';
@@ -9,6 +9,7 @@ import { FONT_NAMES, type FontSize } from '../layout';
 import { loadedFrom, readText } from '../load-file';
 import { Icon, ICONS } from '../shared';
 
+import { ExportDialog } from './export-dialog';
 import { useMenuPlace } from './use-menu-place';
 
 const FONT_WORDS = { small: 'fontSmall', medium: 'fontMedium', large: 'fontLarge' } as const;
@@ -16,6 +17,8 @@ const FONT_WORDS = { small: 'fontSmall', medium: 'fontMedium', large: 'fontLarge
 type Props = {
   round: Round;
   store: ReviewStore;
+  /** What the Export button opens (the export of the answers); without it the menu has no Export button. Given by the board, so the menu knows nothing of the export. */
+  exportView?: ReactNode;
   font?: FontSize;
   onFont?: (font: FontSize) => void;
   /** There is an answer to take back; without one "Clear answers" is off. */
@@ -31,11 +34,13 @@ type Props = {
  * press away: clear the outlines, load answers, clear the answers (the second press confirms), the text size. Each is an icon with a
  * name that shows when the pointer or the keyboard is on it.
  */
-export function RoundActions({ round, store, font, onFont, hasAnswers = true, hasHighlights = true, storage = null }: Props) {
+export function RoundActions({ round, store, exportView, font, onFont, hasAnswers = true, hasHighlights = true, storage = null }: Props) {
   const m = useMessages();
   const [sure, setSure] = useState(false);
   const [result, setResult] = useState('');
   const [sizes, setSizes] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const closeExport = useCallback(() => setExporting(false), []);
   const input = useRef<HTMLInputElement | null>(null);
   const anchor = useRef<HTMLDivElement | null>(null);
   const bar = useRef<HTMLDivElement | null>(null);
@@ -99,6 +104,11 @@ export function RoundActions({ round, store, font, onFont, hasAnswers = true, ha
             <button type='button' className='rb-ib' data-label={m.loadAnswers} aria-label={m.loadAnswers} onClick={() => input.current?.click()}>
               <Icon path={ICONS.upload} />
             </button>
+            {exportView ? (
+              <button type='button' className='rb-ib' data-label={m.exportLabel} aria-label={m.exportLabel} aria-expanded={exporting} aria-haspopup='dialog' onClick={() => setExporting(!exporting)}>
+                <Icon path={ICONS.download} />
+              </button>
+            ) : null}
             <button
               type='button'
               className='rb-ib'
@@ -141,6 +151,7 @@ export function RoundActions({ round, store, font, onFont, hasAnswers = true, ha
           </p>
         ) : null}
       </div>
+      {exporting && exportView ? <ExportDialog onClose={closeExport}>{exportView}</ExportDialog> : null}
     </div>
   );
 }

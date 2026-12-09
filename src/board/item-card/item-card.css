@@ -32,9 +32,16 @@
 
 .rb-q {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   align-items: baseline;
   font-weight: 600;
+}
+
+/* The question takes the room and may be as narrow as its words; the badge that follows it goes to the next line instead of squeezing it to one word per line. */
+.rb-q > span {
+  flex: 1 1 12em;
+  min-width: 0;
 }
 
 .rb-id {

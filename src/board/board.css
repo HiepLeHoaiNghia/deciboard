@@ -3,6 +3,7 @@
 @import './shared/shared.css';
 @import './item-card/item-card.css';
 @import './item-card/trail.css';
+@import './item-card/fold.css';
 @import './export-panel/export-panel.css';
 @import './sidebar/sidebar.css';
 @import './overview-rail/overview-rail.css';

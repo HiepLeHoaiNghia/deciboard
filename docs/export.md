@@ -1,10 +1,11 @@
+<!-- living-docs-exempt — this repo has no docs/features; this file is the living doc of the export. -->
 # The decision record: Markdown and HTML
 
 `review.json` is for an agent: ids, answers, labels, notes. It has no question text, no reason, no option that was not chosen and no diagram. The **decision record** is for a person: something to paste into a pull request or a ticket, or to send as one file.
 
 ## From the board
 
-The **Export** section has two more buttons beside the `review.json` ones:
+The **Export** button of the floating menu (the arrow pointing down) opens a dialog in the middle of the window, with the `review.json` box and these buttons (it used to be a section at the foot of the sidebar, far below a long round; it is one press away now, and whole at any window width):
 
 - **Copy Markdown**: the record as Markdown, on the clipboard.
 - **Download HTML**: one self-contained file, `decision-record.html`, made on the page (nothing is sent anywhere).

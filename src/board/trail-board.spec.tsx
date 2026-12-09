@@ -22,6 +22,8 @@ describe('the board and the audit trail', () => {
 
   it('B1: each card shows the changes of its own item, and only those', () => {
     show({ initialAnswers: { 'I-1': { answer: 'b', note: '', timestamp: at } }, history: [{ item: 'I-1', from: 'a', to: 'b', at }, { item: 'I-2', from: 'a', to: 'b', at }] });
+    // The answered card starts folded; it is opened to read what happened to its answer.
+    fireEvent.click(within(card('I-1')).getByRole('button', { name: 'Expand I-1' }));
     expect(within(card('I-1')).getByText('Changed from "A" to "B" at 2026-11-10 09:05 UTC')).toBeTruthy();
     expect(within(card('I-2')).getByText('Changed from "A" to "B" at 2026-11-10 09:05 UTC')).toBeTruthy();
     expect(screen.getAllByText(/Changed from/)).toHaveLength(2);
