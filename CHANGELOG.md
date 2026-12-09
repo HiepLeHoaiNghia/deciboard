@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.6.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.5.0...v0.6.0) (2026-12-09)
+
+
+### Features
+
+* **board:** fold the question cards, Export in the menu, and a sidebar that stays readable when narrow or wide ([#34](https://github.com/HiepLeHoaiNghia/deciboard/issues/34)) ([17e0364](https://github.com/HiepLeHoaiNghia/deciboard/commit/17e036466805f703d7491053b61b2f65a4bda2cf))
+* **share:** a file the other person answers, with no tunnel, no account and nothing to install ([71010db](https://github.com/HiepLeHoaiNghia/deciboard/commit/71010dbc976eecef1aa26f4304575a41d6fda35e))
+* **share:** download the file to send, and load the reply, from the Share panel ([5a8d416](https://github.com/HiepLeHoaiNghia/deciboard/commit/5a8d416133ffcfaebaeacfb635ea845dc502c076))
+* **share:** the board warns when its public address stops opening from outside ([0e25c7c](https://github.com/HiepLeHoaiNghia/deciboard/commit/0e25c7c08e2d05b9d1a49398bd883caac369dc87))
+
+
+### Bug Fixes
+
+* **share:** remove --share-via and the tunnl.gg and Pinggy presets ([9eee1f8](https://github.com/HiepLeHoaiNghia/deciboard/commit/9eee1f894bb0d6ff48a79db76822384a0bf1523d))
+* **share:** the 429 message and the agent skill name the next step that needs no tunnel ([ed244cb](https://github.com/HiepLeHoaiNghia/deciboard/commit/ed244cbdfabc87e623a99f9754aa784967d01a84))
+
+
+### Documentation
+
+* **share:** the tunnel is the main way to share, the answerable file is an option ([58a7f9f](https://github.com/HiepLeHoaiNghia/deciboard/commit/58a7f9faa30554620560a855ae52e597778709b0))
+
 ## [0.5.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.4.1...v0.5.0) (2026-12-09)
 
 
