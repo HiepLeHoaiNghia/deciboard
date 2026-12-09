@@ -9,6 +9,7 @@ import { newBoardId, type Registry } from '../registry/registry';
 
 import { boardConfig } from './board-config';
 import { answersPathOf, readAnswersFile } from './answers-io';
+import { serveAsset } from './board-assets';
 import { boardHtml, createAnswersSaver } from './board-page';
 import { registerBoard, type Registration } from './board-registration';
 import { hostAllowed, isForeign, json, NO_FRAMING, pathnameOf, reply } from './http-util';
@@ -17,7 +18,7 @@ import { mergeUpstreamHeaders, proxyRequest } from './proxy';
 import { attachProxyUpgrades, type ProxyServer, startProxyServer } from './proxy-server';
 import { resolvePublicOrigins, tunnelWarnings } from './public-origins';
 import { stripShareCookie } from './share-gate';
-import { createShareHost, type ShareHint } from './share-host';
+import { type Asker, createShareHost, type ShareHint } from './share-host';
 import type { ShareRecord, ShareStore } from '../share/share-store';
 import { settleRevisions } from './revisions';
 import { loadRound } from './round-file';
@@ -52,7 +53,7 @@ export type HostOptions = {
   publicUrl?: string;
   /** Optional second public origin (`--public-frame-url`) for the proxied frame, preserving two-origin isolation across two tunnels. */
   publicFrameUrl?: string;
-  shares?: ShareStore; shareHint?: ShareHint; // the links people open this board with from outside (without it, none); the tunnel already set up, named in the reminder
+  shares?: ShareStore; shareHint?: ShareHint; askOutside?: Asker; shareHealthEveryMs?: number; // the links people open this board with from outside (without it, none); the tunnel already set up, named in the reminder; how, and how often, the public address is asked from outside (seams for tests)
 };
 
 export type Host = {
@@ -76,7 +77,6 @@ export type Host = {
 
 const ROOT = '/__rb';
 const SCRIPT = `${ROOT}/review-board-page.js`;
-const TYPES: Record<string, string> = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
 
 const STUB = `console.warn('review-board: the page script is not built yet, so Show me and the live effects do nothing on this page. Run: pnpm run build:page');\n`;
 
@@ -101,7 +101,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
   const singleOrigin = Boolean(target && inject && publicOrigin && !publicFrameOrigin);
 
   const answersPath = answersPathOf(options.roundPath);
-  const share = createShareHost({ shares: options.shares, round, answersPath, publicOrigin, publicFrameOrigin, localAllowed: () => localAllowed, root: ROOT, hint: options.shareHint });
+  const share = createShareHost({ shares: options.shares, round, answersPath, publicOrigin, publicFrameOrigin, localAllowed: () => localAllowed, root: ROOT, hint: options.shareHint, askOutside: options.askOutside, healthEveryMs: options.shareHealthEveryMs });
   await settleRevisions(round, answersPath, now());
   const scriptReady = options.assets.pageScript !== null;
   const notes = [
@@ -124,18 +124,10 @@ export async function startHost(options: HostOptions): Promise<Host> {
   const page = boardHtml(round.title, ROOT);
   const save = createAnswersSaver({ round, roundPath: options.roundPath, answersPath, now, history: options.history, registration: () => registration });
 
-  const asset = async (res: ServerResponse, name: string) => {
-    try {
-      reply(res, 200, TYPES[name.split('.').pop() ?? ''], await readFile(join(options.assets.boardDir, name)));
-    } catch {
-      reply(res, 404, 'text/plain', `${name} is not built. Run: pnpm run build`);
-    }
-  };
-
   const board = async (req: IncomingMessage, res: ServerResponse, path: string, visitor?: ShareRecord) => {
     const method = req.method ?? 'GET';
     if (path === `${ROOT}/` && method === 'GET') return reply(res, 200, 'text/html; charset=utf-8', page);
-    if (method === 'GET' && (path === `${ROOT}/board.js` || path === `${ROOT}/board.css`)) return asset(res, path.slice(ROOT.length + 1));
+    if (method === 'GET' && (path === `${ROOT}/board.js` || path === `${ROOT}/board.css`)) return serveAsset(res, options.assets.boardDir, path.slice(ROOT.length + 1));
     if (path === `${ROOT}/config` && method === 'GET') {
       if (visitor) return json(res, 200, { ...config, roundPath: '', answersPath: '', share: undefined });
       if (proxy && publicOrigin && publicFrameOrigin) {
@@ -222,6 +214,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
 
   const url = `http://127.0.0.1:${port}${ROOT}/`;
   registration = options.registry ? registerBoard({ registry: options.registry, id, round, roundPath: options.roundPath, port, url }) : undefined;
+  share.health?.start();
   return {
     id,
     url,
@@ -235,6 +228,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
     probe: probe.get,
     close: async () => {
       feed?.close();
+      share.health?.stop();
       registration?.close();
       closeUpgrades?.();
       await Promise.all([

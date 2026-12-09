@@ -172,3 +172,29 @@
   margin: 8px 0;
   padding-left: 16px;
 }
+
+.rb-share-health {
+  margin: 4px 0;
+  font-size: 0.92em;
+}
+
+.rb-share-health-down {
+  padding: 8px;
+  border: 1px solid var(--rb-danger);
+  border-radius: var(--rb-radius);
+  background: var(--rb-danger-soft);
+  color: var(--rb-text);
+}
+
+.rb-share-health-down p {
+  margin: 4px 0 0;
+}
+
+.rb-share-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--rb-danger);
+}

@@ -6,7 +6,7 @@ import type { MadeLink, ShareApi, ShareList } from './share-client';
 import { ShareControl } from './index';
 
 const LINK: MadeLink = { id: 'a1', token: 't', url: 'https://decide.example.com/s/secret' };
-const base: ShareList = { available: true, reason: null, code: 'ok', hint: null, publicUrl: 'https://decide.example.com', shares: [], requests: [] };
+const base: ShareList = { available: true, reason: null, code: 'ok', hint: null, publicUrl: 'https://decide.example.com', health: null, shares: [], requests: [] };
 const memory = () => {
   const data: Record<string, string> = {};
   return { getItem: (key: string) => data[key] ?? null, setItem: (key: string, value: string) => void (data[key] = value) };
@@ -183,5 +183,46 @@ describe('the Share control', () => {
     expect(state.shares).toHaveLength(1);
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Create link' })).toBeNull());
     expect(screen.getByRole('button', { name: 'Create another link' })).toBeTruthy();
+  });
+});
+
+describe('the Share control when the public address stops opening', () => {
+  const seen = (state: 'checking' | 'ok' | 'down', reason: string | null = null) => ({ state, checkedAt: Date.UTC(2026, 11, 9, 10, 30), since: 1, reason });
+
+  it('H1: with the address fine the panel says so, with no warning and no dot', async () => {
+    const { api } = host({ health: seen('ok') });
+    show(api);
+    await press(/Share/);
+    expect(await screen.findByText(/The address opens from outside \(checked/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('img', { name: 'The link is not reachable' })).toBeNull();
+  });
+
+  it('H1b: a new address that has not answered yet says it is being checked, and a new address can take a minute or two: no warning yet', async () => {
+    const { api } = host({ health: seen('checking') });
+    show(api);
+    await press(/Share/);
+    expect(await screen.findByText(/Checking that the address opens from outside/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('img', { name: 'The link is not reachable' })).toBeNull();
+  });
+
+  it('H2: when the address is down the panel opens by itself with a warning that says what the board sees and what to do (start again, or send a file), and the button carries a dot', async () => {
+    const { api } = host({ health: seen('down', 'the address answers HTTP 530, not this board') });
+    show(api);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('The link does not open from outside right now');
+    expect(alert.textContent).toContain('the address answers HTTP 530, not this board');
+    expect(alert.textContent).toContain('deciboard share <round.json> --answerable');
+    expect(screen.getByRole('img', { name: 'The link is not reachable' })).toBeTruthy();
+  });
+
+  it('H3: a host that does not ask its address (health null) shows nothing about it', async () => {
+    const { api } = host({ health: null });
+    show(api);
+    await press(/Share/);
+    await screen.findByText(/No link yet/);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/opens from outside/)).toBeNull();
   });
 });

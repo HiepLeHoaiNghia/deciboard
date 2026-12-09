@@ -5,7 +5,7 @@ import { useMessages } from '../i18n';
 import { Icon, ICONS } from '../shared';
 
 import type { ShareAccess, ShareApi, ShareExpiry, ShareLink, ShareList } from './share-client';
-import { AskCard, type Expires, Pickers, Why } from './share-parts';
+import { AskCard, defaultStorage, type Expires, expiryOf, HealthNote, Pickers, valueOf, Why } from './share-parts';
 
 type Props = {
   api: ShareApi;
@@ -18,16 +18,6 @@ type Props = {
 };
 
 const KEPT = 'rb-share-links';
-
-const expiryOf = (value: Expires): ShareExpiry => (value === 'days7' ? { kind: 'days', days: 7 } : value === 'submit' ? { kind: 'submit' } : { kind: 'never' });
-const valueOf = (expiry: ShareExpiry): Expires => (expiry.kind === 'days' ? 'days7' : expiry.kind);
-const defaultStorage = (): Pick<Storage, 'getItem' | 'setItem'> | null => {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * The Share button and its panel: make a link for the person who decides from outside, copy it, change who may do what with it,
@@ -82,6 +72,10 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
   useEffect(() => {
     if (waiting > 0) setOpen(true);
   }, [waiting]);
+  const down = list?.health?.state === 'down';
+  useEffect(() => {
+    if (down) setOpen(true);
+  }, [down]);
 
   // The panel floats over the cards under it: Esc and a press outside close it, as a menu does.
   useEffect(() => {
@@ -178,6 +172,7 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
       <button type='button' className='rb-btn rb-share-btn' aria-expanded={open} aria-haspopup='dialog' onClick={() => (open ? closePanel() : setOpen(true))}>
         {m.shareButton}
         {waiting > 0 ? <span className='rb-share-count'>{m.shareWaiting(waiting)}</span> : null}
+        {down ? <span className='rb-share-dot' role='img' aria-label={m.shareHealthDot} /> : null}
       </button>
       {open ? (
         <section className='rb-share-panel' role='dialog' aria-label={m.shareTitle}>
@@ -193,6 +188,7 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
             </p>
           ) : null}
           {list && !list.available ? <Why list={list} /> : null}
+          {list?.available ? <HealthNote health={list.health} /> : null}
           {(list?.requests ?? []).map((ask) => (
             <AskCard
               key={ask.id}

@@ -9,8 +9,9 @@ import { isForeign, json, reply } from './http-util';
 import { isOwner, sessionCookie, sessionOf } from './share-gate';
 import { createShareRequests } from './share-requests';
 import { createShareRoutes, type ShareHint } from './share-routes';
+import { type Asker, createTunnelHealth, GATE_HEADER } from './tunnel-health';
 
-export type { ShareHint };
+export type { Asker, ShareHint };
 const CLOSED = 'This link is closed or missing. Ask the person who shared it for a new one.';
 
 export type Admission = { visitor?: ShareRecord } | 'sent';
@@ -26,6 +27,9 @@ type Deps = {
   root: string;
   /** The tunnel the person set up, to name in the reminder. */
   hint?: ShareHint;
+  /** How the public address is asked from outside (a seam for tests). */
+  askOutside?: Asker;
+  healthEveryMs?: number;
 };
 
 /**
@@ -44,7 +48,9 @@ export function createShareHost(deps: Deps) {
   const unavailable = why && { 'no-store': 'Share links are not available here.', 'no-public-url': 'Start the board with --public-url <your tunnel address> to create share links.', 'two-tunnels': 'Share links need one tunnel: drop --public-frame-url.' }[why.code];
   /** The gate in front of the public address: only a visitor with a good link gets in. */
   const active = shares !== undefined && unavailable === undefined;
-  const routes = shares ? createShareRoutes({ store: shares, requests: createShareRequests(), roundId: round.id, publicOrigin, unavailable, why }) : undefined;
+  // Only an https address is asked: it is what a tunnel gives, and what a person outside can open.
+  const health = active && publicOrigin?.startsWith('https://') ? createTunnelHealth({ origin: publicOrigin, ask: deps.askOutside, everyMs: deps.healthEveryMs }) : undefined;
+  const routes = shares ? createShareRoutes({ store: shares, requests: createShareRequests(), roundId: round.id, publicOrigin, unavailable, why, health: health?.get }) : undefined;
 
   /** `/s/<token>`: a good link becomes a cookie and the board; any other says only that it is closed. */
   const redeem = (res: ServerResponse, token: string): 'sent' => {
@@ -64,6 +70,8 @@ export function createShareHost(deps: Deps) {
   return {
     /** What the board says about links in its config; nothing when it has no store. */
     config: shares ? { available: unavailable === undefined, reason: unavailable ?? '', code: why?.code ?? 'ok', hint: why?.hint ?? null } : undefined,
+    /** Asks the public address from outside until `stop`; absent when there is nothing to ask. */
+    health: health && { start: health.start, stop: health.stop, get: health.get },
     routes,
     /** Lets the person at this machine through; a visitor needs a good link, or is answered here. */
     admit(req: IncomingMessage, res: ServerResponse, path: string): Admission {
@@ -71,7 +79,7 @@ export function createShareHost(deps: Deps) {
       if (req.method === 'GET' && path.startsWith('/s/')) return redeem(res, path.slice(3));
       const visitor = sessionOf(shares, round.id, req.headers);
       if (visitor) return { visitor };
-      reply(res, 401, 'text/plain', CLOSED, { 'cache-control': 'no-store' });
+      reply(res, 401, 'text/plain', CLOSED, { 'cache-control': 'no-store', [GATE_HEADER]: 'closed' });
       return 'sent';
     },
     /** The routes the person manages links with; a visitor or a page of another site may not. True when the path was one of them. */

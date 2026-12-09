@@ -1,9 +1,19 @@
 // plan: projects/deciboard/plans/share-link (P4). living-docs-exempt — this repo has no docs/features; docs/sharing.md and docs/board-help.md describe the panel.
 import { useMessages } from '../i18n';
-
-import type { ShareAccess, ShareAsk, ShareList } from './share-client';
+import type { ShareAccess, ShareAsk, ShareExpiry, ShareList } from './share-client';
 
 export type Expires = 'never' | 'days7' | 'submit';
+
+export const expiryOf = (value: Expires): ShareExpiry => (value === 'days7' ? { kind: 'days', days: 7 } : value === 'submit' ? { kind: 'submit' } : { kind: 'never' });
+export const valueOf = (expiry: ShareExpiry): Expires => (expiry.kind === 'days' ? 'days7' : expiry.kind);
+/** The tab's own storage, or nothing when the browser refuses it (a seam for tests passes another). */
+export const defaultStorage = (): Pick<Storage, 'getItem' | 'setItem'> | null => {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+};
 
 type PickersProps = { access: ShareAccess; expires: Expires; onAccess: (value: ShareAccess) => void; onExpires: (value: Expires) => void; label: string };
 
@@ -69,5 +79,25 @@ export function Why({ list }: { list: ShareList }) {
         </ul>
       )}
     </div>
+  );
+}
+
+/** Whether the public address opens from outside, as this board sees it: a line while it is fine, a warning with what to do when it is not. */
+export function HealthNote({ health }: { health: ShareList['health'] | undefined }) {
+  const m = useMessages();
+  if (!health) return null;
+  if (health.state === 'down') {
+    return (
+      <div className='rb-share-health rb-share-health-down' role='alert'>
+        <b>{m.shareHealthDownTitle}</b>
+        {health.reason ? <p>{m.shareHealthWhy(health.reason)}</p> : null}
+        <p>{m.shareHealthAdvice}</p>
+      </div>
+    );
+  }
+  return (
+    <p className='rb-muted rb-share-health' role='status'>
+      {health.state === 'ok' ? m.shareHealthOk(new Date(health.checkedAt ?? 0).toLocaleTimeString()) : m.shareHealthChecking}
+    </p>
   );
 }

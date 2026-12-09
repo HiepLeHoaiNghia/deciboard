@@ -7,6 +7,7 @@ import { type ShareAccess, type ShareExpiry, type ShareRecord, type ShareStore, 
 
 import { json, readBody } from './http-util';
 import type { ShareRequest, ShareRequests } from './share-requests';
+import type { TunnelHealth } from './tunnel-health';
 
 const settingsSchema = z.object({
   access: z.enum(['answer', 'view']).optional(),
@@ -27,6 +28,8 @@ export type ShareRoutesDeps = {
   unavailable?: string;
   /** The same, as a code the board turns into words of its own, with the tunnel the person already set up, if any. */
   why?: { code: 'no-store' | 'no-public-url' | 'two-tunnels'; hint: ShareHint | null };
+  /** What the board last saw when it asked its own public address (absent when it does not ask). */
+  health?: () => TunnelHealth;
 };
 
 const view = (record: ShareRecord) => ({
@@ -82,6 +85,7 @@ export function createShareRoutes(deps: ShareRoutesDeps) {
           code: deps.why?.code ?? 'ok',
           hint: deps.why?.hint ?? null,
           publicUrl: publicOrigin ?? null,
+          health: deps.health?.() ?? null,
           shares: store.list(roundId).filter((record) => shareState(record) === 'active').map(view),
           requests: requests.pending().map(viewRequest)
         });

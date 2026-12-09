@@ -13,6 +13,8 @@ export type ShareList = {
   /** The tunnel the person already set up (`deciboard tunnel setup`), to name in the reminder. */
   hint: { hostname: string; port: number } | null;
   publicUrl: string | null;
+  /** What the board saw when it asked its own public address from outside; null when it does not ask. */
+  health: { state: 'checking' | 'ok' | 'down'; checkedAt: number | null; since: number; reason: string | null } | null;
   shares: ShareLink[];
   requests: ShareAsk[];
 };
