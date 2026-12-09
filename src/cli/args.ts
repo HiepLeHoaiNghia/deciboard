@@ -40,7 +40,7 @@ export type Parsed =
   | { kind: 'error'; message: string };
 
 const OPEN_USAGE =
-  'Usage: deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-url <origin> | --share [--share-via <service,…> | --share-cmd <command with {port}> [--share-match <regex>]]] [--public-frame-url <origin>] [--open] [--watch] [--wait]';
+  'Usage: deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-url <origin> | --share [--share-cmd <command with {port}> [--share-match <regex>]]] [--public-frame-url <origin>] [--open] [--watch] [--wait]';
 const fail = (message: string, usage = OPEN_USAGE): Parsed => ({ kind: 'error', message: `${message}\n${usage}` });
 
 type Switches = { inject: boolean; open: boolean; watch: boolean; wait: boolean; reuse: boolean; fresh: boolean };
@@ -54,7 +54,7 @@ const SWITCHES: Record<string, Partial<Switches>> = {
 };
 
 const ASK_USAGE =
-  'Usage: deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin> | --share [--share-via <service,…> | --share-cmd <command with {port}> [--share-match <regex>]]] [--public-frame-url <origin>] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]';
+  'Usage: deciboard ask <round.json> [--target <url>] [--no-inject] [--public-url <origin> | --share [--share-cmd <command with {port}> [--share-match <regex>]]] [--public-frame-url <origin>] [--no-open] [--timeout 30s|5m|2h|0] [--reuse | --fresh]';
 /** A board nobody answers must not live for ever: a forgotten one ran for 1 day 14 hours. */
 const DEFAULT_ASK_TIMEOUT_MS = 8 * 60 * 60 * 1000;
 

@@ -61,19 +61,7 @@ The default tunnel runs cloudflared over **http2 (TCP)**, not its default QUIC (
 
 When the default tunnel cannot start, deciboard says why in plain words instead of cloudflared's own line, for the two causes that have a remedy (what cloudflared printed follows underneath, so nothing is hidden): **HTTP 429** (Cloudflare is limiting quick tunnels from your network address: a shared address such as an office, a VPN or a CI runner reaches the limit sooner than a home connection, and it can last many minutes; wait, or use `--share-cmd`), and **a certificate that cannot be checked** (a machine with no root certificates, such as a minimal Linux image: install `ca-certificates`). A command you give with `--share-cmd` is never explained, only shown what it printed. The **Install check** workflow reports a 429 on its runner as a warning (the link was not tested) rather than as a failed install.
 
-#### Other services, when Cloudflare refuses
-
-In a terminal, when Cloudflare's quick tunnel fails (HTTP 429, no network, cloudflared not downloaded), deciboard offers the next service **one by one and starts none without a yes**. With no terminal (an agent) it chooses nothing for you: the message names the flag. `--share-via` names the services yourself, tried in the order you give, with nothing asked in between: `--share-via cloudflare,tunnlgg` (Cloudflare first, then tunnl.gg).
-
-| `--share-via` | Service | Needs | What you give up |
-|---|---|---|---|
-| `cloudflare` | Cloudflare quick tunnel (the default) | cloudflared | HTTP 429 when one network address asks for many tunnels |
-| `tunnlgg` | [tunnl.gg](https://tunnl.gg) (server open source, MIT) | `ssh` | a browser sees a one-time warning page that the page runs on someone's computer; a tunnel lasts 24 hours at most |
-| `pinggy` | [Pinggy](https://pinggy.io) | `ssh` | 60 minutes per tunnel; your public IP address is in the link; a one-time warning page |
-
-Tested with the real services on macOS (the link answers 401 without the token and 302 with it): Cloudflare returning 429 (a stand-in cloudflared) then tunnl.gg, and Pinggy. **Not tested:** these two on Windows (`ssh` is there since Windows 10, but `-tt` without a console was not tried), and deciboard's fallback prompt in a real terminal (the prompt is covered by unit tests).
-
-**Tried and left out.** *Tunnelmole* (no account, npm): its hosted service answers **502 to every chunked HTTP response** (the default of Node, and so of the board), while a response with a `Content-Length` goes through; checked with a plain Node server and with the board. *Tailscale Funnel* and *NetBird expose* (public links through your own tailnet or account): they need an account, an installed client and an administrator to switch the feature on, which a first-time user does not have; use them with `--share-cmd` if your team already has them (not tested). *zrok, ngrok, Microsoft dev tunnels, LocalXpose*: an account first. *bore, rathole, chisel*: TCP only, no https. A relay you host yourself (sish, frp, the open-source tunnl.gg server) is the only way to be free of a shared service's limits and warning page: see the table above for `--share-cmd`.
+**Free relays that were tried and are not offered.** *Tunnelmole*: its service answers 502 to every chunked HTTP response (the default of Node, and so of the board); a response with a `Content-Length` goes through. *tunnl.gg* and *Pinggy* (over `ssh`, no account) gave a working link, but deciboard does not ship them: a browser first sees a warning page that the page runs on someone's computer, a tunnel lasts 24 hours (tunnl.gg) or 60 minutes (Pinggy), and Pinggy puts your public IP address in the link. *Tailscale Funnel* and *NetBird expose* need an account, an installed client and an administrator to switch the feature on. *zrok, ngrok, Microsoft dev tunnels, LocalXpose* need an account first. *bore, rathole, chisel* are TCP only, with no https. When Cloudflare refuses, wait, or use `--share-cmd` with a relay you run (sish, frp) or one you already trust.
 
 ### Where `--share` gets cloudflared (the same on Linux, macOS and Windows)
 

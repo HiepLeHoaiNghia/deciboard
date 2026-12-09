@@ -76,7 +76,7 @@ deciboard open round.json --target http://127.0.0.1:3000 --share
 2. `Board:`・`Public:`・`Share:` の行が表示されます。リンクなしの公開アドレスは **401**（閉鎖）を返し、リンクがあれば PM が閲覧専用でボードを開けます。
 3. **新しいアドレスは開けるまで 1〜2 分かかることがあります**（新しい `trycloudflare.com` 名の DNS が反映されるまで）。開かない場合は少し待って再試行してください。
 4. トンネルは http2（TCP）で動くため、UDP を遮断するネットワークでも接続できます。
-5. Cloudflare はクイックトンネルを続けて作れる回数を制限します（HTTP 429）。数分待つか、`--share-via tunnlgg`（`ssh` 経由、アカウント不要）、または `--share-cmd "<{port} を含む独自のトンネルコマンド>"` を使ってください。
+5. Cloudflare はクイックトンネルを続けて作れる回数を制限します（HTTP 429）。数分待つか、`--share-cmd "<{port} を含む独自のトンネルコマンド>"` を使ってください。
 
 詳細は[英語版 README](../../README.md) と [docs/sharing.md](../sharing.md) を参照してください。
 

@@ -32,14 +32,6 @@ describe('--share on open and ask: the command line', () => {
       }
     }
   });
-
-  it('A3: --share-via names services (and implies --share); an unknown name, or --share-cmd beside it, is refused', () => {
-    expect(parseArgs(['open', 'r.json', '--share-via', 'tunnlgg,pinggy'])).toMatchObject({ kind: 'open', share: { via: ['tunnlgg', 'pinggy'] } });
-    expect(parseArgs(['ask', 'r.json', '--share', '--share-via=cloudflare'])).toMatchObject({ kind: 'ask', share: { via: ['cloudflare'] } });
-    for (const args of [['r.json', '--share-via', 'ngrok'], ['r.json', '--share-via'], ['r.json', '--share-via', 'pinggy', '--share-cmd', 'x {port}']]) {
-      expect(parseArgs(['open', ...args])).toMatchObject({ kind: 'error' });
-    }
-  });
 });
 
 describe('--share through run()', () => {

@@ -74,7 +74,7 @@ Lệnh cuối mở bảng cạnh app local của bạn, tạo tunnel tạm và i
 2. Lệnh in ra các dòng `Board:`, `Public:`, `Share:`. Không có link thì địa chỉ công khai trả **401** (đóng); có link thì PM xem được bảng, chỉ xem.
 3. **Địa chỉ mới có thể mất một hai phút mới mở được** với người nhận (DNS của tên `trycloudflare.com` mới): nếu link chưa mở, chờ rồi thử lại.
 4. Tunnel chạy qua http2 (TCP), nên dùng được cả ở mạng chặn UDP.
-5. Cloudflare giới hạn số tunnel nhanh mở liên tiếp (HTTP 429): chờ vài phút, hoặc dùng `--share-via tunnlgg` (qua `ssh`, không cần tài khoản), hoặc `--share-cmd "<lệnh tunnel của bạn, có {port}>"`.
+5. Cloudflare giới hạn số tunnel nhanh mở liên tiếp (HTTP 429): chờ vài phút, hoặc dùng `--share-cmd "<lệnh tunnel của bạn, có {port}>"`.
 
 Chi tiết đầy đủ: [README tiếng Anh](../../README.md) và [docs/sharing.md](../sharing.md).
 
