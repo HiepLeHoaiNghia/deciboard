@@ -7,6 +7,7 @@ import { NONE } from '../../core/round-types';
 import { useMessages } from '../i18n';
 
 import { summaryOf } from './summary';
+import { Trail } from './trail';
 
 type Props = {
   round: Round;
@@ -49,8 +50,6 @@ type Props = {
 };
 
 const PART_WORD = { question: 'partQuestion', options: 'partOptions', diagram: 'partDiagram' } as const;
-/** `2026-11-10 09:05 UTC`: the time as the host wrote it, without the seconds and in no local zone. */
-const utc = (at: string) => `${at.slice(0, 16).replace('T', ' ')} UTC`;
 
 /** One item: the question, Show me with where it applies, the options (the recommended one tagged) and "no preference", the example, the notes. */
 export function ItemCard({ round, item, answer, highlighted, shown, current, conflictsWith, missed, notFound, onShow, onAnswer, onClear, onToggleHighlight, onNote, actions, trail = [], changed = [], onKeep, verdict, badge, locked = false }: Props) {
@@ -122,14 +121,7 @@ export function ItemCard({ round, item, answer, highlighted, shown, current, con
           </button>
         </p>
       ) : null}
-      {trail.length > 0 ? (
-        <ul className='rb-trail' aria-label={m.trailLabel}>
-          {trail.map((entry, at) => {
-            const word = (value: string) => item.options.find((option) => option.value === value)?.label ?? (value === NONE ? round.noPreference : value);
-            return <li key={`${entry.at}-${at}`}>{entry.to === null ? m.changedToNone(word(entry.from), utc(entry.at)) : m.changedFrom(word(entry.from), word(entry.to), utc(entry.at))}</li>;
-          })}
-        </ul>
-      ) : null}
+      <Trail round={round} item={item} trail={trail} />
       {shown ? (
         <p className={notFound ? 'rb-warnline' : 'rb-muted'} role='status'>
           {notFound ? m.outlinedNothing(item.target ?? '', item.where) : m.outlined}

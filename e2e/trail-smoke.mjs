@@ -50,15 +50,17 @@ try {
   await page.waitForFunction(() => document.querySelector('.rb-saved')?.textContent?.startsWith('Saved'));
   check((await card(page, first.id).locator('.rb-trail').count()) === 0, 'the first answer is not a change: no trail yet');
   await card(page, first.id).getByRole('radio', { name: labelB }).check();
-  const line = card(page, first.id).locator('.rb-trail li');
-  await line.first().waitFor();
-  const text = (await line.first().textContent()) ?? '';
+  const line = card(page, first.id).locator('.rb-trail-latest');
+  await line.waitFor();
+  // The line in sight cuts a long option; its title has the whole of it.
+  const text = (await line.getAttribute('title')) ?? '';
   check(text.startsWith(`Changed from "${labelA}" to "${labelB}" at `) && text.endsWith(' UTC'), `the card shows the change: ${text}`);
   check((await card(page, second.id).locator('.rb-trail').count()) === 0, 'and only on the card of that item');
   check(onDisk().history?.length === 1 && onDisk().history[0].from === first.options[0].value && onDisk().history[0].to === first.options[1].value, 'the answers file keeps the same entry in history[]');
   await card(page, first.id).getByRole('radio', { name: labelA }).check();
-  await page.waitForFunction((id) => document.querySelectorAll(`[data-item="${id}"] .rb-trail li`).length === 2, first.id);
-  check(true, 'a second change adds a second line');
+  await page.waitForFunction((id) => document.querySelectorAll(`[data-item="${id}"] .rb-trail-more li`).length === 1, first.id);
+  const folded = await card(page, first.id).locator('.rb-trail-more').evaluate((el) => ({ open: el.open, summary: el.querySelector('summary')?.textContent }));
+  check(!folded.open && folded.summary === '1 earlier change', `a second change folds the first under "${folded.summary}", closed`);
   one.child.kill('SIGINT');
 
   // J2: the round is answered completely, then presented again with one item changed.

@@ -54,6 +54,7 @@ export const en = {
   noteOptional: 'Note (optional)',
   notePlaceholder: 'Anything the agent should know',
   trailLabel: 'Changes to this answer',
+  trailEarlier: (count: number) => `${count} earlier ${count === 1 ? 'change' : 'changes'}`,
   changedFrom: (from: string, to: string, at: string) => `Changed from "${from}" to "${to}" at ${at}`,
   changedToNone: (from: string, at: string) => `Changed from "${from}" to no answer at ${at}`,
   changedSince: (parts: string) => `Changed since you answered: ${parts}`,
