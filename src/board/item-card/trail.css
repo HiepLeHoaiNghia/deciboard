@@ -1,11 +1,13 @@
 /* The changes of an answer: a row per change (what it was, an arrow, what it is, when); the latest in sight, the earlier ones folded. */
 .rb-trail {
+  min-width: 0;
   margin: 8px 0;
   font-size: 0.88em;
 }
 
 .rb-chg {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px 8px;
   align-items: center;
   justify-content: space-between;
@@ -17,7 +19,7 @@
 
 .rb-chg-flow {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 18em;
   gap: 4px;
   align-items: center;
   min-width: 0;
@@ -30,14 +32,18 @@
   color: var(--rb-muted);
 }
 
+/* An option is up to two lines, then cut with an ellipsis (its tooltip has the whole text): a narrow sidebar still shows enough to tell which option it is. */
 .rb-chip {
+  display: -webkit-box;
   min-width: 0;
   max-width: 100%;
-  padding: 0 8px;
+  padding: 1px 8px;
   overflow: hidden;
-  border-radius: 999px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border-radius: 10px;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 /* What it was: quiet and struck through. What it is: the accent. No answer: dashed, so it is not mistaken for an option. */
@@ -97,6 +103,8 @@
 
 .rb-trail-more ul {
   display: grid;
+  /* A column that may shrink below its content, as in the card: otherwise the rows (chips that do not wrap) widen the sidebar. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 4px 0 0;
   padding: 0;
