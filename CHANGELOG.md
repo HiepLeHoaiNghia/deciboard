@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.4.1...v0.5.0) (2026-12-09)
+
+
+### Features
+
+* **share:** --share-via and a fallback to tunnl.gg or Pinggy when Cloudflare refuses ([435fd04](https://github.com/HiepLeHoaiNghia/deciboard/commit/435fd04bdd7c6ca6b32e5ff8baf33989dc5502be))
+
 ## [0.4.1](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.4.0...v0.4.1) (2026-12-09)
 
 
