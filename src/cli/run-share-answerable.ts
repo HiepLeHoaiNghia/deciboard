@@ -3,7 +3,8 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import { needsPage, standaloneHtml } from '../export/standalone-html';
+import { needsPage } from '../core/round-live';
+import { standaloneHtml } from '../export/standalone-html';
 import { loadRound, RoundRefused } from '../host/round-file';
 
 import { type Io, refused, type Result } from './io';

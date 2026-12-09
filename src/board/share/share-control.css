@@ -32,6 +32,12 @@
   box-shadow: 0 6px 24px color-mix(in srgb, var(--rb-text) 24%, transparent);
 }
 
+/* Opened from the right edge of its button instead, when from the left edge it would run off the window. */
+.rb-share-panel-flip {
+  right: 0;
+  left: auto;
+}
+
 .rb-share-panel p {
   margin: 8px 0;
 }
@@ -197,4 +203,18 @@
   margin-left: 6px;
   border-radius: 50%;
   background: var(--rb-danger);
+}
+
+.rb-share-file {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rb-line);
+}
+
+.rb-share-file p {
+  margin: 4px 0;
+}
+
+.rb-share-file a {
+  text-decoration: none;
 }

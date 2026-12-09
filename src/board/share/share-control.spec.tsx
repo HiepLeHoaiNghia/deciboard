@@ -1,5 +1,5 @@
 // living-docs-exempt — spec only; docs/sharing.md is updated in P7.
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { MadeLink, ShareApi, ShareList } from './share-client';
@@ -32,7 +32,8 @@ const host = (start: Partial<ShareList> = {}) => {
     }),
     deny: vi.fn(async (id) => {
       state.requests = state.requests.filter((ask) => ask.id !== id);
-    })
+    }),
+    receive: vi.fn(async () => ({ status: 'answered', answered: 2, total: 2, unanswered: 0 }))
   };
   return { api, state };
 };
@@ -213,7 +214,8 @@ describe('the Share control when the public address stops opening', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('The link does not open from outside right now');
     expect(alert.textContent).toContain('the address answers HTTP 530, not this board');
-    expect(alert.textContent).toContain('deciboard share <round.json> --answerable');
+    expect(alert.textContent).toContain('send a file instead, with the button below');
+    expect(screen.getByRole('link', { name: 'Download the file to send' })).toBeTruthy();
     expect(screen.getByRole('img', { name: 'The link is not reachable' })).toBeTruthy();
   });
 
@@ -224,5 +226,65 @@ describe('the Share control when the public address stops opening', () => {
     await screen.findByText(/No link yet/);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(/opens from outside/)).toBeNull();
+  });
+});
+
+describe('the Share control when no link can be used: the file', () => {
+  const reply = (text: string) => ({ text: async () => text });
+  const choose = (files: { text: () => Promise<string> }[]) => fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files } });
+
+  it('F1: the panel offers the file whatever the state of the link: a download of the board (the host route) and a button to load the reply', async () => {
+    const { api } = host({ available: false, code: 'no-public-url', reason: 'Start the board with --public-url' });
+    show(api);
+    await press(/Share/);
+    const link = (await screen.findByRole('link', { name: 'Download the file to send' })) as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/__rb/answerable');
+    expect(link.hasAttribute('download')).toBe(true);
+    expect(screen.getByText('Load the reply you got')).toBeTruthy();
+    expect(screen.queryByText(/cannot show a live page/)).toBeNull();
+  });
+
+  it('F2: the items that need a live page are named, because the file shows only their question and options', async () => {
+    const { api } = host();
+    render(<ShareControl api={api} storage={memory()} everyMs={60_000} file={{ live: ['UI-1', 'UI-3'] }} />);
+    await press(/Share/);
+    expect(await screen.findByText(/These items show only their question and options: UI-1, UI-3\./)).toBeTruthy();
+  });
+
+  it('F3: a reply that is loaded goes to the host as text, says how many were answered, and tells the board to read the answers again', async () => {
+    const { api } = host();
+    const onLoaded = vi.fn();
+    render(<ShareControl api={api} storage={memory()} everyMs={60_000} file={{ onLoaded }} />);
+    await press(/Share/);
+    await screen.findByText('Load the reply you got');
+    await act(async () => choose([reply('{"deciboard":"reply"}')]));
+    expect(api.receive).toHaveBeenCalledExactlyOnceWith('{"deciboard":"reply"}');
+    expect(await screen.findByText('Reply loaded: 2 of 2 answered (answered).')).toBeTruthy();
+    expect(onLoaded).toHaveBeenCalledOnce();
+  });
+
+  it('F4: a reply the host refuses says why, and nothing is reloaded', async () => {
+    const { api } = host();
+    vi.mocked(api.receive).mockRejectedValueOnce(new Error('That reply answers the round "other", not this one ("logging").'));
+    const onLoaded = vi.fn();
+    render(<ShareControl api={api} storage={memory()} everyMs={60_000} file={{ onLoaded }} />);
+    await press(/Share/);
+    await screen.findByText('Load the reply you got');
+    await act(async () => choose([reply('{}')]));
+    expect(await screen.findByText(/The reply was not loaded: That reply answers the round "other"/)).toBeTruthy();
+    expect(onLoaded).not.toHaveBeenCalled();
+  });
+
+  it('F5: the panel opens from the left edge of its button, and from the right edge when from the left it would run off the window', async () => {
+    const { api } = host();
+    show(api);
+    await press(/Share/);
+    expect(document.querySelector('.rb-share-panel')?.className).toBe('rb-share-panel');
+    cleanup();
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ right: window.innerWidth + 200 } as DOMRect);
+    show(host().api);
+    await press(/Share/);
+    expect(document.querySelector('.rb-share-panel')?.className).toContain('rb-share-panel-flip');
+    spy.mockRestore();
   });
 });

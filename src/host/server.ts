@@ -11,6 +11,7 @@ import { boardConfig } from './board-config';
 import { answersPathOf, readAnswersFile } from './answers-io';
 import { serveAsset } from './board-assets';
 import { boardHtml, createAnswersSaver } from './board-page';
+import { createFileShare } from './file-share';
 import { registerBoard, type Registration } from './board-registration';
 import { hostAllowed, isForeign, json, NO_FRAMING, pathnameOf, reply } from './http-util';
 import { createProbe, type HostProbe } from './probe';
@@ -123,6 +124,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
   const config = boardConfig({ round, target, inject, singleOrigin, targetSuffix, roundPath: options.roundPath, answersPath, scriptReady, watch: feed !== null, share: share.config });
   const page = boardHtml(round.title, ROOT);
   const save = createAnswersSaver({ round, roundPath: options.roundPath, answersPath, now, history: options.history, registration: () => registration });
+  const fileShare = createFileShare({ round, roundPath: options.roundPath, answersPath, boardDir: options.assets.boardDir, root: ROOT, now, history: options.history, registration: () => registration });
 
   const board = async (req: IncomingMessage, res: ServerResponse, path: string, visitor?: ShareRecord) => {
     const method = req.method ?? 'GET';
@@ -140,6 +142,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
     if (path === `${ROOT}/identity` && method === 'GET') return json(res, 200, { id });
     if (path === `${ROOT}/watch` && method === 'GET' && feed) return feed.join(res);
     if (path === `${ROOT}/answers` && method === 'GET') return json(res, 200, await readAnswersFile(answersPath, round));
+    if (await fileShare(req, res, path, visitor, allowed)) return;
     if (await share.manage(req, res, path, visitor, allowed)) return;
     if (method === 'POST' && (path === `${ROOT}/answers` || path === `${ROOT}/probe`)) {
       if (isForeign(req.headers, allowed)) return json(res, 403, { error: 'Foreign origin.' });

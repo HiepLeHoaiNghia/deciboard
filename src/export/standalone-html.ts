@@ -7,10 +7,6 @@ import { escape } from '../host/http-util';
 const inJson = (value: unknown): string => JSON.stringify(value).replaceAll('<', '\\u003c').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029');
 const inScript = (code: string): string => code.replace(/<(\/script|!--)/gi, '<\\$1');
 
-/** Why a round cannot travel in a file: an option that changes a page, or an outline on one, needs the page the board is beside. */
-export const needsPage = (round: Round): string[] =>
-  round.items.filter((item) => item.target !== undefined || item.options.some((option) => (option.ops?.length ?? 0) > 0)).map((item) => item.id);
-
 /**
  * One HTML file that is the whole board with the round inside it: no server, no network, no account. Opened from a disk it answers the board's
  * calls inside the page (`installStandalone`), keeps the answers in the browser and offers a reply file to send back.

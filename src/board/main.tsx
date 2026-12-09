@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import type { Feedback } from '../core/feedback';
 import type { Answers, Round } from '../core/round-types';
 import type { Changed, TrailEntry } from '../core/trail';
+import { needsPage } from '../core/round-live';
 
 import { ShareControl, shareClient } from './share';
 
@@ -63,7 +64,7 @@ function App({ config, round, initial }: { config: Config; round: Round; initial
   return (
     <ReviewBoard
       round={round}
-      share={shareApi ? <ShareControl api={shareApi} /> : undefined}
+      share={shareApi ? <ShareControl api={shareApi} file={{ live: needsPage(round) }} /> : undefined}
       target={config.frame}
       initialAnswers={initial.answers}
       initialFeedback={initial.feedback}

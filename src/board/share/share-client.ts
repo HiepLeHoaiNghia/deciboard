@@ -19,6 +19,8 @@ export type ShareList = {
   requests: ShareAsk[];
 };
 export type MadeLink = { id: string; token: string; url: string };
+/** What the host says when a reply from a file is loaded. */
+export type Received = { status: string; answered: number; total: number; unanswered: number };
 
 /** What the Share control asks of the board's host (the person's own address: `/__rb/shares`). */
 export type ShareApi = {
@@ -29,6 +31,8 @@ export type ShareApi = {
   regenerate: (id: string) => Promise<MadeLink>;
   allow: (id: string) => Promise<MadeLink | undefined>;
   deny: (id: string) => Promise<void>;
+  /** The text of a reply file (`<round id>.reply.json`) from someone who answered the file of this round. */
+  receive: (text: string) => Promise<Received>;
 };
 
 export function shareClient(fetcher: typeof fetch = (...args) => fetch(...args)): ShareApi {
@@ -48,6 +52,12 @@ export function shareClient(fetcher: typeof fetch = (...args) => fetch(...args))
       const settled = await call<{ url: string | null; shareId?: string }>(`share-requests/${id}/allow`, {});
       return settled.url && settled.shareId ? { id: settled.shareId, token: '', url: settled.url } : undefined;
     },
-    deny: async (id) => void (await call(`share-requests/${id}/deny`, {}))
+    deny: async (id) => void (await call(`share-requests/${id}/deny`, {})),
+    receive: async (text) => {
+      const reply = await fetcher('/__rb/receive', { method: 'POST', headers: { 'content-type': 'application/json' }, body: text });
+      const said = (await reply.json().catch(() => ({}))) as Received & { error?: string };
+      if (!reply.ok) throw new Error(said.error ?? `the host answered ${reply.status}`);
+      return said;
+    }
   };
 }

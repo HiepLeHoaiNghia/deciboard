@@ -5,7 +5,7 @@ import { useMessages } from '../i18n';
 import { Icon, ICONS } from '../shared';
 
 import type { ShareAccess, ShareApi, ShareExpiry, ShareLink, ShareList } from './share-client';
-import { AskCard, defaultStorage, type Expires, expiryOf, HealthNote, Pickers, valueOf, Why } from './share-parts';
+import { AskCard, defaultStorage, type Expires, expiryOf, FileSection, HealthNote, Pickers, useFlip, valueOf, Why } from './share-parts';
 
 type Props = {
   api: ShareApi;
@@ -15,6 +15,8 @@ type Props = {
   storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
   /** How often the host is asked what changed, in ms. */
   everyMs?: number;
+  /** The file section: the items a file cannot show (they need a live page), and what to do once a reply is loaded (default: read the answers again). */
+  file?: { live?: string[]; onLoaded?: () => void };
 };
 
 const KEPT = 'rb-share-links';
@@ -24,7 +26,7 @@ const KEPT = 'rb-share-links';
  * stop it, and answer an agent that asks to share. The host keeps only a hash of each token, so a link can be shown only when it is
  * made; this tab keeps the ones it made until it is closed.
  */
-export function ShareControl({ api, writeText = (text) => navigator.clipboard.writeText(text), storage = defaultStorage(), everyMs = 3000 }: Props) {
+export function ShareControl({ api, writeText = (text) => navigator.clipboard.writeText(text), storage = defaultStorage(), everyMs = 3000, file }: Props) {
   const m = useMessages();
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<ShareList | null>(null);
@@ -39,6 +41,7 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
   const [said, setSaid] = useState('');
   const [adding, setAdding] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const flip = useFlip(open, root);
 
   const remember = (id: string, url: string) =>
     setUrls((now) => {
@@ -175,7 +178,7 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
         {down ? <span className='rb-share-dot' role='img' aria-label={m.shareHealthDot} /> : null}
       </button>
       {open ? (
-        <section className='rb-share-panel' role='dialog' aria-label={m.shareTitle}>
+        <section className={flip ? 'rb-share-panel rb-share-panel-flip' : 'rb-share-panel'} role='dialog' aria-label={m.shareTitle}>
           <header className='rb-share-head'>
             <b>{m.shareTitle}</b>
             <button type='button' className='rb-ib' aria-label={m.shareClose} onClick={closePanel}>
@@ -238,6 +241,7 @@ export function ShareControl({ api, writeText = (text) => navigator.clipboard.wr
               <p className='rb-muted rb-share-note'>{m.shareOnlyWhileRunning}</p>
             </>
           ) : null}
+          <FileSection live={file?.live ?? []} api={api} onLoaded={file?.onLoaded} />
         </section>
       ) : null}
     </div>
