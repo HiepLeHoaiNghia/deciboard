@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.4.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.3.4...v0.4.0) (2026-12-09)
+
+
+### Features
+
+* **board:** a change of an answer is a row: what it was, an arrow, what it is, when ([b7d652f](https://github.com/HiepLeHoaiNghia/deciboard/commit/b7d652fec6d0aa70ca4052d65fe7c1793340d478))
+* **board:** the card shows the latest change of an answer and folds the earlier ones ([cb7ee8d](https://github.com/HiepLeHoaiNghia/deciboard/commit/cb7ee8d22369eb15ab3495df20e8b261bdaaf088))
+* **board:** the floating menu is dragged by its handle, stays inside the page, folds, and remembers where it is ([2b40436](https://github.com/HiepLeHoaiNghia/deciboard/commit/2b40436f96d68c798b5a457a6a070fa3313ac467))
+* **board:** the Share panel is a compact popover: one line per link, choices behind it, new link on demand ([cd22e58](https://github.com/HiepLeHoaiNghia/deciboard/commit/cd22e58016fb8f2160e22eaae6c900dabedba6bc))
+
+
+### Documentation
+
+* **readme:** how to upgrade, and a visible link to the npm page, in the four READMEs ([52f1d4a](https://github.com/HiepLeHoaiNghia/deciboard/commit/52f1d4a93c25ed7e3e334d1a3cc27f3394f195a1))
+
+
+### Refactoring
+
+* **board:** the share panel's small parts (choices, agent request, why) live in share-parts.tsx ([34854aa](https://github.com/HiepLeHoaiNghia/deciboard/commit/34854aa5b5447538d955588833ccc4dd0bad6f3f))
+
 ## [0.3.4](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.3.3...v0.3.4) (2026-12-08)
 
 
