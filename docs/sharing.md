@@ -2,31 +2,14 @@
 <!-- living-docs-exempt — this repo has no docs/features; this file is the living doc for the feature. -->
 # Sharing a decision
 
-For sharing a finished decision with someone who does not run Deciboard, `deciboard share` offers **two read-only snapshot options** below (for opt-in live-board sharing behind your own tunnel or reverse proxy, see the section at the end). To let the other person **answer**, with no tunnel, no account and nothing to install, send one file: see "A file the other person answers" just below.
+The main way to let someone answer is the live board shared through a tunnel: `deciboard open round.json --share` (see "Fastest, with nothing set up: `--share`" below). `deciboard share` makes two **read-only snapshots**, and, as an option for when a tunnel is not wanted, a file the other person answers (see the last section).
 
 ```
+deciboard open round.json --share                  # the live board, through a tunnel: the main way
 deciboard share <round.json | history id> [--section ID] [-o FILE] [--revision N] [--gist [--yes]]
-deciboard share <round.json> --answerable [-o FILE]
-deciboard receive <reply.json> <round.json>
+deciboard share <round.json> --answerable [-o FILE]  # option: one file the other person answers
+deciboard receive <reply.json> <round.json>          # the reply of that file
 ```
-
-## A file the other person answers (no tunnel, no account, nothing to install)
-
-```
-deciboard share round.json --answerable            # writes round.answerable.html
-deciboard receive round.reply.json round.json      # when the reply comes back
-deciboard ask round.json --reuse                   # print the decisions (an agent runs this)
-```
-
-`--answerable` writes **one HTML file** that is the whole board with the round inside it (about 0.7 MB). Send it as it is, by email, chat or a ticket. The other person opens it in a browser from their disk. It needs no internet and no account, and nothing runs on your machine, so there is no tunnel, no address that can stop answering and no third-party service in the way: the file depends on nothing outside itself.
-
-What the other person does: open the file, choose, press **Submit**. Their browser then offers `<round id>.reply.json` (a bar at the foot of the page also has a button to download it again), and they send that small file back. Their choices are kept in that browser between visits, so they can close the page and come back.
-
-`deciboard receive` applies the reply with **the same rules as an answer given on a board of your machine**: a round that is not complete stays in progress, a reply for another round is refused (naming it), a file that is not a reply is refused. The hashes that notice a changed item are written by your machine, not by the page. Then `deciboard ask round.json --reuse` prints the decisions.
-
-**What a file cannot do.** It has no page to show: an item that changes or points at a live page (`ops`, `target`) shows its question and options only, and `share --answerable` names those items. Use `--share` for them. The reply is a file, so it travels by whatever you already use; nothing says who sent it, so trust it as much as the channel it came through.
-
-**Tested** in a real browser (Playwright, headless) with the network switched off and the file opened from a disk: Chromium and WebKit (the engine of Safari) both showed the board, made no request outside the file, kept the answers across a reload, offered the reply on Submit, and `receive` and `ask --reuse` gave back the same three decisions. **Not tested:** Firefox (no build that fits the test tool is on the test machine), and the Safari, Chrome and Firefox applications themselves.
 
 ## 1. Send the file
 
@@ -151,3 +134,22 @@ Exit code **7** means nothing is wrong: you have something to do, then run the s
 **By an agent.** The MCP tools `deciboard_tunnel_setup` (same arguments, plus `login`), `deciboard_tunnel_status` and `deciboard_tunnel_run` (`start` or `stop`) work the same way: the agent goes as far as it can, gets `ready: false` with `next` at the first step that is yours, tells you, waits, and calls again with the same arguments. You give it the address; you do the browser login (`login: true` only after you agreed, because it opens your browser and waits); it never sees a password.
 
 Then: `deciboard tunnel start`, `deciboard open round.json --public-url https://decide.example.com --port 4747`, and `deciboard share link …` or the Share button.
+
+## An option when you do not want a tunnel: a file the other person answers (no account, nothing to install)
+
+```
+deciboard share round.json --answerable            # writes round.answerable.html
+deciboard receive round.reply.json round.json      # when the reply comes back
+deciboard ask round.json --reuse                   # print the decisions (an agent runs this)
+```
+
+`--answerable` writes **one HTML file** that is the whole board with the round inside it (about 0.7 MB). Send it as it is, by email, chat or a ticket. The other person opens it in a browser from their disk. It needs no internet and no account, and nothing runs on your machine, so there is no tunnel, no address that can stop answering and no third-party service in the way: the file depends on nothing outside itself.
+
+What the other person does: open the file, choose, press **Submit**. Their browser then offers `<round id>.reply.json` (a bar at the foot of the page also has a button to download it again), and they send that small file back. Their choices are kept in that browser between visits, so they can close the page and come back.
+
+`deciboard receive` applies the reply with **the same rules as an answer given on a board of your machine**: a round that is not complete stays in progress, a reply for another round is refused (naming it), a file that is not a reply is refused. The hashes that notice a changed item are written by your machine, not by the page. Then `deciboard ask round.json --reuse` prints the decisions.
+
+**What a file cannot do.** It has no page to show: an item that changes or points at a live page (`ops`, `target`) shows its question and options only, and `share --answerable` names those items. Use `--share` for them. The reply is a file, so it travels by whatever you already use; nothing says who sent it, so trust it as much as the channel it came through.
+
+**Tested** in a real browser (Playwright, headless) with the network switched off and the file opened from a disk: Chromium and WebKit (the engine of Safari) both showed the board, made no request outside the file, kept the answers across a reload, offered the reply on Submit, and `receive` and `ask --reuse` gave back the same three decisions. **Not tested:** Firefox (no build that fits the test tool is on the test machine), and the Safari, Chrome and Firefox applications themselves.
+
