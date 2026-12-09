@@ -12,6 +12,8 @@ export type ShareTunnelSpec = {
   command?: string;
   /** A regular expression for that address in what the command prints (default: the first https address). */
   match?: string;
+  /** `--share-via`: the services to try, in this order; read by the CLI, never by the starter itself. */
+  via?: string[];
 };
 
 export interface ShareTunnel {

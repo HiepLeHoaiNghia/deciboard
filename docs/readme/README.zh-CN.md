@@ -76,7 +76,7 @@ deciboard open round.json --target http://127.0.0.1:3000 --share
 2. 命令会输出 `Board:`、`Public:`、`Share:` 几行。没有链接时公网地址返回 **401**（关闭）；带链接时 PM 可只读查看看板。
 3. **新地址可能需要一两分钟才能打开**（全新 `trycloudflare.com` 域名的 DNS 生效需要时间）：链接暂时打不开就稍等再试。
 4. 隧道通过 http2（TCP）运行，因此在屏蔽 UDP 的网络中也能连通。
-5. Cloudflare 会限制连续创建快速隧道的次数（HTTP 429）：请等几分钟，或改用 `--share-cmd "<你的隧道命令，含 {port}>"`。
+5. Cloudflare 会限制连续创建快速隧道的次数（HTTP 429）：请等几分钟，或改用 `--share-via tunnlgg`（通过 `ssh`，无需账号），或 `--share-cmd "<你的隧道命令，含 {port}>"`。
 
 完整说明见[英文 README](../../README.md) 与 [docs/sharing.md](../sharing.md)。
 
