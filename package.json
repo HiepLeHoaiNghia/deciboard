@@ -80,6 +80,7 @@
     "test:diagram": "node e2e/diagram-smoke.mjs",
     "test:responsive": "node e2e/responsive-smoke.mjs",
     "test:device": "node e2e/device-smoke.mjs",
+    "test:mobile": "node e2e/mobile-smoke.mjs",
     "test:history": "node e2e/history-smoke.mjs",
     "test:export": "node e2e/export-smoke.mjs",
     "test:share": "node e2e/share-smoke.mjs",
