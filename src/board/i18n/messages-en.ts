@@ -187,6 +187,10 @@ export const en = {
   tabDiagram: 'Diagram',
   tabMock: 'Mock',
   mockOfOption: (label: string) => `Mock of ${label}`,
+  deviceLabel: 'Page width', // living-docs-exempt — message text, docs/board-help.md describes the board
+  devicePhone: 'Phone',
+  deviceDesktop: 'Desktop',
+  deviceTitle: (px: number) => `Show the page laid out at ${px} px wide (press again to fit the stage)`,
   showPage: 'Show page',
   hidePage: 'Hide page',
   pageWaiting: 'Waiting for the page to answer…',

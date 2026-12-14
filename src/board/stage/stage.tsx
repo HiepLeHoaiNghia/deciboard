@@ -1,3 +1,4 @@
+// living-docs-exempt — this repo has no docs/features; docs/board-help.md and the README describe the board.
 import { useState } from 'react';
 
 import { EditorialDiagram } from '../../render/EditorialDiagram';
@@ -5,6 +6,7 @@ import { useMessages } from '../i18n';
 
 import { CompareView } from './compare-view';
 import { MockCompare } from './mock-compare';
+import { type Device, PageFrame } from './page-frame';
 import type { StageConnection, StageModel, StageStatus } from './stage-model';
 
 type DiagramModel = Extract<StageModel, { kind: 'diagram' }>;
@@ -15,7 +17,7 @@ type View = 'diagram' | 'mock';
  * The diagram of the item in focus, or, on request, the diagrams of two of its options side by side. When there is a page under review
  * the item also has a Mock tab (the page in its frame), where Compare puts the pages of two options side by side.
  */
-function DiagramStage({ model, view, onView }: { model: DiagramModel; view: View; onView: (view: View) => void }) {
+function DiagramStage({ model, view, onView, device, onDevice }: { model: DiagramModel; view: View; onView: (view: View) => void; device: Device; onDevice: (device: Device) => void }) {
   const m = useMessages();
   const [comparing, setComparing] = useState(false);
   const mock = model.mock && view === 'mock' ? model.mock : null;
@@ -53,7 +55,9 @@ function DiagramStage({ model, view, onView }: { model: DiagramModel; view: View
           <MockCompare options={model.options} />
         ) : (
           <>
-            <iframe ref={mock.frameRef} className='rb-frame' title={m.pageUnderReviewTitle} src={mock.src} onLoad={mock.onLoad} />
+            <PageFrame device={device} onDevice={onDevice}>
+              <iframe ref={mock.frameRef} className='rb-frame' title={m.pageUnderReviewTitle} src={mock.src} onLoad={mock.onLoad} />
+            </PageFrame>
             <Status status={mock.status} />
           </>
         )
@@ -100,9 +104,10 @@ function Status({ status }: { status: StageStatus }) {
 export function Stage({ model }: { model: StageModel }) {
   const m = useMessages();
   const [view, setView] = useState<View>('diagram');
+  const [device, setDevice] = useState<Device>(null);
   return (
     <main className='rb-stage'>
-      {model.kind === 'diagram' ? <DiagramStage model={model} view={view} onView={setView} /> : null}
+      {model.kind === 'diagram' ? <DiagramStage model={model} view={view} onView={setView} device={device} onDevice={setDevice} /> : null}
       {model.kind === 'picture' ? (
         <>
           <div className='rb-picture'>
@@ -114,7 +119,9 @@ export function Stage({ model }: { model: StageModel }) {
       ) : null}
       {model.kind === 'frame' ? (
         <>
-          <iframe ref={model.frameRef} className='rb-frame' title={m.pageUnderReviewTitle} src={model.src} onLoad={model.onLoad} />
+          <PageFrame device={device} onDevice={setDevice}>
+            <iframe ref={model.frameRef} className='rb-frame' title={m.pageUnderReviewTitle} src={model.src} onLoad={model.onLoad} />
+          </PageFrame>
           <Status status={model.status} />
         </>
       ) : null}

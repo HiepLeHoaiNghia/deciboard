@@ -8,6 +8,7 @@
 @import './sidebar/sidebar.css';
 @import './overview-rail/overview-rail.css';
 @import './stage/stage.css';
+@import './stage/page-frame.css'; /* living-docs-exempt — CSS import */
 @import './layout/layout.css';
 @import './round-actions/round-actions.css';
 @import './item-actions/item-actions.css';
