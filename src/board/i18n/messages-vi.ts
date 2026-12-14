@@ -184,6 +184,10 @@ export const vi: Messages = {
   tabDiagram: 'Sơ đồ',
   tabMock: 'Bản mẫu',
   mockOfOption: (label) => `Bản mẫu của ${label}`,
+  deviceLabel: 'Độ rộng trang', // living-docs-exempt — message text, docs/board-help.md describes the board
+  devicePhone: 'Điện thoại',
+  deviceDesktop: 'Máy tính',
+  deviceTitle: (px) => `Hiện trang theo độ rộng ${px} px (bấm lại để vừa khung)`,
   showPage: 'Hiện trang',
   hidePage: 'Ẩn trang',
   pageWaiting: 'Đang chờ trang trả lời…',
