@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { chromium } from '@playwright/test';
 
-import { check, results } from './e2e-kit.mjs';
+import { check, results, startDeciboard, startTestTarget } from './e2e-kit.mjs'; // living-docs-exempt — e2e script
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const work = mkdtempSync(join(tmpdir(), 'deciboard-mobile-'));
@@ -71,6 +71,15 @@ try {
   await page.getByRole('button', { name: 'Hide page' }).tap();
   check(!(await page.locator('.rb-stage').isVisible()), '390: Hide page closes the stage');
 
+  // K5: nothing a phone cannot use: no width presets, and the floating menu starts folded so it does not cover the options. living-docs-exempt — e2e script.
+  const fresh = await (await browser.newContext(phone)).newPage();
+  await fresh.goto(boardUrl, { waitUntil: 'networkidle' });
+  check(!(await fresh.locator('.rb-sidebar .rb-head').isVisible()), '390: the width presets are not shown');
+  check((await fresh.locator('.rb-fab').getAttribute('data-folded')) !== null, '390: the floating menu starts folded on a first visit');
+  const fab = await box(fresh, '.rb-fab');
+  check(fab !== null && fab.height < 120, `390: the folded menu is small (${Math.round(fab?.height ?? 0)} px high)`);
+  await fresh.context().close();
+
   // K4: Submit is reachable by touch and the answers go in.
   const submit = page.getByRole('button', { name: /Confirm all|Submit decisions/ });
   await submit.scrollIntoViewIfNeeded();
@@ -79,6 +88,33 @@ try {
   await submit.tap();
   for (let i = 0; i < 60 && exited === null; i++) await sleep(100);
   check(exited === 0, `390: ask exits 0 after Submit by touch (exit ${exited})`);
+
+  // K6: the mock of a ui decision on the real page, by touch: Show me opens the page, a tapped option changes it.
+  const app = await startTestTarget();
+  copyFileSync(join(root, 'e2e/fixtures/sample.round.json'), join(work, 'sample.round.json')); // a copy: the answers file is written beside the round. living-docs-exempt — e2e script
+  const second = await startDeciboard(join(root, 'dist/cli.mjs'), join(work, 'sample.round.json'), app.url);
+  try {
+    const ui = await (await browser.newContext(phone)).newPage();
+    await ui.goto(second.boardUrl, { waitUntil: 'networkidle' });
+    await ui.locator('details.rb-section').evaluateAll((sections) => sections.forEach((section) => (section.open = true)));
+    const card = ui.locator('.rb-item', { hasText: 'UI-1' }).first();
+    await card.scrollIntoViewIfNeeded();
+    await card.getByRole('button', { name: /Show me/ }).tap();
+    await sleep(1500);
+    const frame = ui.frames().find((f) => f !== ui.mainFrame());
+    check(await ui.locator('.rb-stage').isVisible() && frame !== undefined, '390: Show me opens the real page in the stage');
+    const label = () => frame?.evaluate(() => document.querySelector('#login-btn')?.textContent?.trim());
+    check((await label()) === 'Sign In', `390: the real page shows its own button first (${await label()})`);
+    await card.getByRole('radio').first().tap();
+    await sleep(900);
+    check((await label()) === 'Sign In With Passkey', `390: tapping an option changes the button on the real page (${await label()})`);
+    const shown = await box(ui, '.rb-stage');
+    check(shown !== null && shown.width >= 390 * 0.95, `390: the real page is as wide as the screen (${Math.round(shown?.width ?? 0)} px)`);
+    await ui.context().close();
+  } finally {
+    second.child.kill('SIGINT');
+    app.server.close();
+  }
 } catch (error) {
   check(false, `the smoke test crashed: ${error instanceof Error ? error.message : String(error)}`);
 }
