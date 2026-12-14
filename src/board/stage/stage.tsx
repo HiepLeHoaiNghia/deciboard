@@ -6,7 +6,8 @@ import { useMessages } from '../i18n';
 
 import { CompareView } from './compare-view';
 import { MockCompare } from './mock-compare';
-import { type Device, type DeviceChoice, PageFrame } from './page-frame';
+import { type Device, type DeviceChoice, PageFrame, screenFor } from './page-frame'; // living-docs-exempt — import
+import type { Size } from './responsive-size';
 import type { StageConnection, StageModel, StageStatus } from './stage-model';
 
 type DiagramModel = Extract<StageModel, { kind: 'diagram' }>;
@@ -106,7 +107,20 @@ export function Stage({ model }: { model: StageModel }) {
   const [view, setView] = useState<View>('diagram');
   const [device, setDevice] = useState<Device>(null); // living-docs-exempt — docs/board-help.md and the README describe the board
   const [rotated, setRotated] = useState(false);
-  const choice: DeviceChoice = { device, rotated, onDevice: setDevice, onRotate: () => setRotated(!rotated) };
+  const [size, setSize] = useState<Size>({ width: 390, height: 664 });
+  const choice: DeviceChoice = {
+    device,
+    rotated,
+    size,
+    onDevice: (next) => {
+      // Responsive starts from the screen that was on, so dragging goes on from what the person was looking at.
+      const now = screenFor({ device, rotated, size });
+      if (next === 'responsive' && now) setSize(now);
+      setDevice(next);
+    },
+    onRotate: () => setRotated(!rotated),
+    onSize: setSize
+  };
   return (
     <main className='rb-stage'>
       {model.kind === 'diagram' ? <DiagramStage model={model} view={view} onView={setView} choice={choice} /> : null}

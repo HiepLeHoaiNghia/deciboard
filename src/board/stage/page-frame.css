@@ -3,8 +3,9 @@
   display: flex;
   flex: none;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 4px 8px;
   padding: 4px 8px;
   border-bottom: 1px solid var(--rb-border);
   background: var(--rb-surface);
@@ -37,6 +38,60 @@
 .rb-device-scale {
   min-width: 6.5em;
   text-align: right;
+  white-space: nowrap;
+}
+
+.rb-device-size {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rb-device-number {
+  width: 4.6em;
+  padding: 2px 4px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface);
+  color: var(--rb-text);
+  font: inherit;
+  text-align: right;
+}
+
+/* The grips on the right edge, the bottom edge and the corner of a custom size: a faint bar, clearer when the pointer is on it. */
+.rb-device-grip {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+}
+
+.rb-device-grip::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 3px;
+  background: var(--rb-muted);
+  content: '';
+  opacity: 0.45;
+}
+
+.rb-device-grip[data-axis='width']::after {
+  width: 3px;
+  height: 40px;
+}
+
+.rb-device-grip[data-axis='height']::after {
+  width: 40px;
+  height: 3px;
+}
+
+.rb-device-grip[data-axis='both']::after {
+  width: 8px;
+  height: 8px;
+}
+
+.rb-device-grip:hover::after {
+  opacity: 0.9;
 }
 
 .rb-device-note {
@@ -77,4 +132,23 @@
   border-radius: calc(var(--rb-bezel) * 1.5);
   box-shadow: 0 0 0 var(--rb-bezel) var(--rb-text);
   transform-origin: top left;
+}
+
+/* A phone: the word "Device" is left to screen readers, so the list, the two sizes and the buttons fit on one or two rows. living-docs-exempt — CSS. */
+@media (max-width: 599px) {
+  .rb-device {
+    justify-content: flex-start;
+  }
+
+  .rb-device label span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .rb-device-scale {
+    min-width: 0;
+  }
 }

@@ -186,6 +186,9 @@ export const vi: Messages = {
   mockOfOption: (label) => `Bản mẫu của ${label}`,
   deviceLabel: 'Thiết bị', // living-docs-exempt — message text, docs/board-help.md describes the board
   deviceFit: 'Vừa khung',
+  deviceResponsive: 'Tuỳ chỉnh', // living-docs-exempt — message text
+  deviceWidth: 'Chiều rộng, điểm ảnh',
+  deviceHeight: 'Chiều cao, điểm ảnh',
   deviceRotate: 'Xoay thiết bị', // living-docs-exempt — message text
   deviceScale: (percent) => `Hiển thị ${percent}%`,
   deviceAbout: 'Về cách xem này',

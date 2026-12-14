@@ -87,9 +87,51 @@ try {
   await sleep(500);
   check(JSON.stringify(await size()) === '[1280,720]', `1400: Laptop lays the page out at 1280 x 720 (${await size()})`);
 
+  // V1b: Responsive starts from the screen that was on, and is set by typing or by dragging an edge. living-docs-exempt — e2e script
+  await list.selectOption('responsive');
+  await sleep(500);
+  check(JSON.stringify(await size()) === '[1280,720]', `1400: Responsive starts from the screen that was on (${await size()})`);
+  const widthBox = wide.page.getByRole('spinbutton', { name: 'Width in pixels' });
+  const heightBox = wide.page.getByRole('spinbutton', { name: 'Height in pixels' });
+  await widthBox.fill('500');
+  await heightBox.fill('600');
+  await sleep(500);
+  check(JSON.stringify(await size()) === '[500,600]', `1400: typing 500 and 600 sets the size (${await size()})`);
+  const drag = async (axis, dx, dy) => {
+    const grip = await wide.page.locator(`.rb-device-grip[data-axis="${axis}"]`).boundingBox();
+    const x = grip.x + grip.width / 2;
+    const y = grip.y + grip.height / 2;
+    await wide.page.mouse.move(x, y);
+    await wide.page.mouse.down();
+    await wide.page.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 });
+    await wide.page.mouse.move(x + dx, y + dy, { steps: 4 });
+    await wide.page.mouse.up();
+    await sleep(400);
+  };
+  await drag('width', -100, 0);
+  check(JSON.stringify(await size()) === '[400,600]', `1400: dragging the right edge 100 px left makes it 400 wide (${await size()})`);
+  check((await widthBox.inputValue()) === '400', `1400: the width box follows the drag (${await widthBox.inputValue()})`);
+  await drag('height', 0, 80);
+  check(JSON.stringify(await size()) === '[400,680]', `1400: dragging the bottom edge 80 px down makes it 680 high (${await size()})`);
+  await drag('both', 50, -30);
+  check(JSON.stringify(await size()) === '[450,650]', `1400: dragging the corner moves both (${await size()})`);
+  await wide.page.getByRole('button', { name: 'Rotate the device' }).click();
+  await sleep(400);
+  check(JSON.stringify(await size()) === '[650,450]', `1400: Rotate swaps the width and the height of a custom size (${await size()})`);
+  await widthBox.fill('50');
+  await sleep(300);
+  check(JSON.stringify(await size()) === '[650,450]', `1400: a size under the limit is not taken (${await size()})`);
+  await widthBox.blur();
+  check((await widthBox.inputValue()) === '650', `1400: leaving the box puts the real width back (${await widthBox.inputValue()})`);
+  await widthBox.fill('1600'); // wider than the stage, so the page is drawn scaled down: the edge must still follow the pointer. living-docs-exempt — e2e script
+  await sleep(500);
+  await drag('width', -100, 0);
+  const scaledWidth = (await size())[0];
+  check(Math.abs(scaledWidth - (1600 - 100 / ((stage.width - 16) / 1600))) <= 8, `1400: dragging a scaled-down page 100 px of screen is more than 100 px of page (1600 became ${scaledWidth})`);
+
   await wide.card.getByRole('radio').first().click();
   await sleep(900);
-  check((await wide.label()) === 'Sign In With Passkey', `1400: a chosen option still changes the page at the laptop size (${await wide.label()})`);
+  check((await wide.label()) === 'Sign In With Passkey', `1400: a chosen option still changes the page at a custom size (${await wide.label()})`);
 
   await list.selectOption({ label: 'Fit the stage' });
   await sleep(500);

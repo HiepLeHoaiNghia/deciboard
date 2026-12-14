@@ -4,9 +4,9 @@
 
 At `max-width: 899px` (the same limit in `layout/use-narrow.ts` and in the stylesheets) the board is a **column**: a toggle, the page, the sidebar.
 
-- The page (or the diagram) is **behind a toggle that starts closed** (**Show page** / **Hide page**, the first Tab stop). Closed, the first card of the sidebar stays in view (a 1,175-character how-to still leaves it above 40% of the window: `test:how`). Open, the page is one block at the full width, 55% of the window high, above the sidebar.
+- The page (or the diagram) is **behind a toggle that starts closed** (**Show page** / **Hide page**, the first Tab stop). Closed, the first card of the sidebar stays in view (a 1,175-character how-to still leaves it above 40% of the window: `test:how`). Open, the page is one block at the full width, **40% of the visible height** (`40dvh`, `40vh` where `dvh` is unknown) so the options below it stay in view, above the sidebar. The page can be shown as a device (a phone, a tablet, a size you drag): see [page-device.md](page-device.md). <!-- living-docs-exempt — this is the living doc itself -->
 - **Show me** opens it by itself, since that is where Show me shows.
-- The column of items (the item rail) and the splitter are left out; the sidebar lists every item. The collapsed sidebar becomes a row of buttons.
+- The column of items (the item rail) and the splitter are left out; the sidebar lists every item. **The sidebar cannot be collapsed here**: it is the whole board, so a layout saved as collapsed (from a wide window, or tapped by mistake) is ignored, no rail is drawn, and the head with the width buttons and the collapse button is left out (`test:mobile` checks it at 390×844 by touch).
 - Nothing scrolls sideways: measured at 820×1000, page closed and open, at each text size, in English and Vietnamese (`test:responsive`).
 
 ## Text size
