@@ -14,7 +14,8 @@ const KEYS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight:
  * it back). It always stays inside the page under review (inside the window, on a narrow one), and the place is remembered by the browser.
  */
 export function useMenuPlace(storage: Store | null, anchor: RefObject<HTMLElement | null>, bar: RefObject<HTMLElement | null>) {
-  const [place, setPlace] = useState<MenuPlace>(() => readPlace(storage, window.matchMedia?.('(max-width: 899px)').matches ?? false)); // living-docs-exempt — issue #20
+  // Only a phone starts folded (up to 599 px); a tablet has the room and keeps the menu open. living-docs-exempt — issue #20
+  const [place, setPlace] = useState<MenuPlace>(() => readPlace(storage, window.matchMedia?.('(max-width: 599px)').matches ?? false));
   const [dragging, setDragging] = useState(false);
   const latest = useRef(place);
   latest.current = place;
