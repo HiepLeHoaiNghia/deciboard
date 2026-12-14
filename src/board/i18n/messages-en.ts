@@ -187,11 +187,9 @@ export const en = {
   tabDiagram: 'Diagram',
   tabMock: 'Mock',
   mockOfOption: (label: string) => `Mock of ${label}`,
-  deviceLabel: 'Page width', // living-docs-exempt — message text, docs/board-help.md describes the board
-  devicePhone: 'Phone',
-  deviceDesktop: 'Desktop',
-  deviceTitle: (px: number) => `Show the page laid out at ${px} px wide (press again to fit the stage)`,
-  deviceNote: 'Only the width changes: touch, pixel density and the browser stay those of this screen. For an exact answer, open the link on a real phone.', // living-docs-exempt — message text
+  deviceLabel: 'Device', // living-docs-exempt — message text, docs/board-help.md describes the board
+  deviceFit: 'Fit the stage',
+  deviceNote: 'Only the screen size changes (width and height): touch, pixel density and the browser stay those of this screen. For an exact answer, open the link on a real phone.',
   showPage: 'Show page',
   hidePage: 'Hide page',
   pageWaiting: 'Waiting for the page to answer…',

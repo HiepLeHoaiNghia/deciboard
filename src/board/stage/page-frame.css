@@ -1,17 +1,25 @@
-/* The switch for the width the page is laid out at, and the box that holds the page. `[data-device]` is set only while a width is on and measured. living-docs-exempt — CSS, docs/board-help.md describes the board. */
+/* The choice of device the page is laid out as, and the box that holds the page. `[data-device]` is set only while a device is on and the stage is measured. living-docs-exempt — CSS, docs/board-help.md describes the board. */
 .rb-device {
   display: flex;
   flex: none;
+  align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 8px;
   padding: 4px 8px;
   border-bottom: 1px solid var(--rb-border);
   background: var(--rb-surface);
+  color: var(--rb-muted);
+  font-size: 12px;
 }
 
-.rb-device .rb-btn {
-  padding: 2px 10px;
-  font-size: 12px;
+.rb-device select {
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--rb-border);
+  border-radius: var(--rb-radius);
+  background: var(--rb-surface);
+  color: var(--rb-text);
+  font: inherit;
 }
 
 .rb-device-note {
@@ -41,6 +49,7 @@
 }
 
 .rb-device-view[data-device] {
+  overflow: hidden auto;
   background: var(--rb-bg);
 }
 

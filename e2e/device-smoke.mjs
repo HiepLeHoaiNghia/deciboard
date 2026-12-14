@@ -47,44 +47,53 @@ async function openPage(context, narrow) {
 }
 
 try {
-  // V1: on a laptop the page fills the stage; Phone lays it out at 390 and Desktop at 1280 (scaled down to fit); pressing the one that is on goes back.
+  // V1: on a laptop the page fills the stage; a device lays it out at its own width AND height (scaled to the width of the stage); "Fit the stage" goes back. living-docs-exempt — e2e script
   const wide = await openPage(await browser.newContext({ viewport: { width: 1400, height: 900 } }));
   const stage = await wide.page.locator('.rb-stage').boundingBox();
+  const list = wide.page.getByRole('combobox', { name: 'Device' });
+  const size = () => wide.frame.evaluate(() => [window.innerWidth, window.innerHeight]);
   const fill = await wide.laidOut();
   check(Math.abs(fill - stage.width) <= 2, `1400: at first the page is laid out at the width of the stage (${fill} of ${Math.round(stage.width)})`);
 
-  await wide.page.getByRole('button', { name: 'Phone' }).click();
+  await list.selectOption('iphone-se');
   await sleep(500);
-  check((await wide.laidOut()) === 390, `1400: Phone lays the page out at 390 (${await wide.laidOut()})`);
-  check(await wide.page.getByRole('note').filter({ hasText: 'real phone' }).isVisible(), '1400: a note says only the width changes and points to a real phone'); // living-docs-exempt — e2e script
-  const phone = await wide.shown();
-  check(Math.abs(phone.width - 390) <= 2, `1400: the phone page is drawn 390 wide, not stretched (${Math.round(phone.width)})`);
-  check(await wide.frame.evaluate(() => window.__sentinel === 1), '1400: switching the width does not load the page again');
+  check(JSON.stringify(await size()) === '[375,667]', `1400: iPhone SE lays the page out at 375 x 667 (${await size()})`);
+  check(await wide.page.getByRole('note').filter({ hasText: 'real phone' }).isVisible(), '1400: a note says only the screen size changes and points to a real phone');
+  const se = await wide.shown();
+  check(Math.abs(se.width - 375) <= 2 && Math.abs(se.height - 667) <= 2, `1400: the iPhone SE page is drawn 375 x 667, not stretched (${Math.round(se.width)} x ${Math.round(se.height)})`);
+  check(await wide.frame.evaluate(() => window.__sentinel === 1), '1400: choosing a device does not load the page again');
 
-  await wide.page.getByRole('button', { name: 'Desktop' }).click();
+  await list.selectOption('ipad');
   await sleep(500);
-  check((await wide.laidOut()) === 1280, `1400: Desktop lays the page out at 1280 (${await wide.laidOut()})`);
-  const desk = await wide.shown();
-  check(desk.width <= stage.width + 1, `1400: the desktop page is scaled to fit the stage (${Math.round(desk.width)} of ${Math.round(stage.width)})`);
+  check(JSON.stringify(await size()) === '[810,1080]', `1400: iPad lays the page out at 810 x 1080 (${await size()})`);
+  const ipad = await wide.shown();
+  check(ipad.width <= stage.width + 1, `1400: the iPad page is scaled to the width of the stage (${Math.round(ipad.width)} of ${Math.round(stage.width)})`);
+  const room = await wide.page.locator('.rb-device-view').evaluate((view) => [view.scrollHeight, view.clientHeight]);
+  check(room[0] > room[1], `1400: a device taller than the stage scrolls inside it (${room[0]} in ${room[1]})`);
+
+  await list.selectOption('laptop');
+  await sleep(500);
+  check(JSON.stringify(await size()) === '[1280,720]', `1400: Laptop lays the page out at 1280 x 720 (${await size()})`);
 
   await wide.card.getByRole('radio').first().click();
   await sleep(900);
-  check((await wide.label()) === 'Sign In With Passkey', `1400: a chosen option still changes the page at the desktop width (${await wide.label()})`);
+  check((await wide.label()) === 'Sign In With Passkey', `1400: a chosen option still changes the page at the laptop size (${await wide.label()})`);
 
-  await wide.page.getByRole('button', { name: 'Desktop' }).click();
+  await list.selectOption({ label: 'Fit the stage' });
   await sleep(500);
-  check(Math.abs((await wide.laidOut()) - stage.width) <= 2, `1400: pressing Desktop again goes back to the width of the stage (${await wide.laidOut()})`);
+  check(Math.abs((await wide.laidOut()) - stage.width) <= 2, `1400: "Fit the stage" goes back to the width of the stage (${await wide.laidOut()})`);
   await wide.page.context().close();
 
-  // V2: on a phone the page is the phone width already; Desktop shows the desktop layout, scaled to the screen.
+  // V2: on a phone the page is the screen width already; a device that is wider is scaled whole into the screen.
   const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const small = await openPage(phoneCtx, true);
   check((await small.laidOut()) === 390, `390: at first the page is laid out at the screen width (${await small.laidOut()})`);
-  await small.page.getByRole('button', { name: 'Desktop' }).tap();
+  await small.page.getByRole('combobox', { name: 'Device' }).selectOption('laptop');
   await sleep(600);
-  check((await small.laidOut()) === 1280, `390: Desktop lays the page out at 1280 (${await small.laidOut()})`);
+  const laptop = await small.frame.evaluate(() => [window.innerWidth, window.innerHeight]);
+  check(JSON.stringify(laptop) === '[1280,720]', `390: Laptop lays the page out at 1280 x 720 (${laptop})`);
   const fit = await small.shown();
-  check(fit.x >= -1 && fit.x + fit.width <= 391, `390: the desktop page is scaled whole into the screen (x ${Math.round(fit.x)}, ${Math.round(fit.width)} wide)`);
+  check(fit.x >= -1 && fit.x + fit.width <= 391, `390: the laptop page is scaled whole into the screen (x ${Math.round(fit.x)}, ${Math.round(fit.width)} wide)`);
   const sideways = await small.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   check(sideways <= 0, `390: the board does not scroll sideways (${sideways})`);
   await phoneCtx.close();
