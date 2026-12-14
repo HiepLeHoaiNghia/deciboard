@@ -61,6 +61,18 @@ A page behind a login shows its login page to the board. Give the board a dev se
 
 Architecture and database decisions keep their diagram. `ask` warns `[no-target]` when a `ui` item has no `--target`, and `validate --strict` warns `ui-without-mock` when no option of a `ui` item changes the page. After the person answers, the result lists `unmatched`: the selectors of your round that found no element on the real page, with their item and option (see below).
 
+### Three things are called "target": do not mix them
+
+| Where | What it is | Example |
+|---|---|---|
+| `--target <url>` on the command (MCP tool: `target`) | the **address of the running app**, given once for the whole round | `--target http://localhost:5173` |
+| `target` on an **item** | a **CSS selector** on that page: the place Show me outlines. A `ui` item needs it | `"target": ".product-list"` |
+| `state` on an item, `preview.state` on an option, `preview.url` on an option | **another state of the same page**: a route or a query (`state`, `preview.state`), or another address (`preview.url`). Not a selector | `"state": "?tab=orders"` |
+
+A selector goes in the item `target`, an address only in `--target`. A selector given to `--target` is refused at once ("is not a URL"). An address written in the item `target` is **not** refused: `validate` says the round is valid, although an address is not a selector and cannot match an element. So check the item `target` yourself: it must be a selector, never a URL.
+
+**A `ui` round is on the real page even when another skill or habit says "wireframe first".** A drawing you made of the page is not the page: the person would choose between things that do not look like their product, and the board does not mark the difference. If the app cannot be reached, tell the person in one sentence and stop; do not draw a stand-in. A wireframe is for a decision about structure before there is any page, and then the item is `architecture`, not `ui`.
+
 ## A good round
 
 - At most **12 items** in a round; split a longer one or decide the small ones yourself.
@@ -118,3 +130,5 @@ npx deciboard skill install
 ```
 
 This writes `SKILL.md` into `.claude/skills/deciboard/` and `.agents/skills/deciboard/` of the current folder (`--global` for your home folder). Cursor and Aider do not read skills: use `npx deciboard enable` for them.
+
+<!-- plan-exempt — wording of one skill section, no code. living-docs-exempt — this file is its own doc. -->
