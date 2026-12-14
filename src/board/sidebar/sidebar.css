@@ -170,3 +170,10 @@
 .rb-vd-summary {
   margin: 4px 0;
 }
+
+/* Below 900 px (the same limit as NARROW_QUERY) the sidebar is the whole board: it is as wide as the window and cannot be collapsed (it would leave only the rail), so the head with the width presets and the collapse button has nothing to offer. living-docs-exempt — issue #20. */
+@media (max-width: 899px) {
+  .rb-sidebar .rb-head {
+    display: none;
+  }
+}

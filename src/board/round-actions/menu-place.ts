@@ -12,18 +12,19 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
-/** The place the browser remembers; the default when there is none, it is not a place, or the store refuses. */
-export function readPlace(storage: Store | null): MenuPlace {
+/** The place the browser remembers; when there is none, it is not a place, or the store refuses, the default (folded if `foldedFirst`: a phone, where the open menu would cover the options). living-docs-exempt — issue #20. */
+export function readPlace(storage: Store | null, foldedFirst = false): MenuPlace {
+  const start = foldedFirst ? { ...DEFAULT_PLACE, folded: true } : DEFAULT_PLACE;
   try {
     const raw = storage?.getItem(PLACE_KEY);
     const value: unknown = raw ? JSON.parse(raw) : null;
-    if (typeof value !== 'object' || value === null) return DEFAULT_PLACE;
+    if (typeof value !== 'object' || value === null) return start;
     const x = 'x' in value ? value.x : undefined;
     const y = 'y' in value ? value.y : undefined;
     const folded = 'folded' in value ? value.folded : undefined;
     return { x: finite(x) ? x : 0, y: finite(y) ? y : 0, folded: folded === true };
   } catch {
-    return DEFAULT_PLACE;
+    return start;
   }
 }
 

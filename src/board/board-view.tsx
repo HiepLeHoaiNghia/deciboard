@@ -80,6 +80,9 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
   });
   const style = { ...ui.vars, '--rb-show': accentOf(round) } as CSSProperties;
   const page = useStageToggle(snapshot.show);
+  // On a narrow window the sidebar is the whole board, so a collapsed state (saved from a wide window, or tapped by mistake) is ignored: it would leave only the rail.
+  // living-docs-exempt — small layout fix for issue #20; plan-exempt — same.
+  const collapsed = !ui.layout.open && !page.narrow;
 
   return (
     <div
@@ -140,7 +143,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
         openIds={ui.layout.sections}
         preset={ui.layout.px === null ? ui.layout.preset : null}
         saveStatus={saveStatus}
-        hidden={!ui.layout.open}
+        hidden={collapsed}
         onPreset={ui.setPreset}
         onCollapse={() => ui.setOpen(false)}
         onSection={ui.setSection}
@@ -148,7 +151,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
         helpOpen={ui.layout.help}
         onHelp={ui.setHelp}
       />
-      {ui.layout.open ? null : (
+      {collapsed ? (
         <OverviewRail
           sections={sections}
           unanswered={progress.total - progress.answered}
@@ -156,7 +159,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
           onOpen={() => ui.setOpen(true)}
           onSection={ui.openSection}
         />
-      )}
+      ) : null}
     </div>
   );
 }

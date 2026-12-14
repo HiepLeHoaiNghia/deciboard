@@ -23,6 +23,13 @@ describe('where the floating menu is put', () => {
     expect(readPlace(null)).toEqual(DEFAULT_PLACE);
   });
 
+  it('P1b: with nothing saved the menu starts folded on a phone; a place the person saved wins either way', () => { // living-docs-exempt — spec, issue #20
+    expect(readPlace(memory(), true)).toEqual({ x: 0, y: 0, folded: true });
+    expect(readPlace(memory(), false)).toEqual(DEFAULT_PLACE);
+    expect(readPlace(memory({ [PLACE_KEY]: '{"x":5,"y":6,"folded":false}' }), true)).toEqual({ x: 5, y: 6, folded: false });
+    expect(readPlace(null, true)).toEqual({ x: 0, y: 0, folded: true });
+  });
+
   it('P2: the offset keeps the menu inside the room it has, on every side, measured from where it would be at no offset', () => {
     const area = { left: 4, top: 4, right: 804, bottom: 604 };
     // The menu is 40 x 160, at the top right corner of the room when it is not moved (left 744 to 784, top 72 to 232).

@@ -170,7 +170,8 @@
     display: flex;
     flex: none;
     width: 100%;
-    height: 55vh;
+    height: 40vh;
+    height: 40dvh; /* the visible height, not the height with the browser bars hidden; living-docs-exempt — issue #20 */
   }
 
   .rb-compare-pair {
