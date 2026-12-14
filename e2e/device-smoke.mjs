@@ -56,6 +56,7 @@ try {
   await wide.page.getByRole('button', { name: 'Phone' }).click();
   await sleep(500);
   check((await wide.laidOut()) === 390, `1400: Phone lays the page out at 390 (${await wide.laidOut()})`);
+  check(await wide.page.getByRole('note').filter({ hasText: 'real phone' }).isVisible(), '1400: a note says only the width changes and points to a real phone'); // living-docs-exempt — e2e script
   const phone = await wide.shown();
   check(Math.abs(phone.width - 390) <= 2, `1400: the phone page is drawn 390 wide, not stretched (${Math.round(phone.width)})`);
   check(await wide.frame.evaluate(() => window.__sentinel === 1), '1400: switching the width does not load the page again');

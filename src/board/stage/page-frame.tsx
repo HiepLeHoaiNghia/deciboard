@@ -68,6 +68,11 @@ export function PageFrame({ device, onDevice, children }: Props) {
           </button>
         ))}
       </div>
+      {device ? (
+        <p className='rb-device-note' role='note'>
+          {m.deviceNote}
+        </p>
+      ) : null}
       <div className='rb-device-view' ref={view} data-device={box ? device : undefined}>
         <div className='rb-device-page' style={box}>
           {children}

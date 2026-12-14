@@ -54,4 +54,17 @@ describe('the width the page under review is laid out at', () => {
     );
     expect(screen.getByTitle('page')).toBe(before);
   });
+
+  it('D4: the note that only the width changes is shown while a width is on, and not at the width of the stage', () => { // living-docs-exempt — spec
+    const frame = (device: 'phone' | null) => (
+      <PageFrame device={device} onDevice={() => undefined}>
+        <iframe title='page' />
+      </PageFrame>
+    );
+    const { rerender } = render(frame(null));
+    expect(screen.queryByRole('note')).toBeNull();
+    rerender(frame('phone'));
+    expect(screen.getByRole('note').textContent).toMatch(/Only the width changes/);
+    expect(screen.getByRole('note').textContent).toMatch(/real phone/);
+  });
 });

@@ -188,6 +188,7 @@ export const vi: Messages = {
   devicePhone: 'Điện thoại',
   deviceDesktop: 'Máy tính',
   deviceTitle: (px) => `Hiện trang theo độ rộng ${px} px (bấm lại để vừa khung)`,
+  deviceNote: 'Chỉ đổi bề rộng: cảm ứng, mật độ điểm ảnh và trình duyệt vẫn của màn hình này. Cần chính xác thì mở link trên điện thoại thật.',
   showPage: 'Hiện trang',
   hidePage: 'Ẩn trang',
   pageWaiting: 'Đang chờ trang trả lời…',
