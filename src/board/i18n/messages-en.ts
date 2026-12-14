@@ -189,6 +189,9 @@ export const en = {
   mockOfOption: (label: string) => `Mock of ${label}`,
   deviceLabel: 'Device', // living-docs-exempt — message text, docs/board-help.md describes the board
   deviceFit: 'Fit the stage',
+  deviceResponsive: 'Responsive', // living-docs-exempt — message text
+  deviceWidth: 'Width in pixels',
+  deviceHeight: 'Height in pixels',
   deviceRotate: 'Rotate the device', // living-docs-exempt — message text
   deviceScale: (percent: number) => `Shown at ${percent}%`,
   deviceAbout: 'About this preview',

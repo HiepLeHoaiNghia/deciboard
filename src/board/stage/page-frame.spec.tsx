@@ -3,9 +3,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { BEZEL, DEVICES, type Device, type DeviceChoice, PageFrame, pageBox, screenOf } from './page-frame';
+import { BEZEL, DEVICES, type Device, type DeviceChoice, PageFrame, pageBox, screenFor, screenOf } from './page-frame';
 
-const choice = (device: Device, over: Partial<DeviceChoice> = {}): DeviceChoice => ({ device, rotated: false, onDevice: () => undefined, onRotate: () => undefined, ...over });
+const choice = (device: Device, over: Partial<DeviceChoice> = {}): DeviceChoice => ({ device, rotated: false, size: { width: 390, height: 664 }, onDevice: () => undefined, onRotate: () => undefined, onSize: () => undefined, ...over });
 const frame = (c: DeviceChoice) => (
   <PageFrame choice={c}>
     <iframe title='page' />
@@ -37,7 +37,7 @@ describe('the device the page under review is laid out as', () => {
     const { rerender } = render(frame(choice(null, { onDevice })));
     const list = screen.getByRole('combobox', { name: 'Device' });
     const texts = [...list.querySelectorAll('option')].map((option) => option.textContent);
-    expect(texts).toEqual(['Fit the stage', 'iPhone SE · 375 × 667', 'iPhone 13 · 390 × 664', 'Pixel 7 · 412 × 839', 'iPad · 810 × 1080', 'Laptop · 1280 × 720']);
+    expect(texts).toEqual(['Fit the stage', 'iPhone SE · 375 × 667', 'iPhone 13 · 390 × 664', 'Pixel 7 · 412 × 839', 'iPad · 810 × 1080', 'Laptop · 1280 × 720', 'Responsive']);
     expect((list as HTMLSelectElement).value).toBe('');
 
     fireEvent.change(list, { target: { value: 'iphone-se' } });
@@ -85,5 +85,22 @@ describe('the device the page under review is laid out as', () => {
     expect(screen.getByTitle('page')).toBe(before);
     rerender(frame(choice('pixel-7', { rotated: true })));
     expect(screen.getByTitle('page')).toBe(before);
+  });
+
+  it('D7: Responsive is a size the person sets: screenFor gives it, the two number boxes show it, and Rotate swaps its width and height', () => { // living-docs-exempt — spec
+    const size = { width: 320, height: 500 };
+    expect(screenFor(choice('responsive', { size }))).toEqual(size);
+    expect(screenFor(choice('iphone-se', { size }))).toEqual({ width: 375, height: 667 });
+    expect(screenFor(choice(null, { size }))).toBeNull();
+
+    const onSize = vi.fn();
+    const { rerender } = render(frame(choice('iphone-se', { size, onSize })));
+    expect(screen.queryByRole('spinbutton', { name: 'Width in pixels' })).toBeNull();
+
+    rerender(frame(choice('responsive', { size, onSize })));
+    expect((screen.getByRole('spinbutton', { name: 'Width in pixels' }) as HTMLInputElement).value).toBe('320');
+    expect((screen.getByRole('spinbutton', { name: 'Height in pixels' }) as HTMLInputElement).value).toBe('500');
+    fireEvent.click(screen.getByRole('button', { name: 'Rotate the device' }));
+    expect(onSize).toHaveBeenLastCalledWith({ width: 500, height: 320 });
   });
 });

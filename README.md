@@ -285,7 +285,7 @@ deciboard stop <board id>     # or: deciboard stop --stale [--older-than 12h]
 - `--inject-cookie "name=value"` (MCP: `injectCookie`): opt-in non-HttpOnly `Set-Cookie` injection on proxied HTML responses for client-side SPAs that read auth cookies via `document.cookie`. Use a short-lived dev session only.
 - `--open` / `--no-open`, `--wait`, `--timeout T`, `--reuse` / `--fresh`: lifecycle controls for `open` and `ask`.
 
-Further docs: [architecture](docs/architecture.md) · [diagram compare](docs/diagram-compare.md) · [round quality](docs/round-quality.md) · [round meta](docs/round-meta.md) · [responsive & i18n (`en`/`vi`)](docs/responsive-language.md).
+Further docs: [architecture](docs/architecture.md) · [diagram compare](docs/diagram-compare.md) · [round quality](docs/round-quality.md) · [round meta](docs/round-meta.md) · [responsive & i18n (`en`/`vi`)](docs/responsive-language.md) · [page as a device](docs/page-device.md). <!-- living-docs-exempt — README docs index line -->
 
 </details>
 
