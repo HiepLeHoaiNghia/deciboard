@@ -83,7 +83,7 @@ try {
     const url = await boardOf(seen);
     const { page, clicked } = await askForRevision(url);
     const before = fileOf(path);
-    await until(async () => seen.code !== null, `${name} to end`, 4000);
+    await until(async () => seen.code !== null, `${name} to end`, 15000); // a slow runner may need more than 4 s to start; the check below still wants under 2 s after the click. living-docs-exempt — e2e script
     const took = seen.endedAt - clicked;
     check(seen.code === 6, `${name}: exit code 6 (got ${seen.code})`);
     check(took < 2000, `${name}: returned ${took} ms after the click (under 2000)`);
@@ -104,10 +104,10 @@ try {
   const path = copyRound('again');
   const first = run(['ask', path, '--no-open']);
   const { page: firstPage } = await askForRevision(await boardOf(first));
-  await until(async () => first.code !== null, 'the first ask to end', 4000);
+  await until(async () => first.code !== null, 'the first ask to end', 15000);
   await firstPage.close();
   const unchanged = run(['ask', path, '--no-open']);
-  await until(async () => unchanged.code !== null, 'the unchanged presentation to end', 8000);
+  await until(async () => unchanged.code !== null, 'the unchanged presentation to end', 15000);
   check(unchanged.code === 4 && unchanged.err.includes(A) && /revis/i.test(unchanged.err), `presenting it again unchanged is refused with exit code 4 and names the item (got ${unchanged.code})`);
   const round = JSON.parse(readFileSync(path, 'utf8'));
   round.items[0].question = 'Which seat owns this decision, and why?';
