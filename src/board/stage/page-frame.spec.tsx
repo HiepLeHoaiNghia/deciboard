@@ -3,55 +3,87 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DEVICE_WIDTH, PageFrame, pageBox } from './page-frame';
+import { BEZEL, DEVICES, type Device, type DeviceChoice, PageFrame, pageBox, screenOf } from './page-frame';
 
-describe('the width the page under review is laid out at', () => {
-  it('D1: a stage narrower than the page shows it scaled down whole, from the left edge; a wider one shows it at its own size, centred', () => {
-    // A desktop page (1280) in a stage 640 wide and 400 high: half size, so the page is laid out 800 high to fill 400.
-    expect(pageBox(DEVICE_WIDTH.desktop, { width: 640, height: 400 })).toEqual({ width: 1280, height: 800, left: 0, transform: 'scale(0.5)' });
-    // A phone page (390) on a laptop stage 900 wide: not scaled up, centred (255 px each side).
-    expect(pageBox(DEVICE_WIDTH.phone, { width: 900, height: 600 })).toEqual({ width: 390, height: 600, left: 255, transform: 'scale(1)' });
-    // Not measured yet: no box, so the page keeps the stage's own width until it is.
-    expect(pageBox(DEVICE_WIDTH.phone, { width: 0, height: 0 })).toBeUndefined();
+const choice = (device: Device, over: Partial<DeviceChoice> = {}): DeviceChoice => ({ device, rotated: false, onDevice: () => undefined, onRotate: () => undefined, ...over });
+const frame = (c: DeviceChoice) => (
+  <PageFrame choice={c}>
+    <iframe title='page' />
+  </PageFrame>
+);
+
+describe('the device the page under review is laid out as', () => {
+  it('D1: the page has the width and the height of the device; a stage narrower than it shows it scaled down, a wider one centres it at its own size; the edge is the same on screen at any scale', () => {
+    // An iPad (810 x 1080) in a stage 416 wide: 400 is left after the edge, so about half size; the height is still the iPad's 1080.
+    const small = pageBox(DEVICES.ipad, { width: 416 });
+    expect(small?.scale).toBeCloseTo(400 / 810, 5);
+    expect(small?.style).toMatchObject({ width: 810, height: 1080, left: BEZEL, top: BEZEL });
+    // The edge is 8 px on screen: 8 / scale in the page's own pixels.
+    expect(small?.style).toMatchObject({ '--rb-bezel': `${BEZEL / (400 / 810)}px` });
+    // An iPhone 13 (390 x 664) on a laptop stage 900 wide: not scaled up, centred ((884 - 390) / 2 + 8 = 255 px from the left).
+    expect(pageBox(DEVICES['iphone-13'], { width: 900 })).toMatchObject({ scale: 1, style: { width: 390, height: 664, left: 255, top: BEZEL, transform: 'scale(1)' } });
+    // Not measured yet: no box, so the page keeps the stage's own size until it is.
+    expect(pageBox(DEVICES['iphone-13'], { width: 0 })).toBeUndefined();
   });
 
-  it('D2: Phone and Desktop are a pair of switches; pressing the one that is on goes back to the width of the stage', () => {
-    const choose = vi.fn();
-    const { rerender } = render(
-      <PageFrame device={null} onDevice={choose}>
-        <iframe title='page' />
-      </PageFrame>
-    );
-    const phone = screen.getByRole('button', { name: 'Phone' });
-    const desktop = screen.getByRole('button', { name: 'Desktop' });
-    expect(phone.getAttribute('aria-pressed')).toBe('false');
-    fireEvent.click(phone);
-    expect(choose).toHaveBeenLastCalledWith('phone');
-    fireEvent.click(desktop);
-    expect(choose).toHaveBeenLastCalledWith('desktop');
-
-    rerender(
-      <PageFrame device='phone' onDevice={choose}>
-        <iframe title='page' />
-      </PageFrame>
-    );
-    expect(screen.getByRole('button', { name: 'Phone' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Phone' }));
-    expect(choose).toHaveBeenLastCalledWith(null);
+  it('D2: a device held sideways swaps its width and height', () => {
+    expect(screenOf('ipad', false)).toEqual({ width: 810, height: 1080 });
+    expect(screenOf('ipad', true)).toEqual({ width: 1080, height: 810 });
+    expect(screenOf('laptop', true)).toEqual({ width: 720, height: 1280 });
   });
 
-  it('D3: the frame is the same element whichever width is on, so the page is not loaded again when the width changes', () => {
-    const { rerender } = render(
-      <PageFrame device={null} onDevice={() => undefined}>
-        <iframe title='page' />
-      </PageFrame>
-    );
+  it('D3: the list has "fit the stage" and every device with its size; choosing one reports it, choosing "fit" reports none', () => {
+    const onDevice = vi.fn();
+    const { rerender } = render(frame(choice(null, { onDevice })));
+    const list = screen.getByRole('combobox', { name: 'Device' });
+    const texts = [...list.querySelectorAll('option')].map((option) => option.textContent);
+    expect(texts).toEqual(['Fit the stage', 'iPhone SE · 375 × 667', 'iPhone 13 · 390 × 664', 'Pixel 7 · 412 × 839', 'iPad · 810 × 1080', 'Laptop · 1280 × 720']);
+    expect((list as HTMLSelectElement).value).toBe('');
+
+    fireEvent.change(list, { target: { value: 'iphone-se' } });
+    expect(onDevice).toHaveBeenLastCalledWith('iphone-se');
+
+    rerender(frame(choice('iphone-se', { onDevice })));
+    expect((screen.getByRole('combobox', { name: 'Device' }) as HTMLSelectElement).value).toBe('iphone-se');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Device' }), { target: { value: '' } });
+    expect(onDevice).toHaveBeenLastCalledWith(null);
+  });
+
+  it('D4: Rotate, the scale and About are there only while a device is on; Rotate reports a press and shows when it is on', () => {
+    const onRotate = vi.fn();
+    const { rerender } = render(frame(choice(null, { onRotate })));
+    expect(screen.queryByRole('button', { name: 'Rotate the device' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'About this preview' })).toBeNull();
+
+    rerender(frame(choice('ipad', { onRotate })));
+    const rotate = screen.getByRole('button', { name: 'Rotate the device' });
+    expect(rotate.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(rotate);
+    expect(onRotate).toHaveBeenCalledTimes(1);
+
+    rerender(frame(choice('ipad', { onRotate, rotated: true })));
+    expect(screen.getByRole('button', { name: 'Rotate the device' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('D5: the note that only the screen size changes is behind About, closed at first', () => {
+    render(frame(choice('iphone-13')));
+    expect(screen.queryByRole('note')).toBeNull();
+    const about = screen.getByRole('button', { name: 'About this preview' });
+    expect(about.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(about);
+    expect(about.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('note').textContent).toMatch(/Only the screen size changes/);
+    expect(screen.getByRole('note').textContent).toMatch(/real phone/);
+    fireEvent.click(about);
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it('D6: the frame is the same element whichever device is on, so the page is not loaded again when the device changes', () => {
+    const { rerender } = render(frame(choice(null)));
     const before = screen.getByTitle('page');
-    rerender(
-      <PageFrame device='desktop' onDevice={() => undefined}>
-        <iframe title='page' />
-      </PageFrame>
-    );
+    rerender(frame(choice('laptop')));
+    expect(screen.getByTitle('page')).toBe(before);
+    rerender(frame(choice('pixel-7', { rotated: true })));
     expect(screen.getByTitle('page')).toBe(before);
   });
 });

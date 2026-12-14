@@ -6,7 +6,7 @@ import { useMessages } from '../i18n';
 
 import { CompareView } from './compare-view';
 import { MockCompare } from './mock-compare';
-import { type Device, PageFrame } from './page-frame';
+import { type Device, type DeviceChoice, PageFrame } from './page-frame';
 import type { StageConnection, StageModel, StageStatus } from './stage-model';
 
 type DiagramModel = Extract<StageModel, { kind: 'diagram' }>;
@@ -17,7 +17,7 @@ type View = 'diagram' | 'mock';
  * The diagram of the item in focus, or, on request, the diagrams of two of its options side by side. When there is a page under review
  * the item also has a Mock tab (the page in its frame), where Compare puts the pages of two options side by side.
  */
-function DiagramStage({ model, view, onView, device, onDevice }: { model: DiagramModel; view: View; onView: (view: View) => void; device: Device; onDevice: (device: Device) => void }) {
+function DiagramStage({ model, view, onView, choice }: { model: DiagramModel; view: View; onView: (view: View) => void; choice: DeviceChoice }) {
   const m = useMessages();
   const [comparing, setComparing] = useState(false);
   const mock = model.mock && view === 'mock' ? model.mock : null;
@@ -55,7 +55,7 @@ function DiagramStage({ model, view, onView, device, onDevice }: { model: Diagra
           <MockCompare options={model.options} />
         ) : (
           <>
-            <PageFrame device={device} onDevice={onDevice}>
+            <PageFrame choice={choice}>
               <iframe ref={mock.frameRef} className='rb-frame' title={m.pageUnderReviewTitle} src={mock.src} onLoad={mock.onLoad} />
             </PageFrame>
             <Status status={mock.status} />
@@ -104,10 +104,12 @@ function Status({ status }: { status: StageStatus }) {
 export function Stage({ model }: { model: StageModel }) {
   const m = useMessages();
   const [view, setView] = useState<View>('diagram');
-  const [device, setDevice] = useState<Device>(null);
+  const [device, setDevice] = useState<Device>(null); // living-docs-exempt — docs/board-help.md and the README describe the board
+  const [rotated, setRotated] = useState(false);
+  const choice: DeviceChoice = { device, rotated, onDevice: setDevice, onRotate: () => setRotated(!rotated) };
   return (
     <main className='rb-stage'>
-      {model.kind === 'diagram' ? <DiagramStage model={model} view={view} onView={setView} device={device} onDevice={setDevice} /> : null}
+      {model.kind === 'diagram' ? <DiagramStage model={model} view={view} onView={setView} choice={choice} /> : null}
       {model.kind === 'picture' ? (
         <>
           <div className='rb-picture'>
@@ -119,7 +121,7 @@ export function Stage({ model }: { model: StageModel }) {
       ) : null}
       {model.kind === 'frame' ? (
         <>
-          <PageFrame device={device} onDevice={setDevice}>
+          <PageFrame choice={choice}>
             <iframe ref={model.frameRef} className='rb-frame' title={m.pageUnderReviewTitle} src={model.src} onLoad={model.onLoad} />
           </PageFrame>
           <Status status={model.status} />

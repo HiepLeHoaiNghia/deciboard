@@ -184,10 +184,12 @@ export const vi: Messages = {
   tabDiagram: 'Sơ đồ',
   tabMock: 'Bản mẫu',
   mockOfOption: (label) => `Bản mẫu của ${label}`,
-  deviceLabel: 'Độ rộng trang', // living-docs-exempt — message text, docs/board-help.md describes the board
-  devicePhone: 'Điện thoại',
-  deviceDesktop: 'Máy tính',
-  deviceTitle: (px) => `Hiện trang theo độ rộng ${px} px (bấm lại để vừa khung)`,
+  deviceLabel: 'Thiết bị', // living-docs-exempt — message text, docs/board-help.md describes the board
+  deviceFit: 'Vừa khung',
+  deviceRotate: 'Xoay thiết bị', // living-docs-exempt — message text
+  deviceScale: (percent) => `Hiển thị ${percent}%`,
+  deviceAbout: 'Về cách xem này',
+  deviceNote: 'Chỉ đổi cỡ màn hình (rộng và cao): cảm ứng, mật độ điểm ảnh và trình duyệt vẫn của màn hình này. Cần chính xác thì mở link trên điện thoại thật.',
   showPage: 'Hiện trang',
   hidePage: 'Ẩn trang',
   pageWaiting: 'Đang chờ trang trả lời…',
