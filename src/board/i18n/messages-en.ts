@@ -189,7 +189,8 @@ export const en = {
   mockOfOption: (label: string) => `Mock of ${label}`,
   deviceLabel: 'Device', // living-docs-exempt — message text, docs/board-help.md describes the board
   deviceFit: 'Fit the stage',
-  deviceNote: 'Only the screen size changes (width and height): touch, pixel density and the browser stay those of this screen. For an exact answer, open the link on a real phone.',
+  deviceNote: 'Only the screen size changes. For an exact answer, use a real phone.', // living-docs-exempt — message text
+  deviceNoteMore: 'Only the screen size changes (width and height): touch, pixel density and the browser stay those of this screen. For an exact answer, open the link on a real phone.',
   showPage: 'Show page',
   hidePage: 'Hide page',
   pageWaiting: 'Waiting for the page to answer…',

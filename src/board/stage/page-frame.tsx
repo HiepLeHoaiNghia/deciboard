@@ -79,7 +79,7 @@ export function PageFrame({ device, onDevice, children }: Props) {
         </select>
       </label>
       {device ? (
-        <p className='rb-device-note' role='note'>
+        <p className='rb-device-note' role='note' title={m.deviceNoteMore}>
           {m.deviceNote}
         </p>
       ) : null}
