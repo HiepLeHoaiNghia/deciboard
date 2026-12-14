@@ -58,7 +58,13 @@ try {
   await list.selectOption('iphone-se');
   await sleep(500);
   check(JSON.stringify(await size()) === '[375,667]', `1400: iPhone SE lays the page out at 375 x 667 (${await size()})`);
-  check(await wide.page.getByRole('note').filter({ hasText: 'real phone' }).isVisible(), '1400: a note says only the screen size changes and points to a real phone');
+  check((await wide.page.getByRole('note').count()) === 0, '1400: the note is closed at first'); // living-docs-exempt — e2e script
+  await wide.page.getByRole('button', { name: 'About this preview' }).click();
+  check(await wide.page.getByRole('note').filter({ hasText: 'real phone' }).isVisible(), '1400: About opens a note that says only the screen size changes and points to a real phone');
+  await wide.page.getByRole('button', { name: 'About this preview' }).click();
+  check(await wide.page.getByText('Shown at 100%').isVisible(), '1400: the scale is shown (100% for a phone on a laptop)');
+  const edge = await wide.page.locator('.rb-device-page').evaluate((page) => getComputedStyle(page).boxShadow);
+  check(edge !== 'none' && /8px/.test(edge), `1400: an edge is drawn round the page like the body of the device (${edge})`);
   const se = await wide.shown();
   check(Math.abs(se.width - 375) <= 2 && Math.abs(se.height - 667) <= 2, `1400: the iPhone SE page is drawn 375 x 667, not stretched (${Math.round(se.width)} x ${Math.round(se.height)})`);
   check(await wide.frame.evaluate(() => window.__sentinel === 1), '1400: choosing a device does not load the page again');
@@ -68,8 +74,14 @@ try {
   check(JSON.stringify(await size()) === '[810,1080]', `1400: iPad lays the page out at 810 x 1080 (${await size()})`);
   const ipad = await wide.shown();
   check(ipad.width <= stage.width + 1, `1400: the iPad page is scaled to the width of the stage (${Math.round(ipad.width)} of ${Math.round(stage.width)})`);
+  check(await wide.page.getByText(/Shown at (9[0-9]|8[0-9])%/).isVisible(), '1400: the scale of the iPad (under 100%) is shown');
   const room = await wide.page.locator('.rb-device-view').evaluate((view) => [view.scrollHeight, view.clientHeight]);
   check(room[0] > room[1], `1400: a device taller than the stage scrolls inside it (${room[0]} in ${room[1]})`);
+  await wide.page.getByRole('button', { name: 'Rotate the device' }).click();
+  await sleep(500);
+  check(JSON.stringify(await size()) === '[1080,810]', `1400: Rotate holds the iPad sideways, 1080 x 810 (${await size()})`);
+  await wide.page.getByRole('button', { name: 'Rotate the device' }).click();
+  await sleep(400);
 
   await list.selectOption('laptop');
   await sleep(500);

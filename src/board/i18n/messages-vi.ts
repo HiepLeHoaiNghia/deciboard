@@ -186,8 +186,10 @@ export const vi: Messages = {
   mockOfOption: (label) => `Bản mẫu của ${label}`,
   deviceLabel: 'Thiết bị', // living-docs-exempt — message text, docs/board-help.md describes the board
   deviceFit: 'Vừa khung',
-  deviceNote: 'Chỉ đổi cỡ màn hình. Cần chính xác thì dùng điện thoại thật.',
-  deviceNoteMore: 'Chỉ đổi cỡ màn hình (rộng và cao): cảm ứng, mật độ điểm ảnh và trình duyệt vẫn của màn hình này. Cần chính xác thì mở link trên điện thoại thật.',
+  deviceRotate: 'Xoay thiết bị', // living-docs-exempt — message text
+  deviceScale: (percent) => `Hiển thị ${percent}%`,
+  deviceAbout: 'Về cách xem này',
+  deviceNote: 'Chỉ đổi cỡ màn hình (rộng và cao): cảm ứng, mật độ điểm ảnh và trình duyệt vẫn của màn hình này. Cần chính xác thì mở link trên điện thoại thật.',
   showPage: 'Hiện trang',
   hidePage: 'Ẩn trang',
   pageWaiting: 'Đang chờ trang trả lời…',
