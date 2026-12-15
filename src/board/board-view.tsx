@@ -157,6 +157,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
         <OverviewRail
           sections={sections}
           unanswered={progress.total - progress.answered}
+          changed={(props.changed ?? []).filter((mark) => snapshot.answers[mark.item]).length}
           problems={problemsOf(round, snapshot.answers).length}
           onOpen={() => ui.setOpen(true)}
           onSection={ui.openSection}
