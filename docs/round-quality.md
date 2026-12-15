@@ -34,6 +34,7 @@ deciboard validate --list-rules          # the rules and their level
 | `too-many-items` | the round has more than 12 items | split the round |
 | `language-missing` | `language` is not set and at least 5% of the letters of the round are Vietnamese-only letters (`đ`, `ơ`, `ư`, tone marks) | add `"language": "vi"`; without it the buttons and labels of the board stay English beside Vietnamese questions |
 | `ui-without-mock` | a `ui` item has no option with `ops` or a `preview` | give each option `ops` on selectors of the real page and present with `--target <the running app>`; a diagram is not a mock of a page |
+| `same-ops` | two options of an item have the same `ops` and the same `preview` (the keys of an operation in another order are the same operation); options that change nothing are not compared, that is `ui-without-mock` | give each option its own `ops` or `preview`, or merge the two options; otherwise choosing between them shows the person no difference. One finding per item, for the first repeat. <!-- living-docs-exempt — this is the living doc itself --> |
 
 Not a rule of `validate` (it does not know the page): `ask`, `open` and the MCP tool also warn `[no-target]` when a `ui` item names a selector (and is not `"target": "none"`), or an option has `preview.url` or `preview.state`, and the round is presented with no `--target`. The `ui` case comes first and says to start the dev server and run with `--target <address of the running app>`.
 

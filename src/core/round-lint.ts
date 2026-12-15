@@ -52,6 +52,16 @@ const perItem = (round: Round, test: (item: Round['items'][number], at: string) 
 
 const labelKey = (label: string): string => label.trim().toLowerCase();
 
+/** JSON with the keys of every object in order, so `{op, selector}` and `{selector, op}` are the same operation. plan-exempt — a small lint rule, issue 15 */
+const stable = (value: unknown): string =>
+  JSON.stringify(value, (_key, part) =>
+    part && typeof part === 'object' && !Array.isArray(part) ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => a.localeCompare(b))) : part
+  );
+
+/** What choosing an option does to the page (its "ops" and its "preview"); `undefined` for an option that changes nothing. living-docs-exempt — docs/round-quality.md */
+const effectOf = (option: Round['items'][number]['options'][number]): string | undefined =>
+  (option.ops?.length ?? 0) > 0 || option.preview ? stable({ ops: option.ops ?? [], preview: option.preview ?? null }) : undefined;
+
 export const RULES: readonly LintRule[] = [
   {
     id: 'why-too-long',
@@ -193,6 +203,27 @@ export const RULES: readonly LintRule[] = [
             }
           : undefined
       )
+  },
+  {
+    id: 'same-ops',
+    describe: 'two options of an item change the page in exactly the same way (the same "ops" and "preview")',
+    check: (round) =>
+      perItem(round, (item, at) => {
+        const seen = new Map<string, string>();
+        for (const option of item.options) {
+          const effect = effectOf(option);
+          const first = effect === undefined ? undefined : seen.get(effect);
+          if (effect !== undefined && first !== undefined) {
+            return {
+              path: `${at}.options`,
+              message: `Item ${item.id}: options "${first}" and "${option.value}" change the page in exactly the same way (the same "ops" and "preview"), so choosing between them shows the person no difference.`,
+              fix: 'Give each option its own "ops" (or "preview"), or merge the two options.'
+            };
+          }
+          if (effect !== undefined) seen.set(effect, option.value);
+        }
+        return undefined;
+      })
   },
   ...LABEL_RULES
 ];
