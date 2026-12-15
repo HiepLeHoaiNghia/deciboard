@@ -51,6 +51,13 @@ const card = (page, id) => page.locator(`div[data-item="${id}"]`);
 /** The person: answers two items, asks for a revision of the first (a draft), then presses the final button. Returns the page and the moment of the click. living-docs-exempt — e2e script */
 async function askForRevision(url) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  // What the board sent and what came back, for the log of a command that does not end. living-docs-exempt — issue #43
+  const trace = [];
+  page.on('request', (r) => r.method() === 'POST' && r.url().includes('/__rb/answers') && trace.push(`POST answers submit=${/"submit":\s*true/.test(r.postData() ?? '')}`));
+  page.on('response', (r) => r.request().method() === 'POST' && r.url().includes('/__rb/answers') && trace.push(`-> ${r.status()}`));
+  page.on('requestfailed', (r) => trace.push(`FAILED ${r.method()} ${r.url().slice(-30)}: ${r.failure()?.errorText}`));
+  page.on('console', (m) => m.type() === 'error' && trace.push(`console: ${m.text().slice(0, 140)}`));
+  page.on('pageerror', (e) => trace.push(`pageerror: ${e.message.slice(0, 140)}`));
   await page.goto(url, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.querySelectorAll('details.rb-section').forEach((d) => (d.open = true)));
   for (const item of await page.locator('div[data-item]').all()) await item.locator('label.rb-choice').first().click(); // every item is answered or sent back before the final button opens; living-docs-exempt — e2e script
@@ -60,7 +67,7 @@ async function askForRevision(url) {
   await page.waitForTimeout(900);
   const clicked = Date.now();
   await page.getByRole('button', { name: /Send 1 change request/ }).click();
-  return { page, clicked };
+  return { page, clicked, trace };
 }
 
 async function finish() {
@@ -72,6 +79,16 @@ async function finish() {
   process.exit(failed.length > 0 ? 1 : 0);
 }
 
+/** What the answers file says now, for the log of a command that did not end. living-docs-exempt — e2e script, issue #43 */
+const statusOf = (roundPath) => {
+  try {
+    const file = fileOf(roundPath);
+    return `${file.status} (feedback for: ${(file.feedback ?? []).map((entry) => entry.item).join(', ') || 'nothing'})`;
+  } catch (error) {
+    return `unreadable (${error instanceof Error ? error.message : String(error)})`;
+  }
+};
+
 try {
   // J1/J2: ask and open --wait.
   for (const [name, argv] of [
@@ -81,9 +98,14 @@ try {
     const path = copyRound(name.replace(/\W/g, ''));
     const seen = run(argv(path));
     const url = await boardOf(seen);
-    const { page, clicked } = await askForRevision(url);
+    const { page, clicked, trace } = await askForRevision(url);
     const before = fileOf(path);
-    await until(async () => seen.code !== null, `${name} to end`, 15000); // a slow runner may need more than 4 s to start; the check below still wants under 2 s after the click. living-docs-exempt — e2e script
+    const ended = await until(async () => seen.code !== null, `${name} to end`, 15000); // 15 s: the check below still wants under 2 s after the click. living-docs-exempt — e2e script
+    if (!ended) {
+      const saved = await page.locator('.rb-saved').first().textContent().catch(() => '(no status)');
+      const send = await page.getByRole('button', { name: /Send 1 change request|Waiting|Confirm all|Submit/ }).first().evaluate((b) => `${b.textContent?.trim()} disabled=${b.disabled}`).catch(() => '(no button)');
+      console.log(`  ----  ${name} did not end. stdout: ${JSON.stringify(seen.out.slice(-300))}  stderr (end): ${JSON.stringify(seen.err.slice(-500))}  answers file: ${statusOf(path)}\n  ----  the board: save status "${saved}", final button "${send}", requests: ${trace.join(' | ') || 'none'}`);
+    }
     const took = seen.endedAt - clicked;
     check(seen.code === 6, `${name}: exit code 6 (got ${seen.code})`);
     check(took < 2000, `${name}: returned ${took} ms after the click (under 2000)`);
