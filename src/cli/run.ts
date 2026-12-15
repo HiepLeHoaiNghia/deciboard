@@ -20,6 +20,7 @@ import { runAdmin } from './run-admin';
 import { runExport } from './run-export';
 import { runHistory } from './run-history';
 import { runReceive } from './run-receive';
+import { runShoot } from './run-shoot'; // plan-exempt — issue 39. living-docs-exempt — docs/page-device.md
 import { runShare } from './run-share';
 import { runShareLink } from './run-share-link';
 import { runTunnel } from './run-tunnel';
@@ -73,6 +74,9 @@ export async function run(argv: string[], io: Io): Promise<Result> {
   }
   if (args.kind === 'history' || args.kind === 'history-show' || args.kind === 'history-purge') {
     return runHistory(args, io);
+  }
+  if (args.kind === 'shoot') {
+    return runShoot(args, io);
   }
   if (args.kind === 'export') {
     return runExport(args, io);

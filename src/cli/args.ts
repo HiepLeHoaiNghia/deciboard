@@ -8,6 +8,7 @@ import { type HistoryParsed, parseHistory } from './history-args';
 import { parseReceive, type ReceiveParsed } from './receive-args';
 import { parseShare, type ShareParsed } from './share-args';
 import { parseSetup, type SetupParsed } from './setup-args';
+import { parseShoot, type ShootParsed } from './shoot-args'; // plan-exempt — issue 39. living-docs-exempt — docs/page-device.md
 import { parseSkill, type SkillParsed } from './skill-args';
 import { parseTunnel, type TunnelParsed } from './tunnel-args';
 import { type Kind, KINDS } from './starters';
@@ -37,6 +38,7 @@ export type Parsed =
   | Exclude<SkillParsed, { kind: 'error' }>
   | Exclude<SetupParsed, { kind: 'error' }>
   | Exclude<DoctorParsed, { kind: 'error' }>
+  | Exclude<ShootParsed, { kind: 'error' }>
   | { kind: 'help' }
   | { kind: 'version' }
   | { kind: 'error'; message: string };
@@ -203,7 +205,8 @@ const COMMAND_PARSERS: Record<string, (args: string[]) => Parsed> = {
   tunnel: parseTunnel,
   setup: parseSetup,
   doctor: parseDoctor,
-  skill: parseSkill
+  skill: parseSkill,
+  shoot: parseShoot
 };
 
 export function parseArgs(argv: string[]): Parsed {
@@ -216,7 +219,7 @@ export function parseArgs(argv: string[]): Parsed {
   }
   const handler = COMMAND_PARSERS[command];
   if (!handler) {
-    return fail(`Unknown command "${command}". The commands are: open, ask, validate, schema, example, hub, ps, stop, history, export, share, tunnel, doctor, skill, enable, disable.`, USAGE);
+    return fail(`Unknown command "${command}". The commands are: open, ask, validate, schema, example, hub, ps, stop, history, export, share, tunnel, doctor, skill, shoot, enable, disable.`, USAGE);
   }
   return handler(rest);
 }

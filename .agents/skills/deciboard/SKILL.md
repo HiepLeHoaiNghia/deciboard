@@ -119,6 +119,8 @@ npx deciboard enable                            # write these rules into CLAUDE.
 
 `share` makes a file. It publishes nothing unless you add `--gist` and the person confirms. Never expose the live board on your own: it accepts answers. Only pass `--public-url` / `--public-frame-url` (MCP: `publicUrl` / `publicFrameUrl`) when the person explicitly asks to share through a tunnel or reverse proxy they control.
 
+`shoot` takes pictures of each `ui` option as a device shows the page: `npx deciboard shoot round.json --target <url> --device "iPhone 13" --write` (then `ask` as usual). Only when the person asks for the phone view and Playwright is already in their project; it never installs it, and the pictures are still ones, not a phone. See `docs/page-device.md`. <!-- plan-exempt — issue 39. living-docs-exempt — the living doc itself -->
+
 ## Sharing with someone outside this machine (a PM)
 
 Only when the person asks. Pick by what the round holds, and tell the person which one you chose and why:

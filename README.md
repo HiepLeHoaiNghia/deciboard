@@ -258,6 +258,7 @@ deciboard open <round.json> [--target <url>] [--port N] [--no-inject] [--public-
 # Validate, schema, and starters
 deciboard validate <round.json> [--strict]
 deciboard validate --list-rules
+deciboard shoot <round.json> --target <url> --device "iPhone 13" [--write]   # pictures as a device shows the page; needs your own Playwright, see docs/page-device.md
 deciboard schema
 deciboard example [architecture|database|ui]
 
