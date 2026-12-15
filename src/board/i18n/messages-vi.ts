@@ -131,6 +131,7 @@ export const vi: Messages = {
   loadNoMatch: (name, id) => `${name} không có đáp án nào khớp với vòng ${id}: chưa nạp gì.`,
   loaded: (count, name) => `Đã nạp ${count} đáp án từ ${name}.`,
   textSize: 'Cỡ chữ',
+  languageLabel: 'Ngôn ngữ',
   fontSmall: 'Nhỏ',
   fontMedium: 'Vừa',
   fontLarge: 'Lớn',

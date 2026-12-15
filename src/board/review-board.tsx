@@ -11,7 +11,7 @@ export type { ReviewBoardProps } from './board-props';
  */
 export function ReviewBoard(props: ReviewBoardProps) {
   return (
-    <MessagesProvider language={props.round.language}>
+    <MessagesProvider language={props.language ?? props.round.language}>
       <Board {...props} />
     </MessagesProvider>
   );

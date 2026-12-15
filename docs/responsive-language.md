@@ -17,13 +17,22 @@ The **Round** menu has **Small / Medium / Large**: 13, **14** (the default) and 
 
 ## Language of the board
 
-A round may say `"language": "en"` or `"language": "vi"` (default `en`; anything else is refused by `validate`). The words of the interface (sidebar, cards, rails, stage, menus, export, the messages about loading and saving) come from a table per language: `src/board/i18n/messages-en.ts` is the source and `messages-vi.ts` has the same keys by type, so a missing translation does not build. `src/board/i18n/messages.spec.ts` also checks that no message is empty, that parameters are kept and that the Vietnamese is not a copy of the English. `no-literal-text.spec.ts` fails when a component writes a sentence instead of taking it from the table.
+A round may say `"language": "en"` or `"language": "vi"` (anything else is refused by `validate`). The words of the interface (sidebar, cards, rails, stage, menus, export, the messages about loading and saving) come from a table per language: `src/board/i18n/messages-en.ts` is the source and `messages-vi.ts` has the same keys by type, so a missing translation does not build. `src/board/i18n/messages.spec.ts` also checks that no message is empty, that parameters are kept and that the Vietnamese is not a copy of the English. `no-literal-text.spec.ts` fails when a component writes a sentence instead of taking it from the table. <!-- living-docs-exempt — this is the living doc itself -->
+
+**Which language the person sees** is decided in this order (`languageOf`, `src/board/i18n/language.ts`):
+
+1. **What the person chose.** The **Language** button of the floating menu (a globe, beside the text size) lists each language by its own name (English, Tiếng Việt, never translated). It is remembered by the browser (`localStorage` key `deciboard.language`, for every round, like the text size) and applies at once, also to the save status. Only the words of the board change: the title, questions and options of the round are shown as written.
+2. **What the round says** (`language`).
+3. **The browser's language**, the first of its preferred languages that the board has words for (`vi-VN` is `vi`).
+4. **English.**
+
+So a round with no `language` opened in a Vietnamese browser is Vietnamese, and a round that says `en` stays English in that browser until the person chooses otherwise. A project that embeds `<ReviewBoard>` keeps deciding for itself: it gives `language` (and `onLanguage` if it wants the button); without them the board uses `round.language` and the menu has no Language button. `pnpm run test:language` checks the order, the memory and the status words in a real browser. To add a language see the end of this section; the person's list and `LANGUAGE_NAMES` then need its name.
 
 **Set `language` to match the round.** A round whose text is Vietnamese but has no `language` shows a board that mixes Vietnamese questions with English buttons. `validate`, `ask` and the MCP tool warn (`language-missing`, see [round-quality.md](round-quality.md)) when at least 5% of the letters of the round are Vietnamese-only letters and `language` is absent; `deciboard example` and the schema show the field.
 
 **The status bar under the page** is always one line (the connection, what was just opened, the address); what does not fit ends in `…` and the whole text is in the tooltip, so the bar never takes height from the page.
 
-**Copy for agent** writes the prompt in the language of the round. The paths, the item ids and the command `deciboard ask <round>` stay as they are; the reasons the agent receives are always the English values (only their labels on the board are translated).
+**Copy for agent** writes the prompt in the language of the round, not the one the person chose for the board: it is for the agent. The paths, the item ids and the command `deciboard ask <round>` stay as they are; the reasons the agent receives are always the English values (only their labels on the board are translated).
 
 **Not translated:** the text of the round (shown as written), text the page under review sends, the reason a save failed (it comes from the host), the problem sentences of the core (`conflicts with ...` in the export box), the messages of the CLI. The Vietnamese was written by the author of the code and has not been read by a native speaker.
 

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { type Feedback, REASONS } from '../../core/feedback';
 import type { Answer, Item, Round } from '../../core/round-types';
 
-import { useMessages } from '../i18n';
+import { messagesFor, useMessages } from '../i18n';
 
 import { copyTextFor } from './copy-text';
 
@@ -67,7 +67,8 @@ export function ItemVerdict({ round, item, answer, feedback, revised, paths, onN
     onRequestRevision(feedback.reasons.includes(reason) ? feedback.reasons.filter((entry) => entry !== reason) : [...feedback.reasons, reason], feedback.note);
   };
   const copy = async () => {
-    const text = copyTextFor({ round, item, answer, reasons: feedback?.reasons ?? [], note: feedback?.note ?? '', paths, m });
+    // The prompt is for the agent: it stays in the language of the round, whatever language the person chose for the board. living-docs-exempt — docs/responsive-language.md
+    const text = copyTextFor({ round, item, answer, reasons: feedback?.reasons ?? [], note: feedback?.note ?? '', paths, m: messagesFor(round.language) });
     try {
       await writeText(text);
       setByHand(null);

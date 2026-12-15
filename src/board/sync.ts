@@ -40,31 +40,33 @@ export function answersClient(fetcher: typeof fetch = (...args) => fetch(...args
 
 /**
  * Saves the answers every time they change. Writes never overlap; of the changes that come while one is running only the latest is
- * written (it holds all the earlier ones). A failure is said in the status and the next change tries again.
+ * written (it holds all the earlier ones). A failure is said in the status and the next change tries again. `m` is the words of the
+ * status, or a function that gives them, so a language chosen later is the one used. living-docs-exempt — docs/responsive-language.md
  */
 export function createSaver(
   send: (answers: Answers) => Promise<unknown>,
   onStatus: (status: SaveStatus) => void,
   file: string,
-  m: Messages = en,
+  m: Messages | (() => Messages) = en,
   onSaved?: (file: unknown) => void
 ) {
   let pending: Answers | null = null;
   let running: Promise<void> | null = null;
+  const words = () => (typeof m === 'function' ? m() : m);
   const drain = async () => {
     while (pending) {
       const answers = pending;
       pending = null;
-      onStatus({ state: 'saving', text: m.saving });
+      onStatus({ state: 'saving', text: words().saving });
       try {
         const saved = await send(answers);
         onSaved?.(saved);
-        onStatus({ state: 'saved', text: m.savedTo(file) });
+        onStatus({ state: 'saved', text: words().savedTo(file) });
       } catch (error) {
         const why = error instanceof Error ? error.message : String(error);
         onStatus({
           state: 'failed',
-          text: m.notSaved(why)
+          text: words().notSaved(why)
         });
       }
     }

@@ -102,6 +102,8 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
         exportView={<ExportPanel round={round} answers={snapshot.answers} />}
         font={ui.font}
         onFont={ui.setFont}
+        language={props.language ?? round.language ?? 'en'}
+        onLanguage={props.onLanguage}
         hasAnswers={progress.answered > 0}
         hasHighlights={snapshot.highlights.length > 0 || snapshot.show !== null}
         storage={storage}
