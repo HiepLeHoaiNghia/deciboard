@@ -61,6 +61,8 @@ A page behind a login shows its login page to the board. Give the board a dev se
 
 Architecture and database decisions keep their diagram. `ask` warns `[no-target]` when a `ui` item has no `--target`, and `validate --strict` warns `ui-without-mock` when no option of a `ui` item changes the page. After the person answers, the result lists `unmatched`: the selectors of your round that found no element on the real page, with their item and option (see below).
 
+Say how faithful the picture is: `"fidelity": "real"` (on the item, or on the round for all of them) when you present on the running app with `--target`; `"sketch"` when it is an approximation you drew (the board then tells the person it is not the app, and `ask` does not warn `[no-target]` for it). `validate` warns `fidelity-missing` for a `ui` item that says neither. <!-- living-docs-exempt — this is the living doc itself -->
+
 ### Three things are called "target": do not mix them
 
 | Where | What it is | Example |

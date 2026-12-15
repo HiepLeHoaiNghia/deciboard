@@ -1,6 +1,7 @@
 {
   "id": "deciboard-universal-dogfood",
   "language": "en",
+  "fidelity": "real",
   "title": "Deciboard Universal Decision Showcase · Tech & Business Suite",
   "how": "Khảo sát toàn diện 10 thể loại quyết định thực tế từ Acme (Công nghệ, Kế hoạch, Bảo mật) đến Shopfront (Nghiệp vụ Seller, Phân tích Niche, Buy Box). Bấm Show me để chỉ điểm vị trí, chọn phương án để sơ đồ biến hình tức thì.",
   "noPreference": "Không có ưu tiên (Agent tự quyết định)",

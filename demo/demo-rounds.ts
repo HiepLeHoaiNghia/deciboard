@@ -13,6 +13,7 @@ const FULL_ROUND: Round = {
   id: 'demo-pricing-auth',
   title: 'Pricing Page & Auth Rollout',
   language: 'en',
+  fidelity: 'real', // plan-exempt — a small part of issue 15. living-docs-exempt — demo data
   how: 'Pick an option on each card to preview live DOM mutations on the page or compare Flow/ERD diffs. Try picking Stateless JWT + Instant delete to trigger the Conflict Guard.',
   noPreference: 'No preference (the agent decides)',
   groups: [

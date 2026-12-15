@@ -142,6 +142,14 @@
   font-weight: 600;
 }
 
+/* plan-exempt — a small part of issue 15. living-docs-exempt — docs/round-quality.md */
+.rb-fidelity {
+  margin: 4px 0;
+  color: var(--rb-warn);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
 .rb-sumrow {
   margin: 2px 0 6px;
 }

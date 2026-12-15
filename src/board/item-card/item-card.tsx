@@ -1,6 +1,7 @@
 // living-docs-exempt — this repo has no docs/features; docs/revision-requests.md is updated in the same change.
 import { type ReactNode, useState } from 'react';
 
+import { fidelityOf } from '../../core/fidelity';
 import type { Answer, Item as ItemData, Round } from '../../core/round-types';
 import type { Part, TrailEntry } from '../../core/trail';
 import { NONE } from '../../core/round-types';
@@ -131,6 +132,11 @@ export function ItemCard({ round, item, answer, highlighted, shown, current, con
           <b>{m.onScreen}</b> {item.onScreen}
         </p>
       </details>
+      {fidelityOf(round, item) === 'sketch' ? (
+        <p className='rb-fidelity' data-fidelity='sketch'>
+          {m.sketchNote}
+        </p>
+      ) : null}
       <div className='rb-row'>
         <button type='button' className='rb-btn' aria-pressed={shown} onClick={onShow}>
           {m.showMe}
