@@ -103,6 +103,8 @@ npx deciboard ask round.json --reuse
 npx deciboard ask round.json --fresh
 ```
 
+An `insert` adds its html to **every** element its selector matches. When one matched more than one, the result also has `multiple`: `{ "item": "UI-2", "option": "c", "selector": ".row", "matched": 3 }`, so the person saw 3 copies. Narrow the selector (`.row:first-child`, an id) when you meant one, then present again; if every match really should get a copy, ignore it. No `multiple` says no insert matched many. <!-- plan-exempt — a small part of issue 15. living-docs-exempt — this is the living doc itself -->
+
 ## Other commands
 
 ```sh
