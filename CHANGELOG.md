@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.8.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.7.0...v0.8.0) (2026-12-15)
+
+
+### Features
+
+* **board:** the person chooses the language of the board; a round without one follows the browser ([#49](https://github.com/HiepLeHoaiNghia/deciboard/issues/49)) ([c731fca](https://github.com/HiepLeHoaiNghia/deciboard/commit/c731fca3b669e7d04b5b966938ffd3c1df2d6734))
+
+
+### Bug Fixes
+
+* **board:** the final button says why it is shut when answers changed since they were given ([#47](https://github.com/HiepLeHoaiNghia/deciboard/issues/47)) ([98c2817](https://github.com/HiepLeHoaiNghia/deciboard/commit/98c281738a738e72ab2d58867a37aa38887ceae4)), closes [#15](https://github.com/HiepLeHoaiNghia/deciboard/issues/15)
+* **board:** the offline page on a phone: a bar that is seen, a board and a menu that are not behind it, heights that follow the visible screen ([#44](https://github.com/HiepLeHoaiNghia/deciboard/issues/44)) ([b118ddb](https://github.com/HiepLeHoaiNghia/deciboard/commit/b118ddb087cac1b766a8f4c6e98fb6a526cb4834))
+* **cli:** open --wait prints the result before it closes the board, and revision-smoke says where a command stopped ([#46](https://github.com/HiepLeHoaiNghia/deciboard/issues/46)) ([ce2d818](https://github.com/HiepLeHoaiNghia/deciboard/commit/ce2d81812e72b457dec966cdab39499d1ef92888)), closes [#43](https://github.com/HiepLeHoaiNghia/deciboard/issues/43)
+* **host:** saving the answers on Windows no longer fails when the file is busy for a moment ([#48](https://github.com/HiepLeHoaiNghia/deciboard/issues/48)) ([64765e2](https://github.com/HiepLeHoaiNghia/deciboard/commit/64765e23f2bdbf4d50e02bdd270f00f9dbf1ef92)), closes [#43](https://github.com/HiepLeHoaiNghia/deciboard/issues/43)
+
 ## [0.7.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.6.0...v0.7.0) (2026-12-14)
 
 
