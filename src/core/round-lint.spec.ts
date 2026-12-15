@@ -117,6 +117,7 @@ describe('round quality rules', () => {
       'too-many-items',
       'language-missing',
       'ui-without-mock',
+      'same-ops',
       'option-label-too-long',
       'edge-label-too-long'
     ]);
@@ -143,6 +144,30 @@ describe('ui-without-mock', () => {
     expect(found(roundOf([withOps]))).toEqual([]);
     expect(found(roundOf([withPreview]))).toEqual([]);
     expect(found(roundOf([item('A-1', { kind: 'architecture' })]))).toEqual([]);
+  });
+});
+
+describe('same-ops', () => { // plan-exempt — a small lint rule, issue 15. living-docs-exempt — spec
+  const go = { op: 'setText' as const, selector: '.btn', text: 'Go' };
+  const found = (...options: ReturnType<typeof option>[]) => lintRound(roundOf([item('UI-1', { kind: 'ui', target: '.btn', options })])).filter((finding) => finding.rule === 'same-ops');
+
+  it('S1: two options with the same ops are warned, naming both, and the keys of an op in another order are still the same op', () => {
+    const [finding] = found(option('a', 'A', { ops: [go] }), option('b', 'B', { ops: [{ text: 'Go', selector: '.btn', op: 'setText' }] }));
+    expect(finding).toMatchObject({ severity: 'warning', path: 'items[0].options' });
+    expect(finding.message).toContain('"a" and "b"');
+  });
+
+  it('S2: different ops, or a different preview, are not the same; so are options that change nothing (that is another rule)', () => {
+    expect(found(option('a', 'A', { ops: [go] }), option('b', 'B', { ops: [{ ...go, text: 'Start' }] }))).toEqual([]);
+    expect(found(option('a', 'A', { preview: { url: '/one' } }), option('b', 'B', { preview: { url: '/two' } }))).toEqual([]);
+    expect(found(option('a', 'A', { ops: [go], preview: { url: '/one' } }), option('b', 'B', { ops: [go], preview: { url: '/two' } }))).toEqual([]);
+    expect(found(option('a'), option('b'))).toEqual([]);
+  });
+
+  it('S3: the same preview alone is the same too, and one finding is given per item, for the first repeat', () => {
+    const twice = found(option('a', 'A', { preview: { url: '/one' } }), option('b', 'B', { preview: { url: '/one' } }), option('c', 'C', { preview: { url: '/one' } }));
+    expect(twice).toHaveLength(1);
+    expect(twice[0].message).toContain('"a" and "b"');
   });
 });
 
