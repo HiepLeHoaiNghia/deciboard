@@ -241,7 +241,7 @@ Output of `npx deciboard example architecture`:
 | `6` | Person requested a **revision** (`status: "revision-requested"`) | Revise only the items named in `feedback` and present again ([docs/revision-requests.md](docs/revision-requests.md)) |
 | `130` / `143` | Ctrl+C / SIGTERM | Stop; board closes and draft answers are kept |
 
-**Selector checking:** With `--target`, Deciboard verifies every `target` and `op` selector on the live page and includes `selectorsChecked` and `unmatched` in the JSON output (`ask`, `open --wait`, and MCP `deciboard_present_round`). Non-empty `unmatched` tells the agent to fix its selectors from source and re-present before coding.
+**Selector checking:** With `--target`, Deciboard verifies every `target` and `op` selector on the live page and includes `selectorsChecked` and `unmatched` in the JSON output (`ask`, `open --wait`, and MCP `deciboard_present_round`). Non-empty `unmatched` tells the agent to fix its selectors from source and re-present before coding. An `insert` whose selector matched more than one element (it adds a copy to every match) is listed in `multiple` with the count, e.g. `{ "item": "UI-2", "option": "c", "selector": ".row", "matched": 3 }`; the field is absent when no insert matched many. <!-- living-docs-exempt — this is the living doc itself -->
 
 </details>
 

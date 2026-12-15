@@ -11,7 +11,8 @@ const reportSchema = z.object({
   checked: z.number().int().min(0).max(10_000),
   unmatched: z
     .array(z.object({ item: text, selector: text, kind: z.enum(['target', 'op']), option: text.optional() }))
-    .max(500)
+    .max(500),
+  multiple: z.array(z.object({ item: text, option: text, selector: text, matched: z.number().int().min(2).max(100_000) })).max(500).default([]) // plan-exempt — a small part of issue 15. living-docs-exempt — README and skill
 });
 
 /** What a host answers when asked which selectors of the round found nothing on the page: `null` while the board has said nothing.*/
@@ -21,7 +22,8 @@ export type HostProbe = () => ProbeReport | null;
  * The two fields a result carries when the board said anything about the selectors: `selectorsChecked`, and `unmatched`, the selectors of
  * the round that found no element on the page (an empty list says every selector matched). Nothing when the board said nothing.
  */
-export const probeFields = (report: ProbeReport | null) => (report ? { selectorsChecked: report.checked, unmatched: report.unmatched } : {});
+export const probeFields = (report: ProbeReport | null) =>
+  report ? { selectorsChecked: report.checked, unmatched: report.unmatched, ...(report.multiple.length > 0 ? { multiple: report.multiple } : {}) } : {};
 
 /**
  * What the board last said about the selectors of the round on the page under review (`POST /__rb/probe`). `get()` is `null` until the

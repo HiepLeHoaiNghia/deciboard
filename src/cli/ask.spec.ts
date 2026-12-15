@@ -183,6 +183,19 @@ describe('deciboard ask', () => {
     expect(parsed(e.out)).toMatchObject({ status: 'answered', selectorsChecked: 3, unmatched: said.unmatched });
   }, 15_000);
 
+  it('R1e: inserts that matched many elements come back as multiple; an older board that sends none adds no such field', async () => {
+    const roundPath = roundCopy(apiRound);
+    const { e, running, url } = await start([roundPath]);
+    const multiple = [{ item: 'API-1', option: 'rest', selector: '.card', matched: 6 }];
+    const post = (body: unknown) =>
+      fetch(`${url}probe`, { method: 'POST', headers: { 'content-type': 'application/json', origin: new URL(url).origin }, body: JSON.stringify(body) });
+    expect((await post({ checked: 1, unmatched: [], multiple: [{ item: 'API-1', option: 'rest', selector: '.card', matched: 1 }] })).status).toBe(400);
+    expect((await post({ checked: 1, unmatched: [], multiple })).status).toBe(200);
+    await answerApi(roundPath);
+    expect((await running).code).toBe(0);
+    expect(parsed(e.out)).toMatchObject({ status: 'answered', selectorsChecked: 1, unmatched: [], multiple });
+  }, 15_000); // plan-exempt — a small part of issue 15. living-docs-exempt — spec
+
   it('R2: stdout is exactly one JSON document, written at the end; stderr starts with the board address', async () => {
     const roundPath = roundCopy(apiRound);
     const { e, running } = await start([roundPath]);

@@ -3,8 +3,14 @@ import type { Item } from './round-types';
 /** A selector of the round that matched nothing on the page: the `target` of an item, or the selector of an operation of one option. */
 export type Unmatched = { item: string; selector: string; kind: 'target' | 'op'; option?: string };
 
-/** What the page said about every selector of the round: how many were looked for, and the ones that found no element. */
-export type ProbeReport = { checked: number; unmatched: Unmatched[] };
+/**
+ * An `insert` whose selector matched more than one element on the page: every match got its own copy, so the person sees `matched` copies
+ * where the agent may have meant one.
+ */
+export type Multiple = { item: string; option: string; selector: string; matched: number };
+
+/** What the page said about every selector of the round: how many were looked for, the ones that found no element, and the inserts that found many. */
+export type ProbeReport = { checked: number; unmatched: Unmatched[]; multiple: Multiple[] }; // plan-exempt — a small part of issue 15. living-docs-exempt — README and skill
 
 /** Every selector the items rely on, each once: the `target` of an item (not `none`) and the selector of every operation of every option. */
 export function selectorsToProbe(items: readonly Item[]): string[] {
@@ -29,5 +35,12 @@ export function probeReport(items: readonly Item[], found: Readonly<Record<strin
         .map((selector) => ({ item: item.id, option: option.value, selector, kind: 'op' as const }))
     )
   ]);
-  return { checked: selectorsToProbe(items).length, unmatched };
+  const multiple = items.flatMap((item): Multiple[] =>
+    item.options.flatMap((option) =>
+      [...new Set((option.ops ?? []).filter((op) => op.op === 'insert').map((op) => op.selector))]
+        .filter((selector) => (found[selector] ?? 0) > 1)
+        .map((selector) => ({ item: item.id, option: option.value, selector, matched: found[selector] }))
+    )
+  );
+  return { checked: selectorsToProbe(items).length, unmatched, multiple };
 }
