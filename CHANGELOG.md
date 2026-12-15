@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.9.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.8.0...v0.9.0) (2026-12-15)
+
+
+### Features
+
+* **cli:** ask --reuse says, for each kept answer, whether the item changed since it was answered ([#54](https://github.com/HiepLeHoaiNghia/deciboard/issues/54)) ([3692004](https://github.com/HiepLeHoaiNghia/deciboard/commit/369200465a530b33d74aa625207178b737506106))
+* **validate:** warn when two options of an item change the page in exactly the same way ([#53](https://github.com/HiepLeHoaiNghia/deciboard/issues/53)) ([5e80650](https://github.com/HiepLeHoaiNghia/deciboard/commit/5e806504f2c1f934785b44a61b939cd79942ee80))
+
+
+### Bug Fixes
+
+* **board:** the item rail marks an item whose answer waits for Keep my answer ([#50](https://github.com/HiepLeHoaiNghia/deciboard/issues/50)) ([186e017](https://github.com/HiepLeHoaiNghia/deciboard/commit/186e017ef87736eefb3c6e86a0f7aa6fb686a70e)), closes [#15](https://github.com/HiepLeHoaiNghia/deciboard/issues/15)
+* **board:** the rail of the collapsed sidebar counts the items that wait for Keep my answer ([#52](https://github.com/HiepLeHoaiNghia/deciboard/issues/52)) ([4cca067](https://github.com/HiepLeHoaiNghia/deciboard/commit/4cca067c3448f6333e0b62a7f2037b7ff53436d6))
+
 ## [0.8.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.7.0...v0.8.0) (2026-12-15)
 
 
