@@ -118,6 +118,7 @@ describe('round quality rules', () => {
       'language-missing',
       'ui-without-mock',
       'same-ops',
+      'dropped-html', // plan-exempt — a small part of issue 15. living-docs-exempt — spec
       'option-label-too-long',
       'edge-label-too-long'
     ]);
