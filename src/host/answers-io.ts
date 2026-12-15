@@ -1,8 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 
 import { type AnswersFile, answersFileOf, changedOfFile, feedbackOfFile, fingerprintsOfFile, lifecycleOfFile, revisedOfFile, sanitizeAnswers, trailOfFile } from '../board/answers-file';
 import type { Answers, Round } from '../core/round-types';
+
+import { renameWithRetry } from './rename-retry'; // living-docs-exempt — issue #43
 
 /** The answers a file holds exactly as saved, whatever the options of the round are now (`readAnswersFile` drops the ones whose option is gone). */
 export async function readSavedAnswers(path: string, round: Round): Promise<Answers> {
@@ -22,12 +24,12 @@ export async function readSavedAnswers(path: string, round: Round): Promise<Answ
 /** `r3.json` → `r3.answers.json`, next to the round file. */
 export const answersPathOf = (roundPath: string): string => `${roundPath.replace(/\.json$/i, '')}.answers.json`;
 
-/** Writes a temp file in the same folder, then renames it over the target: a reader never sees half a file. */
+/** Writes a temp file in the same folder, then renames it over the target: a reader never sees half a file. On Windows the rename can find the target busy (read at that moment by the poll of `open --wait`), so it is tried again a few times (`rename-retry.ts`, issue #43). */
 export async function writeAnswersFile(path: string, file: AnswersFile): Promise<void> {
   const temp = `${path}.${randomBytes(4).toString('hex')}.tmp`;
   try {
     await writeFile(temp, `${JSON.stringify(file, null, 2)}\n`);
-    await rename(temp, path);
+    await renameWithRetry(temp, path);
   } catch (error) {
     await rm(temp, { force: true });
     throw error;
