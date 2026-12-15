@@ -8,6 +8,8 @@ At `max-width: 899px` (the same limit in `layout/use-narrow.ts` and in the style
 - **Show me** opens it by itself, since that is where Show me shows.
 - The column of items (the item rail) and the splitter are left out; the sidebar lists every item. **The sidebar cannot be collapsed here**: it is the whole board, so a layout saved as collapsed (from a wide window, or tapped by mistake) is ignored, no rail is drawn, and the head with the width buttons and the collapse button is left out (`test:mobile` checks it at 390×844 by touch).
 - Nothing scrolls sideways: measured at 820×1000, page closed and open, at each text size, in English and Vietnamese (`test:responsive`).
+- **Heights follow the part of the screen that is visible.** On a phone `100vh` is the height with the browser's bars drawn away, so a box sized with it ends under them. The export dialog (80%) and the Share panel (70%) use `dvh` with `vh` as the fallback, as does the page the file board leaves above its bar. There is no `env(safe-area-inset-*)`: the board does not ask for `viewport-fit=cover`, so the browser already keeps it inside the safe area and the insets are 0. <!-- living-docs-exempt — this is the living doc itself -->
+- **The offline page (`share --answerable`) has a bar at the foot** (what to do, and the download button). Its height is read again whenever it changes (a phone turned sideways, the text after Submit), the board ends above it, and the floating menu floats above it too (`--rbsa-h`). The bar takes the colours of the board (`theme.css` names it): it sits outside `.rb-root` and was transparent before. `standalone-smoke` checks it at 390×664 in Chromium and WebKit.
 
 ## Text size
 

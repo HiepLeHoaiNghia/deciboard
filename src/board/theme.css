@@ -1,7 +1,9 @@
 /* The variables block of the board: the only place with colour values. Neutral defaults, light and dark from the system
    (`color-scheme: light dark` + `light-dark()`), forced by `data-theme="light|dark"` on `.rb-root`. A project restyles the board by
    overriding these variables on `.rb-root` or on a parent; nothing else in the board names a colour. */
-.rb-root {
+/* `.rbsa-bar` is the bar of the offline page (`share --answerable`): it sits in the body, outside `.rb-root`, so it takes the same variables. living-docs-exempt — issue #20 */
+.rb-root,
+.rbsa-bar {
   color-scheme: light dark;
   --rb-bg: light-dark(#f4f5f7, #121418);
   --rb-surface: light-dark(#ffffff, #1b1e24);

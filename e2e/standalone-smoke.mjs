@@ -55,7 +55,25 @@ async function prove(name) {
     say((await page.locator('.rb-item').count()) === 3, 'offline, from a file: the board shows the three items');
     say(seen.every((url) => url.startsWith('file:')), `every request stayed on the file (${[...new Set(seen.map((url) => url.split(':')[0]))].join(', ')})`);
     say(await page.locator('.rbsa-bar').isVisible(), 'the bar that says what to do and offers the download is there');
+    const look = await page.evaluate(() => {
+      const bar = document.querySelector('.rbsa-bar');
+      return { bar: getComputedStyle(bar).backgroundColor, button: getComputedStyle(bar.querySelector('button')).backgroundColor };
+    });
+    say(look.bar !== 'rgba(0, 0, 0, 0)' && look.button !== 'rgba(0, 0, 0, 0)', `the bar has a background and the download button a colour of its own (${look.bar}, ${look.button})`); // the theme variables must reach the bar. living-docs-exempt — issue #20
     if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${name}.png` });
+
+    // A phone-sized window (390 x 664, what iPhone Safari leaves visible): the board ends above the bar, so the last control is not behind it. living-docs-exempt — issue #20
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.waitForTimeout(400);
+    const fit = await page.evaluate(() => ({
+      appBottom: document.getElementById('rb-app')?.getBoundingClientRect().bottom ?? 0,
+      barTop: document.querySelector('.rbsa-bar')?.getBoundingClientRect().top ?? 0,
+      dvh: CSS.supports('height', '100dvh')
+    }));
+    say(fit.appBottom <= fit.barTop + 1, `390x664: the board ends above the bar (${Math.round(fit.appBottom)} <= ${Math.round(fit.barTop)}; dvh known: ${fit.dvh})`);
+    const menu = await page.locator('.rb-fab').boundingBox(); // the menu must not be behind the bar. living-docs-exempt — issue #20
+    say(menu !== null && menu.y + menu.height <= fit.barTop + 1, `390x664: the floating menu is above the bar (its bottom ${Math.round((menu?.y ?? 0) + (menu?.height ?? 0))} <= ${Math.round(fit.barTop)})`);
+    await page.setViewportSize({ width: 1400, height: 900 });
 
     // Nothing answered: the button says so and nothing is downloaded.
     let early = false;
