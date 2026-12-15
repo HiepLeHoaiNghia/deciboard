@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.10.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.9.0...v0.10.0) (2026-12-15)
+
+
+### Features
+
+* **probe:** the result says when an insert matched more than one element, with the count ([#57](https://github.com/HiepLeHoaiNghia/deciboard/issues/57)) ([5cf3c20](https://github.com/HiepLeHoaiNghia/deciboard/commit/5cf3c2063931d1d67dc50c4ed0db73a788b4ca79))
+* **round:** fidelity real or sketch says how faithful the picture is; the board marks a sketch ([#56](https://github.com/HiepLeHoaiNghia/deciboard/issues/56)) ([6e9d488](https://github.com/HiepLeHoaiNghia/deciboard/commit/6e9d48885700cb49926d193864319e340e2097c5))
+* **round:** item steps click and type on the page to put a single-page app into a state before the operations apply ([#58](https://github.com/HiepLeHoaiNghia/deciboard/issues/58)) ([5b3364a](https://github.com/HiepLeHoaiNghia/deciboard/commit/5b3364adb63d2566dfa92802072b0905802558a6))
+* **shoot:** deciboard shoot takes a picture of each option as a Playwright device shows the page ([#59](https://github.com/HiepLeHoaiNghia/deciboard/issues/59)) ([d33c561](https://github.com/HiepLeHoaiNghia/deciboard/commit/d33c56151e42e10bbfed389f414783f2b194ce12))
+* **validate:** warn when the html of an insert or replaceWith has an element the page removes ([#55](https://github.com/HiepLeHoaiNghia/deciboard/issues/55)) ([784700f](https://github.com/HiepLeHoaiNghia/deciboard/commit/784700f5e916e36f40314640893ffd7403f72a04))
+
 ## [0.9.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.8.0...v0.9.0) (2026-12-15)
 
 
