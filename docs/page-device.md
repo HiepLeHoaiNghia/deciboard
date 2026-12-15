@@ -34,7 +34,21 @@ The device and the size last from item to item and are not saved: a new visit st
 
 ## What it does not do
 
-Only the **size** changes. The page still sees the touch support, pixel density and user agent of the screen it is on (measured on the same page: `maxTouchPoints` 0, pixel ratio 1 and a Mac user agent in the frame, against 1, 3 and an iPhone agent in an iPhone 13 emulation of a browser). A page that styles for touch (`@media (hover: none)`), reads the user agent, serves images by pixel ratio or uses safe-area insets will not show that here. For an answer that needs it exact, open the link on a real phone; a closer preview with real device presets is tracked in issue #39.
+Only the **size** changes. The page still sees the touch support, pixel density and user agent of the screen it is on (measured on the same page: `maxTouchPoints` 0, pixel ratio 1 and a Mac user agent in the frame, against 1, 3 and an iPhone agent in an iPhone 13 emulation of a browser). A page that styles for touch (`@media (hover: none)`), reads the user agent, serves images by pixel ratio or uses safe-area insets will not show that here. For an answer that needs it exact, open the link on a real phone, or take pictures as a device shows the page (below). <!-- living-docs-exempt — this is the living doc itself -->
+
+## Pictures as a device shows the page: `deciboard shoot`
+
+```sh
+npx deciboard shoot round.json --target http://localhost:3000 --device "iPhone 13" --write
+```
+
+For every option of every `ui` item that has `ops`, it loads the page under review in a headless browser **as that Playwright device** (engine, user agent, pixel ratio, touch, `isMobile`), does the item's `steps`, applies the option's `ops`, and saves a PNG in `round.shots/` (`UI-1--short.png`). With `--write` it also sets `preview.image` of each option to `/__rb/shots/<file>` in the round file (only that field; the rest of the file is as it was; a `preview.url` or `state` already there stays). The board then shows the picture while that option is chosen. Without `--write` you only get the files and a JSON list.
+
+- **Playwright is yours, not Deciboard's.** It looks for `playwright`, `@playwright/test` or `playwright-core` from the folder you run it in. If none is there it says `npm i -D playwright` and `npx playwright install webkit chromium` and stops: it never installs or downloads anything. iPhone and iPad presets use WebKit, Android ones Chromium.
+- **The device names are Playwright's** (`"iPhone 13"`, `"Pixel 5"`, `"iPad Pro 11"`); an unknown name is refused with names that exist.
+- **The pictures are still**: no tapping, no scrolling inside the page, one screen from the top. Not the real Safari or Chrome either: a real phone stays the exact check.
+- A page behind a login takes `--cookie "sid=<dev session>"` and `--header "Authorization: Bearer <dev token>"` as for `ask`. Use a dev session, never a real person's.
+- The pictures are kept next to the round and served from there, by the board of that round only; the offline page of `share --answerable` has no host, so it does not show them. Run `shoot` again when the round or the page changes: it overwrites the files.
 
 ## Where it is
 

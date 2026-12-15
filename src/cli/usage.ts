@@ -39,6 +39,8 @@ export const USAGE = `Usage:
       Check a round file and print what to fix, then its quality warnings. --strict exits 1 on any warning.
   deciboard validate --list-rules
       List the quality rules and whether each is a warning or an error.
+  deciboard shoot <round.json> --target <url> --device "iPhone 13" [--write] [--header "Name: value"] [--cookie "a=b"]
+      Take a picture of every option of every ui item that has ops, as a Playwright device shows the page (its browser engine, user agent, pixel ratio, touch), and save them in <round>.shots/. --write sets preview.image of each option to its picture, so the board shows it. Needs Playwright in your project (npm i -D playwright, npx playwright install webkit chromium): Deciboard never installs it. The pictures are still: no tapping, no scrolling.
   deciboard schema
       Print the JSON Schema of a round file.
   deciboard example [architecture|database|ui]

@@ -24,6 +24,7 @@ import type { ShareRecord, ShareStore } from '../share/share-store';
 import { settleRevisions } from './revisions';
 import { loadRound } from './round-file';
 import { fillMeta } from './round-meta';
+import { serveShot } from './shots'; // plan-exempt — issue 39. living-docs-exempt — docs/page-device.md
 import { createWatchFeed } from './watch-feed';
 
 export { RoundRefused } from './round-file';
@@ -138,6 +139,7 @@ export async function startHost(options: HostOptions): Promise<Host> {
       }
       return json(res, 200, config);
     }
+    if (method === 'GET' && path.startsWith(`${ROOT}/shots/`)) return serveShot(res, options.roundPath, path.slice(`${ROOT}/shots/`.length));
     if (path === `${ROOT}/round` && method === 'GET') return json(res, 200, round);
     if (path === `${ROOT}/identity` && method === 'GET') return json(res, 200, { id });
     if (path === `${ROOT}/watch` && method === 'GET' && feed) return feed.join(res);
