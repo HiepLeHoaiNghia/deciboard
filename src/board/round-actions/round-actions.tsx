@@ -4,7 +4,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import type { Round } from '../../core/round-types';
 import type { ReviewStore } from '../../core/store';
 
-import { useMessages } from '../i18n';
+import { type Language, LANGUAGE_NAMES, LANGUAGES, useMessages } from '../i18n'; // living-docs-exempt — docs/responsive-language.md
 import { FONT_NAMES, type FontSize } from '../layout';
 import { loadedFrom, readText } from '../load-file';
 import { Icon, ICONS } from '../shared';
@@ -21,6 +21,9 @@ type Props = {
   exportView?: ReactNode;
   font?: FontSize;
   onFont?: (font: FontSize) => void;
+  /** The language the words of the board are in, and the way to change it; without `onLanguage` the menu has no Language entry. */
+  language?: Language;
+  onLanguage?: (language: Language) => void;
   /** There is an answer to take back; without one "Clear answers" is off. */
   hasAnswers?: boolean;
   /** There is an outline on the page; without one "Clear highlights" is off. */
@@ -34,11 +37,12 @@ type Props = {
  * press away: clear the outlines, load answers, clear the answers (the second press confirms), the text size. Each is an icon with a
  * name that shows when the pointer or the keyboard is on it.
  */
-export function RoundActions({ round, store, exportView, font, onFont, hasAnswers = true, hasHighlights = true, storage = null }: Props) {
+export function RoundActions({ round, store, exportView, font, onFont, language, onLanguage, hasAnswers = true, hasHighlights = true, storage = null }: Props) {
   const m = useMessages();
   const [sure, setSure] = useState(false);
   const [result, setResult] = useState('');
   const [sizes, setSizes] = useState(false);
+  const [languages, setLanguages] = useState(false);
   const [exporting, setExporting] = useState(false);
   const closeExport = useCallback(() => setExporting(false), []);
   const input = useRef<HTMLInputElement | null>(null);
@@ -136,6 +140,22 @@ export function RoundActions({ round, store, exportView, font, onFont, hasAnswer
                     {FONT_NAMES.map((name) => (
                       <button key={name} type='button' className='rb-btn' aria-pressed={font === name} onClick={() => onFont(name)}>
                         {m[FONT_WORDS[name]]}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            {language && onLanguage ? (
+              <div className='rb-fab-size'>
+                <button type='button' className='rb-ib' data-label={languages ? undefined : m.languageLabel} aria-label={m.languageLabel} aria-expanded={languages} onClick={() => setLanguages(!languages)}>
+                  <Icon path={ICONS.language} />
+                </button>
+                {languages ? (
+                  <div className='rb-fontsize' role='group' aria-label={m.languageLabel}>
+                    {LANGUAGES.map((name) => (
+                      <button key={name} type='button' className='rb-btn' lang={name} aria-pressed={language === name} onClick={() => onLanguage(name)}>
+                        {LANGUAGE_NAMES[name]}
                       </button>
                     ))}
                   </div>

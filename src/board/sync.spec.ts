@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Answers } from '../core/round-types';
 
+import { en as english } from './i18n/messages-en'; // living-docs-exempt — spec
+import { vi as vietnamese } from './i18n/messages-vi';
 import { answersClient, createSaver } from './sync';
 
 const T = '2026-10-18T10:00:00.000Z';
@@ -51,6 +53,19 @@ describe('createSaver', () => {
     saver.save(answers('b'));
     await saver.idle();
     expect(states.at(-1)?.state).toBe('saved');
+  });
+
+  it('takes its words from a function when it is given one, so a language chosen later is the one that is used', async () => { // living-docs-exempt — spec
+    let words = english;
+    const states: string[] = [];
+    const saver = createSaver(vi.fn().mockResolvedValue(undefined), (status) => states.push(status.text), 'f.json', () => words);
+    saver.save(answers('a'));
+    await saver.idle();
+    expect(states.at(-1)).toBe('Saved to f.json');
+    words = vietnamese;
+    saver.save(answers('b'));
+    await saver.idle();
+    expect(states.at(-1)).toBe('Đã lưu vào f.json');
   });
 });
 

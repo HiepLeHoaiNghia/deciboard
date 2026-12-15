@@ -60,6 +60,22 @@ describe('the round actions', () => {
     expect(sizes).toEqual(['large']);
   });
 
+  it('L1: the language sits behind one button and opens the languages by their own names, the one in use pressed; without a way to change it there is no such button', () => { // living-docs-exempt — spec
+    const chosen: string[] = [];
+    const { unmount } = render(<RoundActions round={round} store={fakeStore(round)} language='en' onLanguage={(language) => chosen.push(language)} />);
+    expect(screen.queryByRole('group', { name: 'Language' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+    const group = screen.getByRole('group', { name: 'Language' });
+    expect([...group.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['English', 'Tiếng Việt']);
+    expect(group.querySelector('[aria-pressed="true"]')?.textContent).toBe('English');
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếng Việt' }));
+    expect(chosen).toEqual(['vi']);
+    unmount();
+
+    render(<RoundActions round={round} store={fakeStore(round)} language='en' />);
+    expect(screen.queryByRole('button', { name: 'Language' })).toBeNull();
+  });
+
   describe('where the menu is put', () => {
     // jsdom has no layout: the menu is 40 x 160 at the top right of a page that ends at x = 800, moved by whatever its transform says.
     beforeEach(() => {

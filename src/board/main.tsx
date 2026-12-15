@@ -11,7 +11,8 @@ import { ShareControl, shareClient } from './share';
 
 import { answersOfFile, changedOfFile, feedbackOfFile, revisedOfFile, sentOfFile, submittedOfFile, trailOfFile } from './answers-file';
 import { eventSourceChanges } from './frame-reload';
-import { messagesFor } from './i18n';
+import { languageOf, type Language, messagesFor, readLanguage, saveLanguage } from './i18n'; // living-docs-exempt — docs/responsive-language.md
+import { defaultStorage } from './layout';
 import { ReviewBoard } from './review-board';
 import type { SaveStatus } from './sidebar';
 import { answersClient, createSaver } from './sync';
@@ -25,6 +26,16 @@ type Start = { answers: Answers; feedback: Feedback[]; revised: string[]; histor
 
 function App({ config, round, initial }: { config: Config; round: Round; initial: Start }) {
   const shareApi = useMemo(() => (config.share ? shareClient() : undefined), [config.share]);
+  // The words of the board: what the person chose (kept by this browser, like the text size), else the round's language, else the browser's, else English.
+  const storage = useMemo(() => defaultStorage(), []);
+  const [chosen, setChosen] = useState<Language | null>(() => readLanguage(storage));
+  const language = languageOf({ chosen, round: round.language, browser: navigator.languages?.length ? navigator.languages : [navigator.language] });
+  const languageRef = useRef(language);
+  languageRef.current = language;
+  const chooseLanguage = (next: Language) => {
+    setChosen(next);
+    saveLanguage(storage, next);
+  };
   const [status, setStatus] = useState<SaveStatus>({ state: 'idle', text: '' });
   const [audit, setAudit] = useState({ history: initial.history, changed: initial.changed });
   // The person pressed Submit and the host kept it; any change of an answer takes it back (the host does the same).
@@ -48,7 +59,7 @@ function App({ config, round, initial }: { config: Config; round: Round; initial
         },
         setStatus,
         config.answersFile,
-        messagesFor(round.language),
+        () => messagesFor(languageRef.current),
         (file) => {
           const next = { history: trailOfFile(round, file), changed: changedOfFile(round, file) };
           latest.current = { ...latest.current, ...next };
@@ -64,6 +75,8 @@ function App({ config, round, initial }: { config: Config; round: Round; initial
   return (
     <ReviewBoard
       round={round}
+      language={language}
+      onLanguage={chooseLanguage}
       share={shareApi ? <ShareControl api={shareApi} file={{ live: needsPage(round) }} /> : undefined}
       target={config.frame}
       initialAnswers={initial.answers}

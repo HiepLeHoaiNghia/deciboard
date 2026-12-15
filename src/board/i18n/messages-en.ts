@@ -130,6 +130,7 @@ export const en = {
   loadNoMatch: (name: string, id: string) => `${name} has no answer that fits round ${id}: nothing was loaded.`,
   loaded: (count: number, name: string) => `Loaded ${count} answer${count === 1 ? '' : 's'} from ${name}.`,
   textSize: 'Text size',
+  languageLabel: 'Language', // living-docs-exempt — message text, docs/responsive-language.md
   fontSmall: 'Small',
   fontMedium: 'Medium',
   fontLarge: 'Large',

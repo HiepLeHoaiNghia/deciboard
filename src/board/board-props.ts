@@ -7,6 +7,7 @@ import type { Answers, Round } from '../core/round-types';
 import type { Changed, TrailEntry } from '../core/trail';
 
 import type { Changes } from './frame-reload';
+import type { Language } from './i18n'; // living-docs-exempt — import
 import type { SaveStatus } from './sidebar';
 
 export type ReviewBoardProps = {
@@ -29,6 +30,10 @@ export type ReviewBoardProps = {
   saveStatus?: SaveStatus;
   /** `light` or `dark` forces a theme; left out, the system's preference decides. */
   theme?: 'light' | 'dark';
+  /** The language of the words of the board; left out, it is `round.language` (a project that embeds the board decides for itself). The standalone board gives the one the person chose. living-docs-exempt — docs/responsive-language.md */
+  language?: Language;
+  /** The person chose another language in the menu. Without it the menu has no Language entry. */
+  onLanguage?: (language: Language) => void;
   /** Where the width, collapsed state and open sections are remembered; `null` remembers nothing. Default: `localStorage`. */
   layoutStorage?: Pick<Storage, 'getItem' | 'setItem'> | null;
   /** `--watch`: the host's revisions of the page. A new revision reloads only the frame (never while a note is being typed). Keep the same function between renders. */
