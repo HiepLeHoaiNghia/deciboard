@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { useMessages } from '../i18n';
 import type { RailItem, RailStatus } from './rail-items';
 
-const MARK: Record<RailStatus, string> = { unanswered: '○', answered: '✓', conflict: '!', revision: '✎' };
-const WORD = { unanswered: 'statusUnanswered', answered: 'statusAnswered', conflict: 'statusConflict', revision: 'statusRevision' } as const;
+const MARK: Record<RailStatus, string> = { unanswered: '○', answered: '✓', conflict: '!', revision: '✎', changed: '≠' };
+const WORD = { unanswered: 'statusUnanswered', answered: 'statusAnswered', conflict: 'statusConflict', revision: 'statusRevision', changed: 'statusChanged' } as const;
 
 type Props = {
   items: RailItem[];

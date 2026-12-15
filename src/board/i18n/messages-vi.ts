@@ -176,6 +176,7 @@ export const vi: Messages = {
   statusAnswered: 'đã trả lời',
   statusConflict: 'mâu thuẫn',
   statusRevision: 'cần sửa',
+  statusChanged: 'đã đổi từ khi bạn trả lời',
   resizeLabel: 'Đổi độ rộng thanh bên',
   sidebarWide: (width) => `Thanh bên rộng ${width} px`,
   resizeTitle: 'Kéo để đổi độ rộng, hoặc chọn rồi bấm mũi tên trái phải (40 px), Home hay End',

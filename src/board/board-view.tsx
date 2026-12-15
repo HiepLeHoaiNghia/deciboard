@@ -55,7 +55,7 @@ function BoardBody(props: ReviewBoardProps & { compareWide: boolean }) {
     { feedback: props.initialFeedback, revised: props.initialRevised, paths: props.paths },
     props.onFeedback
   );
-  const rail = useItemRail(round, snapshot.answers, (groupId) => ui.setSection(groupId, true), requests.list);
+  const rail = useItemRail(round, snapshot.answers, (groupId) => ui.setSection(groupId, true), requests.list, props.changed); // living-docs-exempt — docs/item-rail.md
   // A card that asks to be looked at is not folded: a request to revise, or an item that changed since it was answered.
   const folds = useFolds(round, snapshot.answers, [...requests.list.map((entry) => entry.item), ...(props.changed ?? []).map((mark) => mark.item)]);
   const stage = stageModelOf({

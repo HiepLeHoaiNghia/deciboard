@@ -37,4 +37,16 @@ describe('railItemsOf', () => {
     );
     expect(status).toEqual({ 'I-1': 'revision', 'I-2': 'revision', 'I-3': 'unanswered' });
   });
+
+  it('T3: an answered item that changed since it was answered is changed; a changed item with no answer is unanswered, and a request to revise or a conflict wins over changed', () => { // living-docs-exempt — spec, issue #15
+    const answers = { 'I-1': { answer: 'a', note: '', timestamp: at }, 'I-2': { answer: 'a', note: '', timestamp: at } };
+    const moved = [{ item: 'I-1', parts: ['options' as const] }, { item: 'I-2', parts: ['question' as const] }, { item: 'I-3', parts: ['diagram' as const] }];
+    const plain = Object.fromEntries(railItemsOf(round, answers, {}, [], moved).map((entry) => [entry.id, entry.status]));
+    expect(plain).toEqual({ 'I-1': 'changed', 'I-2': 'changed', 'I-3': 'unanswered' });
+    const request = { item: 'I-1', kind: 'revision' as const, reasons: [], note: '', timestamp: at };
+    const wins = Object.fromEntries(railItemsOf(round, answers, { 'I-2': ['I-3'] }, [request], moved).map((entry) => [entry.id, entry.status]));
+    expect(wins).toEqual({ 'I-1': 'revision', 'I-2': 'conflict', 'I-3': 'unanswered' });
+    const none = Object.fromEntries(railItemsOf(round, answers, {}, [], []).map((entry) => [entry.id, entry.status]));
+    expect(none).toEqual({ 'I-1': 'answered', 'I-2': 'answered', 'I-3': 'unanswered' });
+  });
 });

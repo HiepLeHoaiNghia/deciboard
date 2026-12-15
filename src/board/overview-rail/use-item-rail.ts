@@ -2,16 +2,19 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { Feedback } from '../../core/feedback';
 import type { Answers, Round } from '../../core/round-types';
+import type { Changed } from '../../core/trail';
 import { conflictsOf } from '../sections';
 
 import { railItemsOf } from './rail-items';
+
+const NONE: Changed[] = []; // living-docs-exempt — docs/item-rail.md
 
 /**
  * The item rail's state: every item with its status, the item last pressed (or reached by key) and `select`, which makes an item current,
  * asks for its group to be opened (`openGroup`) and, once the card is drawn, scrolls it into view and puts the keyboard on it.
  */
-export function useItemRail(round: Round, answers: Answers, openGroup: (groupId: string) => void, feedback: Feedback[] = []) {
-  const items = useMemo(() => railItemsOf(round, answers, conflictsOf(round, answers), feedback), [round, answers, feedback]);
+export function useItemRail(round: Round, answers: Answers, openGroup: (groupId: string) => void, feedback: Feedback[] = [], changed: Changed[] = NONE) {
+  const items = useMemo(() => railItemsOf(round, answers, conflictsOf(round, answers), feedback, changed), [round, answers, feedback, changed]);
   const [current, setCurrent] = useState<string | null>(null);
   const [jump, setJump] = useState(0);
 
