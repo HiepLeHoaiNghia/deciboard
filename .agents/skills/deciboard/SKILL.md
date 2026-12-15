@@ -63,6 +63,8 @@ Architecture and database decisions keep their diagram. `ask` warns `[no-target]
 
 Say how faithful the picture is: `"fidelity": "real"` (on the item, or on the round for all of them) when you present on the running app with `--target`; `"sketch"` when it is an approximation you drew (the board then tells the person it is not the app, and `ask` does not warn `[no-target]` for it). `validate` warns `fidelity-missing` for a `ui` item that says neither. <!-- living-docs-exempt — this is the living doc itself -->
 
+A state of a single-page app with no address (the result of a search, a tab opened by a click) cannot be reached by `state`: give the item `steps`, `[{"type": "input[type=text]", "text": "giao hang"}, {"click": "aside button:nth-of-type(2)"}]` (at most 10; each acts on the first match; done once per page load, before the item's `ops` apply). They act on the app like a person, so present on a dev server with dev data. A step selector that finds nothing comes back in `unmatched` with `"kind": "step"`. See `docs/item-steps.md`. <!-- plan-exempt — a small part of issue 15. living-docs-exempt — this is the living doc itself -->
+
 ### Three things are called "target": do not mix them
 
 | Where | What it is | Example |

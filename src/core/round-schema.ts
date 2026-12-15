@@ -95,6 +95,18 @@ export const highlightSchema = z.strictObject({
   label: filled.describe('The name the outline carries.')
 });
 
+/**
+ * One thing done on the page, once, before the operations of an item apply: for a single-page app whose state has no address. `click`
+ * presses the first element the selector finds; `type` puts `text` in the first input or textarea it finds (as if typed: the page gets `input` and `change`).
+ */
+export const stepSchema = z.union([
+  z.strictObject({ click: filled.describe('CSS selector of the element to click (the first match).') }),
+  z.strictObject({
+    type: filled.describe('CSS selector of the input or textarea to type in (the first match).'),
+    text: z.string().max(500).describe('The text to put in it.')
+  })
+]); // plan-exempt — a small part of issue 15. living-docs-exempt — README, the skill and docs/item-steps.md
+
 export const itemSchema = z.strictObject({
   id: filled.describe('The id the person and the export use (`O-1`, `C-3`), unique in the round.'),
   group: filled.describe('The id of a group of the round.'),
@@ -115,6 +127,14 @@ export const itemSchema = z.strictObject({
   where: filled.describe('The line under Show me: which state or screen of the page, in words.'),
   target: filled.optional().describe('CSS selector of the place on the page that Show me outlines. Required for kind: "ui".'),
   fidelity: z.enum(FIDELITIES).optional().describe('How faithful the picture of this item is: `real` (the running app, presented with `--target`) or `sketch` (an approximation; the board tells the person it is not the app). Overrides the `fidelity` of the round.'),
+  steps: z
+    .array(stepSchema)
+    .min(1)
+    .max(10)
+    .optional()
+    .describe(
+      'For a single-page app whose state has no address: what to click and type on the page, in this order, before the operations of this item apply (`{"type": "input[type=text]", "text": "giao hang"}`, `{"click": "aside button:nth-of-type(2)"}`). Run once per page load, on the page under review (`--target`), so present on a dev server, never on one with real data. Their selectors are checked like the others and an unmatched one is reported.'
+    ),
   state: filled
     .optional()
     .describe(
@@ -216,6 +236,7 @@ export const roundSchema = z
   });
 
 export type Op = z.infer<typeof opSchema>;
+export type PageStep = z.infer<typeof stepSchema>;
 export type Preview = z.infer<typeof previewSchema>;
 export type Option = z.infer<typeof optionSchema>;
 export type Highlight = z.infer<typeof highlightSchema>;

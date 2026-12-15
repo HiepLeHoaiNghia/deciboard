@@ -4,6 +4,7 @@ import { findAll, LAYER } from '../core/overlay-measure';
 import { applyOps, clearAllOps, clearOps, hasOps, reapplyOps } from './ops';
 import { createOutliner, type Outliner } from './outline';
 import { keepScroll } from './scroll';
+import { runSteps } from './steps'; // plan-exempt — a small part of issue 15. living-docs-exempt — docs/item-steps.md
 import { watchDom } from './watch';
 
 export type { Outliner } from './outline';
@@ -51,6 +52,17 @@ export function startPage(outliner: Outliner = createOutliner()): PageBoard {
   const active = new Set<string>();
   const supported = new Set<string>();
   let search = 0;
+  /** The steps being done now, or `null`: the messages that act on the page wait for them, so the operations land on the state the steps made. */
+  let pending: Promise<void> | null = null;
+  const after =
+    <Message>(act: (message: Message) => void) =>
+    (message: Message): void => {
+      if (pending) {
+        void pending.then(() => act(message));
+      } else {
+        act(message);
+      }
+    };
 
   const stopSearch = () => {
     window.clearInterval(search);
@@ -113,7 +125,7 @@ export function startPage(outliner: Outliner = createOutliner()): PageBoard {
   };
 
   const handlers: { [Type in PanelToPage['type']]: (message: Extract<PanelToPage, { type: Type }>) => void } = {
-    show: (message) => show(message.target, message.label, message.pulse, message.accent),
+    show: after((message) => show(message.target, message.label, message.pulse, message.accent)),
     setEffect: ({ key, value }) => {
       if (value === null) {
         active.delete(key);
@@ -126,18 +138,27 @@ export function startPage(outliner: Outliner = createOutliner()): PageBoard {
       reply({ type: 'effectsSupported', keys: [...supported].sort() });
     },
     navigate: ({ state }) => navigate(state),
-    applyOps: ({ itemId, ops }) => {
+    runSteps: ({ steps }) => {
+      const done = (pending ?? Promise.resolve()).then(() => runSteps(document, steps, isOwn));
+      pending = done;
+      void done.then(() => {
+        if (pending === done) {
+          pending = null;
+        }
+      });
+    },
+    applyOps: after(({ itemId, ops }) => {
       const { matched, missed } = applyOps(document, itemId, ops);
       watcher.start();
       reply({ type: 'opsApplied', itemId, matched, missed });
-    },
-    clearOps: ({ itemId }) => {
+    }),
+    clearOps: after(({ itemId }) => {
       clearOps(document, itemId);
       if (!hasOps(document)) {
         watcher.stop();
       }
-    },
-    probe: ({ selectors }) => reply({ type: 'probed', found: selectors.map((selector) => ({ selector, count: findAll(selector).length })) }),
+    }),
+    probe: after(({ selectors }) => reply({ type: 'probed', found: selectors.map((selector) => ({ selector, count: findAll(selector).length })) })),
     clear: () => {
       stopSearch();
       outliner.clear();

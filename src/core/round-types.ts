@@ -2,7 +2,7 @@
 export const NONE = 'none';
 
 // The type names the rest of the core (and every host) imports are unchanged; they are now inferred from `roundSchema`.
-export type { Conflict, Group, Highlight, Item, Op, Option, Preview, Round } from './round-schema';
+export type { Conflict, Group, Highlight, Item, Op, Option, PageStep, Preview, Round } from './round-schema';
 
 export type Answer = { answer: string; note: string; timestamp: string };
 

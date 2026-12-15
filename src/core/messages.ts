@@ -1,5 +1,5 @@
 import type { PreviewState } from './protocol';
-import { type Answers, NONE, type Op, type Round } from './round-types';
+import { type Answers, NONE, type Op, type PageStep, type Round } from './round-types'; // plan-exempt — a small part of issue 15. living-docs-exempt — docs/item-steps.md
 
 /** Panel to page. Any host that can pass JSON (postMessage to an iframe, a Storybook channel, a WebSocket) can carry them. */
 export type PanelToPage =
@@ -12,6 +12,11 @@ export type PanelToPage =
    * puts in its address without a reload. A page that handled it answers `navigated`; a page that did not stays as it was.
    */
   | { type: 'navigate'; state: string }
+  /**
+   * Do what an item says to put a single-page app into its state: click and type, in order, once. The messages after this one (`applyOps`,
+   * `show`, `probe`) wait until the steps are done, so the operations of the item land on the state the steps made.
+   */
+  | { type: 'runSteps'; itemId: string; steps: PageStep[] }
   /** Tier 1: apply the operations of the chosen option of an item. Applying the same item again replaces its previous ones. */
   | { type: 'applyOps'; itemId: string; ops: Op[] }
   /** Tier 1: undo the operations of an item. */
@@ -60,6 +65,10 @@ const isTexts = (value: unknown): value is string[] => Array.isArray(value) && v
 /** Whether the payload of an op has the one thing the page needs to act on it; the page still refuses what it cannot do. */
 const isOp = (value: unknown): value is Op => isObject(value) && isText(value.op) && isText(value.selector);
 
+/** A step is a click on a selector, or a text typed in the field a selector finds. */
+const isStep = (value: unknown): value is PageStep =>
+  isObject(value) && ((isText(value.click) && value.type === undefined) || (isText(value.type) && isText(value.text) && value.click === undefined));
+
 function isPanelMessage(message: Record<string, unknown>): boolean {
   switch (message.type) {
     case 'show':
@@ -73,6 +82,8 @@ function isPanelMessage(message: Record<string, unknown>): boolean {
       return isText(message.key) && (message.value === null || isText(message.value));
     case 'navigate':
       return isText(message.state);
+    case 'runSteps':
+      return isText(message.itemId) && Array.isArray(message.steps) && message.steps.length <= 10 && message.steps.every(isStep);
     case 'applyOps':
       return isText(message.itemId) && Array.isArray(message.ops) && message.ops.every(isOp);
     case 'clearOps':
@@ -168,3 +179,23 @@ export function messagesOf(state: PreviewState): PanelToPage[] {
   ];
   return [{ type: 'clear' }, ...effects, ...ops, ...shown];
 }
+
+/**
+ * The `runSteps` of an item that has steps not yet done on this page load, else nothing. `done` holds the ids and is filled here; the host
+ * empties it when the page says `ready` again.
+ */
+export function stepsOf(round: Round, itemId: string, done: Set<string>): PanelToPage[] {
+  const steps = done.has(itemId) ? undefined : round.items.find((item) => item.id === itemId)?.steps;
+  if (!steps) {
+    return [];
+  }
+  done.add(itemId);
+  return [{ type: 'runSteps', itemId, steps }];
+}
+
+/**
+ * `messages` with the steps of an item (`stepsOf`) before its first `applyOps`. The page waits for the steps, so the operations land on
+ * the state they made.
+ */
+export const withSteps = (round: Round, messages: readonly PanelToPage[], done: Set<string>): PanelToPage[] =>
+  messages.flatMap((message): PanelToPage[] => (message.type === 'applyOps' ? [...stepsOf(round, message.itemId, done), message] : [message])); // plan-exempt — a small part of issue 15. living-docs-exempt — docs/item-steps.md
