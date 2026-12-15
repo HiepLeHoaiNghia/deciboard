@@ -75,6 +75,8 @@ export function Sidebar(props: Props) {
   // The final button needs every item answered or asked to be revised, nothing in conflict and no changed item still waiting. A request to revise is a draft until it is pressed.
   const canSubmit = readyToSubmit(round, answers, { feedback: props.requests?.list, changed: props.changed });
   const tally = tallyOf(round, answers, props.requests?.list ?? []);
+  // Why the final button is shut when every item shows as answered: answers kept over items that changed need a click each (`Keep my answer`); the reason is on the card, which can be far down, so it is said here too. living-docs-exempt — issue #15
+  const waiting = !canSubmit && (props.changed?.length ?? 0) > 0 ? (props.changed ?? []).map((mark) => mark.item).join(', ') : null;
   const sectionOf = (id: string) => sections.find((section) => section.id === id);
 
   const head = (id: string) => {
@@ -148,6 +150,11 @@ export function Sidebar(props: Props) {
           {blocked ? (
             <p className='rb-problems' role='status' aria-label={m.problemsLabel}>
               {blocked}
+            </p>
+          ) : null}
+          {waiting ? (
+            <p className='rb-problems' role='status' aria-label={m.problemsLabel} data-waiting=''>
+              {m.changedWaiting(waiting)}
             </p>
           ) : null}
           {props.requests && tally.changes + tally.decided + tally.notes > 0 ? (

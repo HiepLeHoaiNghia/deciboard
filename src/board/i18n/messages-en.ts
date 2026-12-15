@@ -61,6 +61,7 @@ export const en = {
   partOptions: 'options',
   partDiagram: 'diagram',
   keepAnswer: 'Keep my answer',
+  changedWaiting: (items: string) => `Confirm all is waiting for: ${items}. Each changed since you answered: press "Keep my answer" on its card, or choose again.`, // living-docs-exempt — message text, docs/stale-answers.md
 
   // Asking for a change
   verdictLabel: (id: string) => `Your verdict on ${id}`,
