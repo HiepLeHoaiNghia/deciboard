@@ -139,6 +139,11 @@
   color: var(--rb-danger);
 }
 
+/* Answered, but the item changed since: the answer waits for Keep my answer. living-docs-exempt — docs/item-rail.md */
+.rb-ri[data-status='changed'] i {
+  color: var(--rb-warn);
+}
+
 /* A narrow window: the column of items would take width the sidebar needs, so it is left out (the sidebar lists every item); the collapsed rail becomes a row. */
 @media (max-width: 899px) {
   .rb-irail {

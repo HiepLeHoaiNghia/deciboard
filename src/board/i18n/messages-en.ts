@@ -178,6 +178,7 @@ export const en = {
   statusAnswered: 'answered',
   statusConflict: 'conflict',
   statusRevision: 'needs revision',
+  statusChanged: 'changed since you answered', // living-docs-exempt — message text, docs/item-rail.md
   resizeLabel: 'Resize the sidebar',
   sidebarWide: (width: number) => `Sidebar ${width} px wide`,
   resizeTitle: 'Drag to resize, or focus and press the left and right arrows (40 px), Home or End',

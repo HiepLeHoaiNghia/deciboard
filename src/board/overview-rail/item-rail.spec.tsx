@@ -29,6 +29,19 @@ describe('the item rail', () => {
     expect(screen.getByRole('button', { name: /I-2/ }).textContent).toContain('not answered');
   });
 
+  it('R1b: a changed item has its own mark (≠) and word, it counts as left, and "Unanswered only" keeps it', () => { // living-docs-exempt — spec, issue #15
+    const withChanged: RailItem[] = [{ id: 'I-1', title: 'Which store?', group: 'a', status: 'changed' }, { id: 'I-2', title: 'Which queue?', group: 'a', status: 'answered' }];
+    render(<ItemRail items={withChanged} current={null} onSelect={vi.fn()} />);
+    const changed = screen.getByRole('button', { name: /I-1/ });
+    expect(changed.getAttribute('data-status')).toBe('changed');
+    expect(changed.textContent).toContain('≠');
+    expect(changed.textContent).toContain('changed since you answered');
+    expect(screen.getByText('1 left')).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Unanswered only' }));
+    expect(screen.getByRole('button', { name: /I-1/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /I-2/ })).toBeNull();
+  });
+
   it('R2: it says how many are left, or that everything is answered', () => {
     const { unmount } = render(<ItemRail items={items} current={null} onSelect={vi.fn()} />);
     expect(screen.getByText('3 left')).toBeTruthy();
