@@ -85,4 +85,20 @@ describe('the sidebar', () => {
     expect(store.answer).not.toHaveBeenCalled();
     expect(store.reset).not.toHaveBeenCalled();
   });
+
+  const answered = { 'I-1': { answer: 'a', note: '', timestamp: '2026-12-15T00:00:00Z' }, 'I-2': { answer: 'a', note: '', timestamp: '2026-12-15T00:00:00Z' } };
+  const submit = { submitted: false, sent: false, onSubmit: vi.fn() };
+
+  it('W1: every item is answered but one changed since: the final button is shut and the head says which item waits and what to press', () => { // living-docs-exempt — spec, issue #15
+    show({ snapshot: snapshotOf(round, answered), submit, changed: [{ item: 'I-1', parts: ['options'] }] });
+    expect(screen.getAllByText('2 of 2 answered').length).toBeGreaterThan(0);
+    expect((screen.getByRole('button', { name: /Submit decisions/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(document.querySelector('[data-waiting]')?.textContent).toBe('Confirm all is waiting for: I-1. Each changed since you answered: press "Keep my answer" on its card, or choose again.');
+  });
+
+  it('W2: with nothing changed the final button is open and there is no such line', () => {
+    show({ snapshot: snapshotOf(round, answered), submit, changed: [] });
+    expect((screen.getByRole('button', { name: /Submit decisions/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect(document.querySelector('[data-waiting]')).toBeNull();
+  });
 });
