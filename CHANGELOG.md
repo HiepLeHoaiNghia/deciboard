@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.6.0...v0.7.0) (2026-12-14)
+
+
+### Features
+
+* **board:** a device list for the page under review, with Rotate, the scale and an edge ([#40](https://github.com/HiepLeHoaiNghia/deciboard/issues/40)) ([8dfe0a5](https://github.com/HiepLeHoaiNghia/deciboard/commit/8dfe0a5d9be5c4a994b663d4617303db8edbe67e))
+* **board:** Phone / Desktop switch for the page under review ([#38](https://github.com/HiepLeHoaiNghia/deciboard/issues/38)) ([8e55448](https://github.com/HiepLeHoaiNghia/deciboard/commit/8e554481968a67849ebc018d5076293f6dfc87f7))
+* **board:** Responsive size for the page under review: drag an edge or type width and height ([#42](https://github.com/HiepLeHoaiNghia/deciboard/issues/42)) ([5c24537](https://github.com/HiepLeHoaiNghia/deciboard/commit/5c245377f394e2ac810a9eda8e3c7f796e4a0663))
+
+
+### Bug Fixes
+
+* **board:** a phone never shows a blank screen, and the page and menu leave room for the options ([#37](https://github.com/HiepLeHoaiNghia/deciboard/issues/37)) ([9f20a93](https://github.com/HiepLeHoaiNghia/deciboard/commit/9f20a93b3222f8fb0d135e9de48522080bf2d5a4)), closes [#20](https://github.com/HiepLeHoaiNghia/deciboard/issues/20)
+* **skill:** tell the agent apart the three things called target, and keep a ui round on the real page ([#35](https://github.com/HiepLeHoaiNghia/deciboard/issues/35)) ([474d8c7](https://github.com/HiepLeHoaiNghia/deciboard/commit/474d8c765e198137ff7546024dc023da02827af3))
+
 ## [0.6.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.5.0...v0.6.0) (2026-12-09)
 
 
