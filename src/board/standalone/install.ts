@@ -21,7 +21,7 @@ const TEXT = {
 
 const STYLE = `.rbsa-bar{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--rb-surface);color:var(--rb-text);border-top:2px solid var(--rb-accent);font:13px/1.4 var(--rb-font,system-ui,sans-serif)}
 .rbsa-bar span{flex:1}.rbsa-bar button{flex:none;padding:7px 14px;border:0;border-radius:var(--rb-radius,6px);background:var(--rb-accent);color:var(--rb-accent-text);font:600 13px var(--rb-font,system-ui,sans-serif);cursor:pointer}.rbsa-bar button:focus-visible{outline:2px solid var(--rb-text);outline-offset:2px}
-#rb-app{box-sizing:border-box;max-height:calc(100vh - var(--rbsa-h,0px))}body{padding-bottom:var(--rbsa-h,0px)}`;
+#rb-app{box-sizing:border-box;max-height:calc(100vh - var(--rbsa-h,0px));max-height:calc(100dvh - var(--rbsa-h,0px))}body{padding-bottom:var(--rbsa-h,0px)}`; // dvh is the height that is visible with the browser's bars; vh is only the fallback. living-docs-exempt — issue #20
 
 /** The browser's own storage for one round; in memory when it is refused (a private window, a locked-down browser). */
 function keepFor(round: Round): Keep {
@@ -69,7 +69,10 @@ export function installStandalone(): boolean {
   style.textContent = STYLE;
   document.head.append(style);
   document.body.append(bar);
-  document.documentElement.style.setProperty('--rbsa-h', `${bar.offsetHeight || 48}px`);
+  // The bar's height is read again whenever it changes (a phone turned sideways, the text after Submit, a font that arrives late), or the board ends behind it. living-docs-exempt — issue #20
+  const fitBar = () => document.documentElement.style.setProperty('--rbsa-h', `${bar.offsetHeight || 48}px`);
+  fitBar();
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitBar).observe(bar);
   const say = () => void (text.textContent = host.submitted() ? words.done : words.open);
   say();
 

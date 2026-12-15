@@ -138,7 +138,7 @@
   .rb-fab-anchor {
     position: fixed;
     right: 8px;
-    bottom: 8px;
+    bottom: calc(8px + var(--rbsa-h, 0px)); /* above the bar of the offline page (`--rbsa-h` is set only there). living-docs-exempt — issue #20 */
     width: auto;
   }
 
@@ -176,6 +176,7 @@
   box-sizing: border-box;
   width: min(560px, calc(100vw - 24px));
   max-height: min(80vh, 640px);
+  max-height: min(80dvh, 640px); /* the visible height, not the height with the browser bars hidden; vh is the fallback. living-docs-exempt — issue #20 */
   padding: 8px 14px 14px;
   overflow: auto;
   border: 1px solid var(--rb-border);
