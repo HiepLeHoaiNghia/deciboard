@@ -72,6 +72,16 @@ async function finish() {
   process.exit(failed.length > 0 ? 1 : 0);
 }
 
+/** What the answers file says now, for the log of a command that did not end. living-docs-exempt — e2e script, issue #43 */
+const statusOf = (roundPath) => {
+  try {
+    const file = fileOf(roundPath);
+    return `${file.status} (feedback for: ${(file.feedback ?? []).map((entry) => entry.item).join(', ') || 'nothing'})`;
+  } catch (error) {
+    return `unreadable (${error instanceof Error ? error.message : String(error)})`;
+  }
+};
+
 try {
   // J1/J2: ask and open --wait.
   for (const [name, argv] of [
@@ -83,7 +93,8 @@ try {
     const url = await boardOf(seen);
     const { page, clicked } = await askForRevision(url);
     const before = fileOf(path);
-    await until(async () => seen.code !== null, `${name} to end`, 15000); // a slow runner may need more than 4 s to start; the check below still wants under 2 s after the click. living-docs-exempt — e2e script
+    const ended = await until(async () => seen.code !== null, `${name} to end`, 15000); // 15 s: the check below still wants under 2 s after the click. living-docs-exempt — e2e script
+    if (!ended) console.log(`  ----  ${name} did not end. stdout: ${JSON.stringify(seen.out.slice(-300))}  stderr (end): ${JSON.stringify(seen.err.slice(-500))}  answers file: ${statusOf(path)}`);
     const took = seen.endedAt - clicked;
     check(seen.code === 6, `${name}: exit code 6 (got ${seen.code})`);
     check(took < 2000, `${name}: returned ${took} ms after the click (under 2000)`);

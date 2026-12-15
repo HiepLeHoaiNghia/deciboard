@@ -182,12 +182,13 @@ export async function run(argv: string[], io: Io): Promise<Result> {
     if (args.wait) {
       const round = await loadRound(args.round);
       const outcome = await waitForOutcome({ answersPath: host.answersPath, round });
-      await host.close();
-      shared?.stop();
       const extra = outcome.status === 'revision-requested' ? { feedback: outcome.feedback } : {};
+      // The result goes out before the board is closed (as `ask` does): a close that does not return must not hide the answer. living-docs-exempt — issue #43
       io.out(
         `${JSON.stringify({ status: outcome.status, url: host.url, roundId: round.id, title: round.title, decisions: outcome.answers, ...extra, ...probeFields(host.probe()), ...(keptAs ? { keptAs } : {}) }, null, 2)}\n`
       );
+      await host.close();
+      shared?.stop();
       return { code: outcome.status === 'revision-requested' ? 6 : 0 };
     }
     return { code: 0, host };
