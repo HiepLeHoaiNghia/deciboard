@@ -1,3 +1,5 @@
+import { DROPPED_TAGS } from '../core/ops-html'; // plan-exempt — a small part of issue 15. living-docs-exempt — the same list is read by validate (docs/round-quality.md)
+
 /** Attributes whose value is an address: `javascript:` in one of them runs code on a click or a load. */
 const ADDRESS = /^(href|src|action|formaction|data|poster|xlink:href|srcset|ping)$/i;
 const SCRIPT_ADDRESS = /^(javascript|vbscript|data:text\/html)/i;
@@ -29,9 +31,7 @@ const KEEP = table(
     'svg g path circle ellipse line polyline polygon rect text tspan defs lineargradient radialgradient stop title desc'
 );
 /** What can run, load, restyle or redirect: removed with its content. (`form` is not here: it is unwrapped, its fields stay.) */
-const DROP = table(
-  'script style iframe frame frameset object embed applet base meta link noscript template animate set animatetransform animatemotion foreignobject use image video audio canvas math'
-);
+const DROP = table(DROPPED_TAGS);
 
 const ATTRIBUTES = table(
   'class id title lang dir hidden role tabindex style alt width height colspan rowspan href src name type value placeholder disabled checked selected readonly required ' +
