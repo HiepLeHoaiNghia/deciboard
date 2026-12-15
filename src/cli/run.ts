@@ -15,7 +15,7 @@ import { exampleJson } from './example';
 import { type Io, refused, type Result } from './io';
 import { mcpLauncher, mcpRegistrationText } from './mcp-register';
 import { runSetup } from './setup';
-import { guardAnswered, pendingRevisionText, refusalText } from '../host/answered-guard';
+import { guardAnswered, pendingRevisionText, refusalText, statesWarning } from '../host/answered-guard'; // plan-exempt — a small part of issue 15
 import { runAdmin } from './run-admin';
 import { runExport } from './run-export';
 import { runHistory } from './run-history';
@@ -124,7 +124,9 @@ export async function run(argv: string[], io: Io): Promise<Result> {
         return { code: 4 };
       }
       if (guard.action === 'reuse') {
-        const reused = { status: 'answered', reused: true, url: null, roundId: waitRound.id, title: waitRound.title, decisions: guard.answers };
+        const warning = statesWarning(guard.states); // living-docs-exempt — docs/stale-answers.md
+        if (warning) io.err(`Warning: ${warning}\n`);
+        const reused = { status: 'answered', reused: true, url: null, roundId: waitRound.id, title: waitRound.title, decisions: guard.answers, answerStates: guard.states, ...(warning ? { warning } : {}) };
         io.out(`${JSON.stringify(reused, null, 2)}\n`);
         return { code: 0 };
       }

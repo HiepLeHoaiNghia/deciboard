@@ -10,7 +10,7 @@ All three ways an agent can put a round on a board now refuse in that case, and 
 | `deciboard open --wait` | exit `4` | `--reuse` | `--fresh` |
 | MCP `deciboard_present_round` | `isError: true` | `reuse: true` | `fresh: true` |
 
-- **Reuse** prints the old decisions with `reused: true` and `url: null`. No board is built.
+- **Reuse** prints the old decisions with `reused: true` and `url: null`. No board is built. It also says, in `answerStates`, how each answer stands against the round **as it is now**: `{"item": "API-1", "state": "kept"}`, or `{"item": "API-1", "state": "changed", "parts": ["options"]}` when the question, the options or the diagram changed since the person answered (the file keeps a hash of each item). When any is `changed` there is also a `warning` (and the CLI prints it on stderr): the person has not seen the change, so run again without `reuse` to put the round on the board, where the changed items are marked and the person keeps or changes them. A new item, or an edit that removes the option that was chosen, makes the round not answered, so `reuse` does not apply and the board opens. <!-- living-docs-exempt — this is the living doc itself -->
 - **Fresh** renames the old file to `<round>.answers.<UTC>.json` (`-2`, `-3` if that name is taken; nothing is deleted), builds the board and returns the new answers with `keptAs`.
 - `reuse` and `fresh` together is an error. For `open`, both flags need `--wait`.
 - A round with no answers file, an unfinished one, another round's file, or a file that is not JSON is not "answered": the board opens as usual.
