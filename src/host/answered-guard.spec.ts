@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { answersFileOf } from '../board/answers-file';
 import { answersPathOf, writeAnswersFile } from './answers-io';
-import { guardAnswered, refusalText } from './answered-guard';
+import { answerStatesOf, guardAnswered, refusalText, statesWarning } from './answered-guard';
+import { partHashesOf } from './item-hash';
 import { loadRound } from './round-file';
 
 const apiRound = join(import.meta.dirname, '../../e2e/fixtures/api-style.round.json');
@@ -55,6 +56,60 @@ describe('the answered guard', () => {
     expect(result.action).toBe('reuse');
     expect(result.action === 'reuse' && result.answers.map((a) => `${a.item}=${a.answer}`)).toEqual(['API-1=graphql']);
     expect(readFileSync(answersPathOf(roundPath), 'utf8')).toBe(before);
+  });
+
+  /** Two answered items, stamped with the hash of each as the host does when the board saves; then the round is edited by `edit` and loaded again. */
+  const reusedAfter = async (edit: (json: { items: { id: string; question: string; options: { value: string }[] }[] }) => void) => { // plan-exempt — a small part of issue 15. living-docs-exempt — spec
+    const json = JSON.parse(readFileSync(roundPath, 'utf8'));
+    json.items = ['API-1', 'API-2'].map((id) => ({ ...structuredClone(json.items[0]), id }));
+    writeFileSync(roundPath, JSON.stringify(json));
+    const before = await loadRound(roundPath);
+    const fingerprints = Object.fromEntries(before.items.map((entry) => [entry.id, partHashesOf(entry)]));
+    const given = { 'API-1': { answer: 'rest', note: '', timestamp: at }, 'API-2': { answer: 'rest', note: '', timestamp: at } };
+    await writeAnswersFile(answersPathOf(roundPath), answersFileOf(before, given, at, { fingerprints }));
+    edit(json);
+    writeFileSync(roundPath, JSON.stringify(json));
+    const round = await loadRound(roundPath);
+    return guardAnswered(roundPath, round, { reuse: true });
+  }; // plan-exempt — a small part of issue 15. living-docs-exempt — spec
+
+  it('G9: reuse says, item by item, whether the answer is kept or changed since it was given, and which part changed', async () => {
+    const result = await reusedAfter((json) => {
+      json.items[0].question = 'Which API style, and why?';
+    });
+    expect(result.action).toBe('reuse');
+    expect(result.action === 'reuse' && result.states).toEqual([
+      { item: 'API-1', state: 'changed', parts: ['question'] },
+      { item: 'API-2', state: 'kept' }
+    ]);
+  });
+
+  it('G10: nothing edited: every answer is kept, and there is no warning to give', async () => {
+    const result = await reusedAfter(() => undefined);
+    expect(result.action === 'reuse' && result.states.map((entry) => entry.state)).toEqual(['kept', 'kept']);
+    expect(statesWarning(result.action === 'reuse' ? result.states : [])).toBeNull();
+  });
+
+  it('G11: the warning names every changed item with its parts and says what the agent can do; kept items are not named', () => { // plan-exempt — a small part of issue 15. living-docs-exempt — spec
+    const text = statesWarning([
+      { item: 'A', state: 'changed', parts: ['question', 'options'] },
+      { item: 'B', state: 'kept' }
+    ]);
+    expect(text).toContain('1 of 2 answers were given before the item changed');
+    expect(text).toContain('A (question, options)');
+    expect(text).toContain('Run again without reuse');
+    expect(text).not.toContain('B');
+  });
+
+  it('G12: an item added after the answers were given, or an edit that removes the chosen option, makes the round not answered: reuse does not apply and the board opens', async () => {
+    const added = await reusedAfter((json) => {
+      json.items.push({ ...structuredClone(json.items[0]), id: 'API-3' });
+    });
+    expect(added.action).toBe('proceed');
+    const removed = await reusedAfter((json) => {
+      json.items[0].options = json.items[0].options.filter((entry) => entry.value !== 'rest');
+    });
+    expect(removed.action).toBe('proceed');
   });
 
   it('G5: fresh keeps the old file under a time-stamped name, with its content, and lets the round be asked again; a taken name gets -2', async () => {

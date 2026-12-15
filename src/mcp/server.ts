@@ -8,7 +8,7 @@ import { type TargetHeaders, targetHeadersOf } from '../cli/target-headers';
 import { loadRound, RoundRefused } from '../host/round-file';
 import { resolvePublicOrigins } from '../host/public-origins';
 import { startHost } from '../host/server';
-import { guardAnswered, pendingRevisionText, refusalText } from '../host/answered-guard';
+import { guardAnswered, pendingRevisionText, refusalText, statesWarning } from '../host/answered-guard'; // plan-exempt — a small part of issue 15
 import { probeFields } from '../host/probe';
 import { qualityGate } from '../host/quality-gate';
 import type { History } from '../history/history';
@@ -91,7 +91,8 @@ export function createDeciboardMcpServer(commandDir: string = process.cwd(), reg
           return { content: [{ type: 'text', text: pendingRevisionText(guard.answersPath, guard.items) }], isError: true };
         }
         if (guard.action === 'reuse') {
-          const reused = { status: 'answered', reused: true, url: null, roundId: round.id, title: round.title, decisions: guard.answers };
+          const warning = statesWarning(guard.states); // living-docs-exempt — docs/stale-answers.md
+          const reused = { status: 'answered', reused: true, url: null, roundId: round.id, title: round.title, decisions: guard.answers, answerStates: guard.states, ...(warning ? { warning } : {}) };
           return { content: [{ type: 'text', text: JSON.stringify(reused, null, 2) }] };
         }
         const host = await startHost({

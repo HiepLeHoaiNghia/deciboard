@@ -26,9 +26,12 @@ export interface GuardOptions {
   fresh?: boolean;
 }
 
+/** Where an old answer stands against the round as it is now: `kept` (nothing changed) or `changed` (the question, options or diagram changed since it was given; `parts` says which). A new item, or an item whose chosen option is gone, makes the round not answered, so `reuse` does not apply and the board opens instead. plan-exempt — a small part of issue 15 */
+export type AnswerState = { item: string; state: 'kept' | 'changed'; parts?: string[] };
+
 export type GuardResult =
   | { action: 'proceed'; keptAs?: string }
-  | { action: 'reuse'; answers: AnswersFile['answers'] }
+  | { action: 'reuse'; answers: AnswersFile['answers']; states: AnswerState[] }
   | { action: 'refuse'; answersPath: string }
   | { action: 'pending-revision'; answersPath: string; items: string[] }
   | { action: 'invalid'; message: string };
@@ -56,9 +59,26 @@ export async function guardAnswered(roundPath: string, round: Round, options: Gu
   if (!options.reuse && applyChanges(round, existing, existing.updatedAt ?? '').changed) {
     return options.fresh ? { action: 'proceed', keptAs: archiveAnswers(answersPath) } : { action: 'proceed' };
   }
-  if (options.reuse) return { action: 'reuse', answers: existing.answers };
+  if (options.reuse) return { action: 'reuse', answers: existing.answers, states: answerStatesOf(round, existing) };
   if (options.fresh) return { action: 'proceed', keptAs: archiveAnswers(answersPath) };
   return { action: 'refuse', answersPath };
+}
+
+/** The state of the answer of every item of the round, from the answers file and the round as it is now (the file holds the hash of each item when it was answered). living-docs-exempt — docs/stale-answers.md */
+export function answerStatesOf(round: Round, file: AnswersFile): AnswerState[] {
+  const marks = new Map((applyChanges(round, file, file.updatedAt ?? '').file.changed ?? []).map((mark) => [mark.item, mark.parts]));
+  return round.items.map((item): AnswerState => {
+    const parts = marks.get(item.id);
+    return parts ? { item: item.id, state: 'changed', parts } : { item: item.id, state: 'kept' };
+  });
+}
+
+/** The sentence for an agent that took old answers with `reuse` when some of them changed since they were given; `null` when every answer is kept. */
+export function statesWarning(states: AnswerState[]): string | null {
+  const changed = states.filter((entry) => entry.state === 'changed');
+  if (changed.length === 0) return null;
+  const what = changed.map((entry) => `${entry.item} (${(entry.parts ?? []).join(', ')})`);
+  return `${changed.length} of ${states.length} answers were given before the item changed: ${what.join('; ')}. The person has not seen the change. Run again without reuse to put the round on the board, where the changed items are marked and the person keeps or changes them.`;
 }
 
 /** The text for an agent whose round still has a request to revise an item that nothing in the round answers (the item is unchanged). */

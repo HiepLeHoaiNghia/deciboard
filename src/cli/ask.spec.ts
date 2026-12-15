@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { answersFileOf } from '../board/answers-file';
 import type { Round } from '../core/round-types';
 import { answersPathOf, writeAnswersFile } from '../host/answers-io';
+import { partHashesOf } from '../host/item-hash'; // plan-exempt — a small part of issue 15. living-docs-exempt — spec
 import { loadRound } from '../host/round-file';
 import type { Interrupt, Io } from './io';
 import { run } from './run';
@@ -267,6 +268,32 @@ describe('deciboard ask', () => {
     });
     expect(e.boardUrl()).toBeUndefined();
     expect(e.opened).toEqual([]);
+  });
+
+  it('R7c: --reuse over a round whose item changed since it was answered returns the decisions with the state of each answer and warns on stderr', async () => {
+    const roundPath = roundCopy(apiRound);
+    const before = await loadRound(roundPath);
+    const fingerprints = Object.fromEntries(before.items.map((entry) => [entry.id, partHashesOf(entry)]));
+    await writeAnswersFile(answersPathOf(roundPath), answersFileOf(before, { 'API-1': { answer: 'rest', note: '', timestamp: givenAt } }, givenAt, { fingerprints }));
+    const edited = JSON.parse(readFileSync(roundPath, 'utf8'));
+    edited.items[0].question = 'Which API style, and why?';
+    writeFileSync(roundPath, JSON.stringify(edited));
+    const e = env();
+    const result = await run(['ask', roundPath, '--reuse'], e.io);
+    expect(result.code).toBe(0);
+    expect(parsed(e.out)).toMatchObject({ reused: true, url: null, answerStates: [{ item: 'API-1', state: 'changed', parts: ['question'] }] });
+    expect(parsed(e.out).warning).toContain('1 of 1 answers were given before the item changed');
+    expect(e.err.join('')).toContain('Warning: 1 of 1 answers were given before the item changed: API-1 (question)');
+  });
+
+  it('R7d: --reuse over an untouched round adds the states, all kept, and no warning', async () => {
+    const roundPath = roundCopy(apiRound);
+    await answerApi(roundPath, 'rest');
+    const e = env();
+    await run(['ask', roundPath, '--reuse'], e.io);
+    expect(parsed(e.out)).toMatchObject({ reused: true, answerStates: [{ item: 'API-1', state: 'kept' }] });
+    expect(parsed(e.out).warning).toBeUndefined();
+    expect(e.err.join('')).not.toContain('answers were given before');
   });
 
   it('R7b: --reuse without a finished answers file just asks', async () => {

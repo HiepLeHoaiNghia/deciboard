@@ -3,7 +3,7 @@ import { startShared } from './share-start';
 import { savedTunnel } from '../tunnel/tunnel-setup';
 import { tmpdir } from 'node:os';
 
-import { guardAnswered, pendingRevisionText } from '../host/answered-guard';
+import { guardAnswered, pendingRevisionText, statesWarning } from '../host/answered-guard'; // plan-exempt — a small part of issue 15
 import { probeFields } from '../host/probe';
 import { qualityGate } from '../host/quality-gate';
 import { answersPathOf, readAnswersFile } from '../host/answers-io';
@@ -67,7 +67,9 @@ export async function ask(args: AskArgs, io: Io): Promise<Result> {
         return { code: 2 };
       }
       if (guard.action === 'reuse') {
-        io.out(report('answered', guard.answers, { url: null, reused: true }));
+        const warning = statesWarning(guard.states); // living-docs-exempt — docs/stale-answers.md
+        if (warning) io.err(`Warning: ${warning}\n`);
+        io.out(report('answered', guard.answers, { url: null, reused: true, answerStates: guard.states, ...(warning ? { warning } : {}) }));
         return { code: 0 };
       }
       if (guard.action === 'refuse') {
