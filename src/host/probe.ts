@@ -10,7 +10,7 @@ const text = z.string().max(500);
 const reportSchema = z.object({
   checked: z.number().int().min(0).max(10_000),
   unmatched: z
-    .array(z.object({ item: text, selector: text, kind: z.enum(['target', 'op']), option: text.optional() }))
+    .array(z.object({ item: text, selector: text, kind: z.enum(['target', 'op', 'step']), option: text.optional() })) // plan-exempt — a small part of issue 15. living-docs-exempt — docs/item-steps.md
     .max(500),
   multiple: z.array(z.object({ item: text, option: text, selector: text, matched: z.number().int().min(2).max(100_000) })).max(500).default([]) // plan-exempt — a small part of issue 15. living-docs-exempt — README and skill
 });

@@ -1,7 +1,10 @@
-import type { Item } from './round-types';
+import type { Item, PageStep } from './round-types';
 
-/** A selector of the round that matched nothing on the page: the `target` of an item, or the selector of an operation of one option. */
-export type Unmatched = { item: string; selector: string; kind: 'target' | 'op'; option?: string };
+/** The selector a step acts on. */
+const stepSelector = (step: PageStep): string => ('click' in step ? step.click : step.type);
+
+/** A selector of the round that matched nothing on the page: the `target` of an item, the selector of an operation of one option, or a step of the item. */
+export type Unmatched = { item: string; selector: string; kind: 'target' | 'op' | 'step'; option?: string }; // plan-exempt — a small part of issue 15. living-docs-exempt — docs/item-steps.md
 
 /**
  * An `insert` whose selector matched more than one element on the page: every match got its own copy, so the person sees `matched` copies
@@ -16,6 +19,7 @@ export type ProbeReport = { checked: number; unmatched: Unmatched[]; multiple: M
 export function selectorsToProbe(items: readonly Item[]): string[] {
   const selectors = items.flatMap((item) => [
     ...(item.target && item.target !== 'none' ? [item.target] : []),
+    ...(item.steps ?? []).map(stepSelector),
     ...item.options.flatMap((option) => (option.ops ?? []).map((op) => op.selector))
   ]);
   return [...new Set(selectors)];
@@ -29,6 +33,7 @@ export function probeReport(items: readonly Item[], found: Readonly<Record<strin
   const empty = (selector: string) => found[selector] === 0;
   const unmatched = items.flatMap((item): Unmatched[] => [
     ...(item.target && item.target !== 'none' && empty(item.target) ? [{ item: item.id, selector: item.target, kind: 'target' as const }] : []),
+    ...[...new Set((item.steps ?? []).map(stepSelector))].filter(empty).map((selector) => ({ item: item.id, selector, kind: 'step' as const })),
     ...item.options.flatMap((option) =>
       [...new Set((option.ops ?? []).map((op) => op.selector))]
         .filter(empty)

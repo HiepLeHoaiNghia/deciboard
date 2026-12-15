@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { fromPage, messagesOf, opsOf, type PageToPanel } from '../core/messages';
+import { fromPage, messagesOf, opsOf, type PageToPanel, stepsOf, withSteps } from '../core/messages'; // plan-exempt — a small part of issue 15. living-docs-exempt — docs/item-steps.md
 import type { PreviewState } from '../core/protocol';
 import { type Answers, NONE, type Round } from '../core/round-types';
 import { scopeOf, wishOf } from '../core/scope';
@@ -62,6 +62,8 @@ export function useBoard({ round, target, initialAnswers, onAnswers }: Props): B
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const origin = useRef(originOf(target));
   const ready = useRef(false);
+  /** The items whose steps were done on this page load; emptied when the page says `ready` again. */
+  const stepped = useRef(new Set<string>());
   const sentState = useRef<string | null>(null);
   const shownAt = useRef<string | null>(null);
   const live = useRef({ onAnswers, target });
@@ -81,7 +83,7 @@ export function useBoard({ round, target, initialAnswers, onAnswers }: Props): B
         if (ready.current && holder.store) {
           const ops = opsOf(round, holder.store.getState().answers);
           const scoped = scopeOf(round, { ...state, ops }, live.current.target, shownAt.current);
-          sendToPage(frameRef.current, origin.current, messagesOf(scoped));
+          sendToPage(frameRef.current, origin.current, withSteps(round, messagesOf(scoped), stepped.current));
         }
       }
     });
@@ -153,6 +155,7 @@ export function useBoard({ round, target, initialAnswers, onAnswers }: Props): B
     const handlers: { [Type in PageToPanel['type']]?: (message: Extract<PageToPanel, { type: Type }>) => void } = {
       ready: ({ state }) => {
         ready.current = true;
+        stepped.current.clear();
         sentState.current = null;
         counts.current.readies += 1;
         setReadies(counts.current.readies);
@@ -202,6 +205,9 @@ export function useBoard({ round, target, initialAnswers, onAnswers }: Props): B
   const [api] = useState<ReviewStore>(() => ({
     ...store,
     show: (id) => {
+      if (ready.current) {
+        sendToPage(frameRef.current, origin.current, stepsOf(round, id, stepped.current));
+      }
       const story = store.show(id);
       latest.current(id);
       return story;
