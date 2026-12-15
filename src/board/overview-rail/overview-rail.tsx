@@ -5,13 +5,16 @@ import type { Section } from '../sections';
 type Props = {
   sections: Section[];
   unanswered: number;
+  /** Answered items that changed since they were answered and wait for Keep my answer: they are left too, as in the item rail. living-docs-exempt — docs/item-rail.md */
+  changed?: number;
   problems: number;
   onOpen: () => void;
   onSection: (id: string) => void;
 };
 
-export function OverviewRail({ sections, unanswered, problems, onOpen, onSection }: Props) {
+export function OverviewRail({ sections, unanswered, changed = 0, problems, onOpen, onSection }: Props) {
   const m = useMessages();
+  const left = unanswered + changed;
   return (
     <nav className='rb-rail' aria-label={m.railLabel}>
       <button
@@ -20,12 +23,12 @@ export function OverviewRail({ sections, unanswered, problems, onOpen, onSection
         data-focus='rail'
         aria-label={m.openSidebar}
         aria-expanded='false'
-        title={m.openSidebarTitle(unanswered === 0 ? m.everyAnswered : m.nUnanswered(unanswered))}
+        title={m.openSidebarTitle(left === 0 ? m.everyAnswered : changed > 0 ? m.nLeft(left) : m.nUnanswered(left))}
         onClick={onOpen}
       >
         <Icon path={ICONS.open} />
-        {unanswered > 0 ? (
-          <span className='rb-badge'>{unanswered}</span>
+        {left > 0 ? (
+          <span className='rb-badge'>{left}</span>
         ) : (
           <span className='rb-badge' data-kind='ok'>
             ✓

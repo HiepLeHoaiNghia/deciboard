@@ -11,4 +11,6 @@ With ten decisions in six groups and only one group open, you could not see whic
 
 The rail sits beside the sidebar, not above its cards, so the first question stays above the fold (see [board-help.md](board-help.md)). It is shown while the sidebar is open and goes with it when the sidebar is collapsed.
 
+When the sidebar is collapsed, the button that opens it carries the same count: the items not answered **plus those that wait for Keep my answer** ("3 left"), and a tick only when none is left. <!-- living-docs-exempt — this is the living doc itself -->
+
 `needs revision` joins the statuses with "Request revision" (issue #9). `pnpm run test:rail` checks the behaviour in a real browser.
