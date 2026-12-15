@@ -1,4 +1,5 @@
 import { outdatedRuleFiles } from '../cli/enable';
+import { fidelityOf } from '../core/fidelity'; // plan-exempt — a small part of issue 15. living-docs-exempt — docs/round-quality.md
 import { type Finding, findingsText, lintRound } from '../core/round-lint';
 import type { Round } from '../core/round-types';
 
@@ -18,12 +19,12 @@ const warningLine = (f: Finding): string => `Warning: [${f.rule}] ${f.path}: ${f
  */
 export function noTargetWarning(round: Round, target: string | null | undefined): string | undefined {
   if (target && target.trim().length > 0) return undefined;
-  const ui = round.items.find((item) => item.kind === 'ui' && item.target && item.target !== 'none');
+  const ui = round.items.find((item) => item.kind === 'ui' && item.target && item.target !== 'none' && fidelityOf(round, item) !== 'sketch');
   if (ui) {
     return `Warning: [no-target] items[${round.items.indexOf(ui)}]: item ${ui.id} is a ui decision about "${ui.target}" on a page, but there is no --target, so the board has no real page to show it on. Fix: run with --target <address of the running app> (start its dev server if it is not running), and keep each option's "ops" on selectors that exist in the app's source.`;
   }
   for (const item of round.items) {
-    const option = item.options.find((entry) => entry.preview?.url || entry.preview?.state);
+    const option = fidelityOf(round, item) === 'sketch' ? undefined : item.options.find((entry) => entry.preview?.url || entry.preview?.state);
     if (option) {
       return `Warning: [no-target] items[${round.items.indexOf(item)}]: item ${item.id}, option "${option.value}" shows a page (preview.url or preview.state), but there is no --target, so the board has no page to show it on. Fix: give the address of the page with --target <url>, or take the preview out of the round.`;
     }

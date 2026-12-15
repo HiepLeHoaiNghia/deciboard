@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FIDELITIES } from './fidelity'; // plan-exempt — a small part of issue 15. living-docs-exempt — docs/round-quality.md
 import { checkAccent } from './highlight-color';
 import { DEFAULT_ACCENT } from './outline-colors';
 import { crossChecks } from './round-checks';
@@ -113,6 +114,7 @@ export const itemSchema = z.strictObject({
   story: filled.optional().describe('Storybook only: the id of the story that shows the item (`pages-work--running`).'),
   where: filled.describe('The line under Show me: which state or screen of the page, in words.'),
   target: filled.optional().describe('CSS selector of the place on the page that Show me outlines. Required for kind: "ui".'),
+  fidelity: z.enum(FIDELITIES).optional().describe('How faithful the picture of this item is: `real` (the running app, presented with `--target`) or `sketch` (an approximation; the board tells the person it is not the app). Overrides the `fidelity` of the round.'),
   state: filled
     .optional()
     .describe(
@@ -204,7 +206,8 @@ export const roundSchema = z
     conflicts: z.array(conflictSchema).default([]).describe('Pairs of answers the export refuses together.'),
     highlight: roundHighlightSchema.optional().describe('How the outline of Show me looks on the page under review.'),
     meta: metaSchema.optional().describe('Which project, repo, branch, agent and ticket the round belongs to.'),
-    language: z.enum(LANGUAGES).optional().describe('The language of the words of the board: buttons, labels, status bar (`en` or `vi`; default `en`). Set it to match the text of the round: a Vietnamese round without `"language": "vi"` shows a board that mixes both. The text of the round is shown as written.')
+    language: z.enum(LANGUAGES).optional().describe('The language of the words of the board: buttons, labels, status bar (`en` or `vi`; default `en`). Set it to match the text of the round: a Vietnamese round without `"language": "vi"` shows a board that mixes both. The text of the round is shown as written.'),
+    fidelity: z.enum(FIDELITIES).optional().describe('How faithful the pictures of the items are, for every item that does not say: `real` (the running app, presented with `--target`) or `sketch` (an approximation; the board tells the person it is not the app).')
   })
   .superRefine((round, context) => {
     for (const { path, message, fix } of crossChecks(round)) {

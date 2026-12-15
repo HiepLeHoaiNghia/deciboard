@@ -1,6 +1,5 @@
 import { PROMOTED_RULES } from './lint-promoted';
-import { LABEL_RULES } from './round-lint-labels';
-import { HTML_RULES } from './round-lint-html'; // plan-exempt — a small part of issue 15. living-docs-exempt — docs/round-quality.md
+import { EXTRA_RULES } from './round-lint-extra'; // plan-exempt — a small part of issue 15. living-docs-exempt — docs/round-quality.md
 import type { Round } from './round-types';
 
 export const WHY_LIMIT = 600;
@@ -226,7 +225,7 @@ export const RULES: readonly LintRule[] = [
         return undefined;
       })
   },
-  ...HTML_RULES, ...LABEL_RULES // plan-exempt — a small part of issue 15. living-docs-exempt — a list
+  ...EXTRA_RULES // plan-exempt — a small part of issue 15. living-docs-exempt — a list
 ];
 
 /**

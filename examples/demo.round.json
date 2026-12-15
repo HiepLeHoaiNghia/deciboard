@@ -1,6 +1,7 @@
 {
   "id": "deciboard-live-demo",
   "language": "vi",
+  "fidelity": "real",
   "title": "Deciboard Showcase · Full Ecosystem Demo",
   "how": "Chọn phương án cho từng mục; sơ đồ kiến trúc và bảng dữ liệu sẽ BIẾN ĐỔI TRỰC TIẾP theo phương án bạn chọn. Nhấn Submit Answers để hoàn tất.",
   "noPreference": "Không có ưu tiên (Agent tự quyết định)",

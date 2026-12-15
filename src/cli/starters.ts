@@ -54,6 +54,7 @@ export const STARTERS: Record<Kind, Round> = {
   ui: round('page-title', 'Pick the page title', { id: 'page', label: '1. Page', how: 'Choose how the title reads.' }, {
     id: 'UI-1',
     kind: 'ui',
+    fidelity: 'real', // plan-exempt — a small part of issue 15. living-docs-exempt — starter data: it is presented with --target on the app
     group: 'page',
     question: 'How should the page title read?',
     why: 'People scan the title first, so it should say what the page is for.',

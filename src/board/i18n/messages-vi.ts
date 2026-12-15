@@ -65,6 +65,7 @@ export const vi: Messages = {
   partQuestion: 'câu hỏi',
   partOptions: 'các lựa chọn',
   partDiagram: 'sơ đồ',
+  sketchNote: 'Đây là bản phác thảo, không phải ứng dụng thật: giao diện cuối cùng có thể khác.',
   keepAnswer: 'Giữ đáp án của tôi',
   changedWaiting: (items) => `Nút xác nhận đang chờ: ${items}. Mỗi mục đã đổi từ khi bạn trả lời: bấm "Giữ đáp án của tôi" trên thẻ của nó, hoặc chọn lại.`,
 

@@ -118,6 +118,14 @@
             "type": "string",
             "pattern": "\\S"
           },
+          "fidelity": {
+            "description": "How faithful the picture of this item is: `real` (the running app, presented with `--target`) or `sketch` (an approximation; the board tells the person it is not the app). Overrides the `fidelity` of the round.",
+            "type": "string",
+            "enum": [
+              "real",
+              "sketch"
+            ]
+          },
           "state": {
             "description": "The state of the page the item is about, as an address relative to the target: a query (`?state=thread`: it changes only the parameters it names) or a path (`/ui/work/other.html?x=1`). Show me and an answer open it; the item's operations apply only while the page shows it. Left out, the item is on whatever the page shows.",
             "type": "string",
@@ -569,6 +577,14 @@
       "enum": [
         "en",
         "vi"
+      ]
+    },
+    "fidelity": {
+      "description": "How faithful the pictures of the items are, for every item that does not say: `real` (the running app, presented with `--target`) or `sketch` (an approximation; the board tells the person it is not the app).",
+      "type": "string",
+      "enum": [
+        "real",
+        "sketch"
       ]
     }
   },

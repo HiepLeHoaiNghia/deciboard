@@ -78,3 +78,14 @@ describe('rule files older than the package', () => {
     expect(warningsFor(undefined)).toEqual([]);
   });
 });
+
+describe('a picture that says it is a sketch', () => {
+  const sketchOf = (fidelity: 'real' | 'sketch') =>
+    roundOf([item('UI-1', { kind: 'ui', target: '.btn', fidelity, options: [option('a', 'A', { preview: { url: '/mock-a' } }), option('b')] })]);
+
+  it('Q7: needs no --target (it is not claiming to be the app); one that says real still does', () => {
+    expect(noTargetWarning(sketchOf('sketch'), undefined)).toBeUndefined();
+    expect(noTargetWarning({ ...roundOf([item('UI-1', { options: [option('a', 'A', { preview: { url: '/mock-a' } }), option('b')] })]), fidelity: 'sketch' }, undefined)).toBeUndefined();
+    expect(noTargetWarning(sketchOf('real'), undefined)).toContain('[no-target]');
+  }); // plan-exempt — a small part of issue 15. living-docs-exempt — spec
+}); // plan-exempt — a small part of issue 15. living-docs-exempt — spec

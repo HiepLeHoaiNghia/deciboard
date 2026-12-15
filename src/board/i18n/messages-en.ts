@@ -60,6 +60,7 @@ export const en = {
   partQuestion: 'question',
   partOptions: 'options',
   partDiagram: 'diagram',
+  sketchNote: 'A sketch, not the real app: the final look can differ.', // plan-exempt — a small part of issue 15. living-docs-exempt — message text, docs/round-quality.md
   keepAnswer: 'Keep my answer',
   changedWaiting: (items: string) => `Confirm all is waiting for: ${items}. Each changed since you answered: press "Keep my answer" on its card, or choose again.`, // living-docs-exempt — message text, docs/stale-answers.md
 
