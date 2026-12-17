@@ -1,0 +1,9 @@
+# plan-exempt — dependency tooling configuration. living-docs-exempt — docs/security-setup.md describes the overrides.
+# Overrides for build-time packages whose parent pins a version with a known denial-of-service bug (docs/security-setup.md).
+# They live here, not in package.json: Dependabot writes its lockfile without the `pnpm` section of package.json, and the CI
+# install (`--frozen-lockfile`) then refuses it ("overrides configuration doesn't match the lockfile").
+overrides:
+  '@microsoft/api-extractor>minimatch': '>=11.0.8'
+  '@vue/language-core>minimatch': '>=11.0.8'
+  '@rushstack/node-core-library>semver': '>=7.8.6'
+  '@microsoft/api-extractor>semver': '>=7.8.6'
