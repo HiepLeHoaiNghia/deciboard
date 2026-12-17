@@ -66,6 +66,13 @@ describe('parseColor', () => {
     expect(parseColor('color(srgb 0.5 0 1 / 0.5)')).toEqual({ r: 128, g: 0, b: 255, a: 0.5 });
   });
 
+  it('reads color(srgb ...) with extra spaces, and does not backtrack on a long run of spaces with no closing bracket', () => {
+    expect(parseColor('color(srgb   0.5  0 1 / 0.5)')).toEqual({ r: 128, g: 0, b: 255, a: 0.5 });
+    const started = performance.now();
+    expect(parseColor(`color(srgb ${' '.repeat(50_000)}`)).toBeNull();
+    expect(performance.now() - started).toBeLessThan(500); // plan-exempt — CodeQL alert on main. living-docs-exempt — spec
+  });
+
   it('reads hsl', () => {
     expect(parseColor('hsl(0, 100%, 50%)')).toEqual({ r: 255, g: 0, b: 0, a: 1 });
     expect(parseColor('hsl(120 100% 25%)')).toEqual({ r: 0, g: 128, b: 0, a: 1 });

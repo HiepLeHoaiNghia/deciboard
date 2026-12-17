@@ -3,17 +3,25 @@ import type { DiagramEdge, DiagramGroup, DiagramNode, NodeShape, ParseResult } f
 const MAX_NODES = 15;
 const MAX_LABEL_LENGTH = 60;
 
-/** Sanitize input strings against XSS / injection attacks (Red Team RT-1) */
+/**
+ * What a label may not carry: a script element, a lone script tag, `javascript:` and three event handlers. Applied until nothing changes:
+ * one removal can leave another made of the pieces around it (`javajavascript:script:`, `<scr<script>ipt>`), which one pass lets through.
+ */
+const UNSAFE: readonly RegExp[] = [
+  /<script\b[^<]*(?:(?!<\/script\b)<[^<]*)*<\/script[^>]*>/gi,
+  /<\/?script\b[^>]*>?/gi,
+  /javascript\s*:/gi,
+  /\bon(?:load|error|click)\s*=/gi
+];
+
+/** Sanitize input strings against XSS / injection attacks (Red Team RT-1). What is left has no `<` or `>`: they become entities. */
 export function sanitizeText(input: string): string {
-  if (!input) return '';
-  return input
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/javascript\s*:/gi, '')
-    .replace(/onload\s*=/gi, '')
-    .replace(/onerror\s*=/gi, '')
-    .replace(/onclick\s*=/gi, '')
-    .replace(/[<>]/g, (char) => (char === '<' ? '&lt;' : '&gt;'))
-    .trim();
+  let text = input || '';
+  for (let before = ''; before !== text; ) {
+    before = text;
+    for (const pattern of UNSAFE) text = text.replace(pattern, '');
+  }
+  return text.replace(/[<>]/g, (char) => (char === '<' ? '&lt;' : '&gt;')).trim(); // plan-exempt — CodeQL alerts on main. living-docs-exempt — no behaviour a doc describes
 }
 
 /** Parses concise Semantic DSL text into an AST (supporting flow and er diagrams) */
