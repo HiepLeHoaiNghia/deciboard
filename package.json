@@ -135,13 +135,5 @@
     "vite": "^6.4.6",
     "vite-plugin-dts": "^4.5.0",
     "vitest": "^4.1.12"
-  },
-  "pnpm": {
-    "overrides": {
-      "@microsoft/api-extractor>minimatch": ">=11.0.8",
-      "@vue/language-core>minimatch": ">=11.0.8",
-      "@rushstack/node-core-library>semver": ">=7.8.6",
-      "@microsoft/api-extractor>semver": ">=7.8.6"
-    }
   }
 }
