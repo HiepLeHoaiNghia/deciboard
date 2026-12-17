@@ -1,0 +1,30 @@
+# plan-exempt — security hardening, configuration only. living-docs-exempt — docs/security-setup.md describes it.
+# Dependabot: weekly version updates for npm and for the pinned GitHub Actions, grouped so a week is one pull request per kind, not twenty.
+# Security updates (a vulnerable version) are separate, switched on in the repository settings, and open at once.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(deps)'
+    groups:
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+      production-dependencies:
+        dependency-type: production
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: 'ci(deps)'
+    groups:
+      actions:
+        patterns: ['*']

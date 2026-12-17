@@ -1,0 +1,8 @@
+# plan-exempt — security hardening, configuration only. living-docs-exempt — docs/security-setup.md describes it.
+# Who is asked to review what. The workflows, the release files and the security policy decide what is published and who can change it:
+# they are listed on their own so a change to them is never anyone else's by default.
+*                          @HiepLeHoaiNghia
+/.github/                  @HiepLeHoaiNghia
+/release-please-config.json @HiepLeHoaiNghia
+/SECURITY.md               @HiepLeHoaiNghia
+/server.json               @HiepLeHoaiNghia
