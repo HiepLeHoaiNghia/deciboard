@@ -114,7 +114,7 @@ export function parseColor(text: string): Rgba | null {
     return fromChannels(argumentsOf(value, /^rgba?\(([^()]*)\)$/), 1, 255);
   }
   if (/^color\(\s*srgb\s/.test(value)) {
-    return fromChannels(argumentsOf(value, /^color\(\s*srgb\s+([^()]*)\)$/), 255, 1);
+    return fromChannels(argumentsOf(value, /^color\(\s*srgb\s([^()]*)\)$/), 255, 1); // plan-exempt — CodeQL alert on main (the `\s+` before `[^()]*` backtracked). living-docs-exempt — no behaviour a doc describes
   }
   const hsl = /^hsla?\(/.test(value) ? argumentsOf(value, /^hsla?\(([^()]*)\)$/) : null;
   if (hsl) {

@@ -115,6 +115,15 @@ describe('Red Team Adversarial Tests (RT-1 to RT-4)', () => {
     expect(res.ast.edges[0].label).not.toContain('onclick');
   });
 
+  it('RT-1b: a pattern rebuilt from the pieces a removal leaves is removed too, and so is a script tag with a space in its end tag', () => {
+    for (const evasion of ['javajavascript:script:alert(1)', '<scr<script>ipt>alert(1)</scr</script>ipt>', 'a<script>x</script >b', '<script src=x', 'oonloadnload=steal()']) {
+      const cleaned = sanitizeText(evasion);
+      expect(cleaned, evasion).not.toMatch(/javascript\s*:|<|>|\bonload\s*=/i);
+    }
+    expect(sanitizeText('a<script>x</script >b')).toBe('ab');
+    expect(sanitizeText('A -> B: a < b and b > c')).toBe('A -&gt; B: a &lt; b and b &gt; c'); // plan-exempt — CodeQL alerts on main. living-docs-exempt — spec
+  });
+
   it('RT-2: breaks cyclic loops without infinite recursion', () => {
     const startTime = performance.now();
     const cyclicDsl = `
