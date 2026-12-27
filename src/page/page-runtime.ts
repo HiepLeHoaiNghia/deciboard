@@ -1,3 +1,4 @@
+import { VERSION } from '../cli/version'; // plan-exempt — one-line version fix. living-docs-exempt — no user-facing behavior to document
 import { fromBoard, type PageToPanel, type PanelToPage, toPanel } from '../core/messages';
 import { findAll, LAYER } from '../core/overlay-measure';
 
@@ -8,8 +9,7 @@ import { runSteps } from './steps'; // plan-exempt — a small part of issue 15.
 import { watchDom } from './watch';
 
 export type { Outliner } from './outline';
-
-export const VERSION = '0.1.0';
+export { VERSION };
 
 /** The one name the script leaves on `window`. */
 export type PageBoard = { readonly version: string; destroy: () => void };
