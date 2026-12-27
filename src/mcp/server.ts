@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { defaultAssets } from '../cli/assets';
 import { injectCookiesOf } from '../cli/inject-cookies';
 import { type TargetHeaders, targetHeadersOf } from '../cli/target-headers';
+import { VERSION } from '../cli/version'; // plan-exempt — one-line version fix. living-docs-exempt — no user-facing behavior to document
 import { loadRound, RoundRefused } from '../host/round-file';
 import { resolvePublicOrigins } from '../host/public-origins';
 import { startHost } from '../host/server';
@@ -26,7 +27,7 @@ const openInBrowser = (url: string): void => void openUrl(url);
 
 export function createDeciboardMcpServer(commandDir: string = process.cwd(), registry?: Registry, history?: History, rulesDir?: string, shares?: ShareStore, tunnel?: { machine: TunnelMachine; proc: TunnelProcess }): McpServer {
   const server = new McpServer(
-    { name: 'deciboard', version: '0.1.0' },
+    { name: 'deciboard', version: VERSION },
     { capabilities: { logging: {} }, instructions: MCP_INSTRUCTIONS }
   );
 
