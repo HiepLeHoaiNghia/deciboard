@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.10.1](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.10.0...v0.10.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** vite 6.4.5 to 6.4.6 (critical advisory: the network-exposed development server permits remote code execution) ([#71](https://github.com/HiepLeHoaiNghia/deciboard/issues/71)) ([cbf5bf5](https://github.com/HiepLeHoaiNghia/deciboard/commit/cbf5bf53453bedbcd1effba08895fc34b542236e))
+* **mcp:** report the package version ([#77](https://github.com/HiepLeHoaiNghia/deciboard/issues/77)) ([218e0db](https://github.com/HiepLeHoaiNghia/deciboard/commit/218e0dba7978588e56f738fc32a4489e5c99cca6))
+* **security:** the label sanitizer removes until nothing changes, and the srgb colour regex no longer backtracks ([#70](https://github.com/HiepLeHoaiNghia/deciboard/issues/70)) ([7027f39](https://github.com/HiepLeHoaiNghia/deciboard/commit/7027f390a2fad8c72fc1808fd3b356eb7fbb294c))
+
+
+### Documentation
+
+* removed paid Pro Packs section from README ([#76](https://github.com/HiepLeHoaiNghia/deciboard/issues/76)) ([c2ef53c](https://github.com/HiepLeHoaiNghia/deciboard/commit/c2ef53ca9c98f030d672706f1d56433a807aeaaa))
+
 ## [0.10.0](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.9.0...v0.10.0) (2026-12-15)
 
 
