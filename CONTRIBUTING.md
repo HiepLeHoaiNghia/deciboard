@@ -14,12 +14,10 @@ Needs Node 22 or newer and pnpm 10.
 
 ## Before you open a pull request
 
-Branch from `main` and open the pull request against `main`. Run these three and put the result in the description:
+Branch from `main` and open the pull request against `main`. Run `pnpm run verify` and put the result in the description. It runs the three checks, in this order: tests, typecheck, build.
 
 ```sh
-pnpm run typecheck
-pnpm run test
-pnpm run build
+pnpm run verify
 ```
 
 - **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`...). A pull request is squash-merged, so its title is the message that counts. Releases are cut from these messages by release-please.

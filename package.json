@@ -72,6 +72,7 @@
     "build:mcp": "vite build --config vite.mcp.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "verify": "pnpm test && pnpm run typecheck && pnpm run build",
     "test:e2e": "node e2e/run-all-e2e.mjs",
     "test:smokes": "node e2e/run-smokes.mjs",
     "test:how": "node e2e/how-smoke.mjs",
