@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.3](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.10.2...v0.10.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **tunnel:** set up the first tunnel when cloudflared lists none ([#86](https://github.com/HiepLeHoaiNghia/deciboard/issues/86)) ([95d2980](https://github.com/HiepLeHoaiNghia/deciboard/commit/95d2980592e33138b7902aaad8a8b8919d301d17))
+
 ## [0.10.2](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.10.1...v0.10.2) (2026-12-31)
 
 
