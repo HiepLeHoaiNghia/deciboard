@@ -7,13 +7,24 @@ export type Step = { matched: number; undo: () => void };
 
 const NOTHING: Step = { matched: 0, undo: () => undefined };
 
+/** What one rebuild has put on the page: the nodes it made, what took the place of each replaced element, and whether it changed. */
+export type Board = { made: Set<Node>; replaced: Map<Node, ChildNode[]>; changed: boolean };
+
 /** The elements a selector finds; a selector the browser rejects finds nothing. */
-function find(doc: Document, selector: string): Element[] {
+export function find(doc: Document, selector: string): Element[] {
   try {
     return Array.from(doc.querySelectorAll(selector));
   } catch {
     return [];
   }
+}
+
+/** A copy of the html of an op, noted as the board's own. */
+function make(doc: Document, html: string, board: Board): ChildNode[] {
+  const made = Array.from(doc.importNode(inertFragment(doc, html), true).childNodes);
+  made.forEach((node) => board.made.add(node));
+  board.changed = true;
+  return made;
 }
 
 /** Whether a list of nodes (a `childNodes`) is exactly these nodes, in this order. */
@@ -119,9 +130,11 @@ const PLACE: Record<'before' | 'after' | 'prepend' | 'append', (element: Element
   append: (element, nodes) => element.append(...nodes)
 };
 
-/** Runs one operation. Every change goes through a recorded undo, which restores attributes, children and order as they were. */
-export function runOp(doc: Document, op: Op): Step {
-  const elements = find(doc, op.selector);
+/**
+ * Runs one operation on the elements its selector means. Every change goes through a recorded undo, which restores attributes,
+ * children and order as they were.
+ */
+export function runOp(doc: Document, op: Op, elements: Element[], board: Board): Step {
   if (elements.length === 0 || (op.op === 'setAttr' && unsafeAttribute(op.name, op.value))) {
     return NOTHING;
   }
@@ -150,15 +163,16 @@ export function runOp(doc: Document, op: Op): Step {
         );
       case 'insert': {
         // Every match gets its own copy; the undo takes the copies away (they are ours, whatever the page did around them).
-        const made = Array.from(doc.importNode(inertFragment(doc, op.html), true).childNodes);
+        const made = make(doc, op.html, board);
         PLACE[op.where](element, made);
         return () => made.forEach((node) => node.parentNode?.removeChild(node));
       }
       case 'replaceWith': {
         const parent = element.parentNode;
         const after = element.nextSibling;
-        const made = Array.from(doc.importNode(inertFragment(doc, op.html), true).childNodes);
+        const made = make(doc, op.html, board);
         element.replaceWith(...made);
+        board.replaced.set(element, made);
         return () => {
           // The original goes back only while what replaced it is still there: a page that re-rendered the place owns it now.
           const intact =
