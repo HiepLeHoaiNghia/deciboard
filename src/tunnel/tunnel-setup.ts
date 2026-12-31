@@ -136,7 +136,9 @@ export async function setupTunnel(m: TunnelMachine, input: TunnelInput = {}): Pr
 
   const listed = await m.run(['tunnel', 'list', '--name', name, '--output', 'json']);
   if (listed.code !== 0) return stopAt({ id: 'tunnel', title: `Tunnel "${name}" exists`, state: 'failed', detail: (listed.stderr || listed.stdout).trim().slice(0, 400) }, 'Could not list the tunnels: fix what is said above, then run this again.');
-  let id = (JSON.parse(listed.stdout.trim() || '[]') as { id: string; name: string }[]).find((tunnel) => tunnel.name === name)?.id;
+  // cloudflared answers `null`, not `[]`, when no tunnel has that name.
+  const tunnels = JSON.parse(listed.stdout.trim() || '[]') as { id: string; name: string }[] | null;
+  let id = tunnels?.find((tunnel) => tunnel.name === name)?.id;
   if (!id) {
     const made = await m.run(['tunnel', 'create', name]);
     id = /id ([0-9a-f-]{36})/.exec(`${made.stdout}\n${made.stderr}`)?.[1];
