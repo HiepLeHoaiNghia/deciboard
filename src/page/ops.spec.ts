@@ -433,3 +433,103 @@ describe('insert', () => {
     expect($('title').nextElementSibling?.className).toBe('promo');
   });
 });
+
+describe('selectors mean the elements of the page before anything was inserted', () => {
+  const LIST = '<div id="list"><div id="a">A</div><div id="b">B</div></div>';
+  const extra = '<div class="extra">New</div>';
+
+  beforeEach(() => {
+    document.body.innerHTML = LIST;
+  });
+
+  it('D1: a later op of the same item is not shifted by the inserted element', () => {
+    applyOps(document, 'one', [
+      { op: 'insert', selector: '#a', where: 'before', html: extra },
+      { op: 'hide', selector: '#list > div:nth-child(2)' }
+    ]);
+    expect($('a').style.display).toBe('');
+    expect($('b').style.display).toBe('none');
+  });
+
+  it("D2: a later item's selector is not shifted onto the html an earlier item inserted", () => {
+    applyOps(document, 'one', [{ op: 'insert', selector: '#list', where: 'prepend', html: extra }]);
+    applyOps(document, 'two', [{ op: 'hide', selector: '#list > div:first-child' }]);
+    expect((document.querySelector('.extra') as HTMLElement).style.display).toBe('');
+    expect($('a').style.display).toBe('none');
+  });
+
+  it('D3: an op on the inserted html, which the page did not have, applies in the same item and in a later one', () => {
+    const applied = applyOps(document, 'one', [
+      { op: 'insert', selector: '#a', where: 'before', html: '<div class="extra"><b>x</b></div>' },
+      { op: 'addClass', selector: '.extra', className: 'own' }
+    ]);
+    const later = applyOps(document, 'two', [{ op: 'setText', selector: '#list > .extra:first-child > b', text: 'later' }]);
+    expect([...applied.missed, ...later.missed]).toEqual([]);
+    expect(document.querySelector('.extra')?.className).toBe('extra own');
+    expect(document.querySelector('.extra > b')?.textContent).toBe('later');
+  });
+
+  it('D4: an op after replaceWith lands on the replacement, also when it reuses the id of the original', () => {
+    const original = $('a');
+    const applied = applyOps(document, 'one', [
+      { op: 'replaceWith', selector: '#a', html: '<div id="a" class="new">N</div>' },
+      { op: 'setText', selector: '#a', text: 'same item' }
+    ]);
+    const later = applyOps(document, 'two', [{ op: 'addClass', selector: '#list > div:first-child', className: 'later' }]);
+    expect([...applied.missed, ...later.missed]).toEqual([]);
+    expect($('a')).not.toBe(original);
+    expect($('a').textContent).toBe('same item');
+    expect($('a').className).toBe('new later');
+    expect(original.outerHTML).toBe('<div id="a">A</div>');
+  });
+
+  it('D5: a selector that only the shifted position would match is missed, and no element of the page is touched', () => {
+    const applied = applyOps(document, 'one', [
+      { op: 'insert', selector: '#a', where: 'before', html: extra },
+      { op: 'hide', selector: '#list > div:nth-child(3)' }
+    ]);
+    expect(applied.missed).toEqual(['#list > div:nth-child(3)']);
+    expect($('a').hasAttribute('style')).toBe(false);
+    expect($('b').hasAttribute('style')).toBe(false);
+  });
+
+  it('D6: a selector on a class an earlier op set still works, also after an insert', () => {
+    const applied = applyOps(document, 'one', [
+      { op: 'insert', selector: '#a', where: 'before', html: extra },
+      { op: 'addClass', selector: '#b', className: 'picked' },
+      { op: 'hide', selector: '.picked' }
+    ]);
+    expect(applied.missed).toEqual([]);
+    expect($('b').style.display).toBe('none');
+  });
+
+  const acrossItems = () => {
+    applyOps(document, 'one', [{ op: 'insert', selector: '#list', where: 'prepend', html: extra }]);
+    applyOps(document, 'two', [{ op: 'hide', selector: '#list > div:first-child' }]);
+  };
+  const laid =
+    '<div id="list"><div class="extra">New</div><div id="a" style="display: none !important;">A</div><div id="b">B</div></div>';
+
+  it('D7: reapplyOps gives the same page, also after the body is rendered again from the original markup', () => {
+    acrossItems();
+    expect(html()).toBe(laid);
+    reapplyOps(document);
+    expect(html()).toBe(laid);
+    document.body.innerHTML = LIST;
+    reapplyOps(document);
+    expect(html()).toBe(laid);
+  });
+
+  it('D8: clearing the items in either order gives back the original markup and the same nodes', () => {
+    const nodes = [$('list'), $('a'), $('b')];
+    for (const order of [
+      ['one', 'two'],
+      ['two', 'one']
+    ]) {
+      acrossItems();
+      order.forEach((itemId) => clearOps(document, itemId));
+      expect(html()).toBe(LIST);
+      [$('list'), $('a'), $('b')].forEach((node, at) => expect(node).toBe(nodes[at]));
+    }
+  });
+});
