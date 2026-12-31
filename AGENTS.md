@@ -15,6 +15,7 @@ This repository **is** Deciboard. If the person asks you to install it, set it u
 | `pnpm run build` | Build every target (`lib`, `page`, `board`, `cli`, `mcp`) |
 | `pnpm run typecheck` | TypeScript check (`tsc --noEmit`) |
 | `pnpm run test` | Unit tests (Vitest) |
+| `pnpm run verify` | Test, typecheck and build, in that order |
 | `node dist/cli.mjs open <round.json>` | Try the CLI |
 
 ## 2. Repository architecture
