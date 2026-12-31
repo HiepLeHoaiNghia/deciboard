@@ -40,22 +40,49 @@ const isOurs = (board: Board, element: Element) => {
 };
 
 /**
- * The elements an op acts on. A selector means what it matched on the page before the board touched it (`original`). Only when none
- * of those is left (it matched nothing, or an earlier op replaced them) is it asked of the page as it is now, where the html the
- * board made comes first.
+ * What stands on the page now where a `replaceWith` took `node` off it. For the replaced element itself that is its replacement; for
+ * an element inside a replaced one, what the selector matches (`now`) inside that replacement. Anything else left nothing behind.
+ */
+function standIns(node: Node, board: Board, now: () => Element[]): Element[] {
+  let gone: Node | null = node;
+  while (gone && !board.replaced.has(gone)) {
+    gone = gone.parentNode;
+  }
+  if (!gone) {
+    return [];
+  }
+  if (gone === node) {
+    return (board.replaced.get(node) ?? [])
+      .filter((made): made is Element => made.nodeType === 1)
+      .flatMap((made) => (made.isConnected ? [made] : standIns(made, board, now)));
+  }
+  const roots = standIns(gone, board, now);
+  return roots.length > 0 ? now().filter((element) => roots.some((root) => root.contains(element))) : roots;
+}
+
+/**
+ * The elements an op acts on. A selector means what it matched on the page before the board touched it (`original`), and an element
+ * an earlier op replaced is answered by what replaced it. Only when nothing is left of that (it matched nothing, or nothing stands
+ * for what it matched) is it asked of the page as it is now, where the html the board made comes first.
  */
 function targets(doc: Document, selector: string, original: Element[], board: Board): Element[] {
   const left = original.filter((element) => element.isConnected);
-  if (left.length > 0) {
+  if (left.length > 0 && left.length === original.length) {
     return left;
   }
-  const now = find(doc, selector);
-  if (!board.changed) {
-    return now;
+  let found: Element[] | undefined;
+  const now = () => (found ??= find(doc, selector));
+  const replaced = original.filter((element) => !element.isConnected).flatMap((element) => standIns(element, board, now));
+  const reached = replaced.length > 0 ? Array.from(new Set([...left, ...replaced])) : left;
+  if (reached.length > 0) {
+    return reached;
   }
-  const ours = now.filter((element) => isOurs(board, element));
+  if (!board.changed) {
+    return now();
+  }
+  const ours = now().filter((element) => isOurs(board, element));
   // An element of the page that matches by position only now does so because of what the board put there.
-  return ours.length > 0 || STRUCTURAL.test(selector) ? ours : now;
+  return ours.length > 0 || STRUCTURAL.test(selector) ? ours : now();
 }
 
 /**
@@ -70,7 +97,7 @@ function rebuild(doc: Document, state: Layers): void {
     layer,
     steps: layer.ops.map((op) => ({ op, original: find(doc, op.selector) }))
   }));
-  const board: Board = { made: new Set(), changed: false };
+  const board: Board = { made: new Set(), replaced: new Map(), changed: false };
   for (const { layer, steps } of resolved) {
     const missed: string[] = [];
     let matched = 0;

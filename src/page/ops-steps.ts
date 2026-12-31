@@ -7,8 +7,8 @@ export type Step = { matched: number; undo: () => void };
 
 const NOTHING: Step = { matched: 0, undo: () => undefined };
 
-/** What one rebuild has put on the page: the nodes it made, and whether it has inserted or replaced anything. */
-export type Board = { made: Set<Node>; changed: boolean };
+/** What one rebuild has put on the page: the nodes it made, what took the place of each replaced element, and whether it changed. */
+export type Board = { made: Set<Node>; replaced: Map<Node, ChildNode[]>; changed: boolean };
 
 /** The elements a selector finds; a selector the browser rejects finds nothing. */
 export function find(doc: Document, selector: string): Element[] {
@@ -172,6 +172,7 @@ export function runOp(doc: Document, op: Op, elements: Element[], board: Board):
         const after = element.nextSibling;
         const made = make(doc, op.html, board);
         element.replaceWith(...made);
+        board.replaced.set(element, made);
         return () => {
           // The original goes back only while what replaced it is still there: a page that re-rendered the place owns it now.
           const intact =

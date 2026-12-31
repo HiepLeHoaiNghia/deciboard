@@ -216,6 +216,8 @@ Output of `npx deciboard example architecture`:
 
 #### Supported UI `ops`
 
+A `selector` means the elements of the original page: inserted html does not shift what it matches, and what `replaceWith` swapped in stands for the element it replaced (inserted html is reached only by a selector that matched nothing there).
+
 - `setText`: sets `textContent` of matching elements.
 - `setAttr`: updates an attribute (`aria-expanded`, `href`, `style`, etc.).
 - `addClass` / `removeClass`: toggles CSS classes without reloading.
