@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.2](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.10.1...v0.10.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **page:** resolve op selectors against the page before anything is inserted ([#83](https://github.com/HiepLeHoaiNghia/deciboard/issues/83)) ([669a26e](https://github.com/HiepLeHoaiNghia/deciboard/commit/669a26ee1aa2b00ba1a0ec1e179d20954d044395)), refs [#15](https://github.com/HiepLeHoaiNghia/deciboard/issues/15)
+
 ## [0.10.1](https://github.com/HiepLeHoaiNghia/deciboard/compare/v0.10.0...v0.10.1) (2026-12-27)
 
 
