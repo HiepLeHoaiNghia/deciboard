@@ -29,7 +29,8 @@ export function fakeTunnel(start: FakeStart = {}) {
       if (!opts.installed) return { code: 127, stdout: '', stderr: 'not found' };
       const [a, b] = args;
       if (a === '--version') return { code: 0, stdout: 'cloudflared version 2026.10.0\n', stderr: '' };
-      if (a === 'tunnel' && b === 'list') return { code: 0, stdout: JSON.stringify(opts.tunnel ? [{ id: TUNNEL_ID, name: 'deciboard' }] : []), stderr: '' };
+      // Real cloudflared prints `null`, not `[]`, when no tunnel has that name.
+      if (a === 'tunnel' && b === 'list') return { code: 0, stdout: JSON.stringify(opts.tunnel ? [{ id: TUNNEL_ID, name: 'deciboard' }] : null), stderr: '' };
       if (a === 'tunnel' && b === 'create') {
         opts.tunnel = true;
         if (opts.credentials) files.set(inHome('.cloudflared', `${TUNNEL_ID}.json`), '{}');
